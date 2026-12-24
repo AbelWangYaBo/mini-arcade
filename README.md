@@ -13,7 +13,7 @@
 环境：Node.js `^20.19.0 || >=22.12.0`（本机用 v26.15.0 验证）；包管理器用 pnpm 11.1.2。
 
 ```bash
-cd /Volumes/APFS_2/abel/ov-go/mini-arcade
+cd mini-arcade
 pnpm install
 pnpm dev
 ```

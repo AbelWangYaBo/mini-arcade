@@ -5,7 +5,7 @@
 ## 本地与构建
 
 ```bash
-cd /Volumes/APFS_2/abel/ov-go/mini-arcade
+cd mini-arcade
 pnpm install
 pnpm dev        # http://127.0.0.1:5178/
 pnpm test       # 93 项纯逻辑 / 存储测试
