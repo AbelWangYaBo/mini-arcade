@@ -210,6 +210,7 @@ mini-arcade/
 
 - [候选小游戏调研（2026-12）](docs/game-sourcing-2026-12.md)：数独/扫雷/水排序/数织/点灯等候选来源、MIT 许可、优先级与 2 小时循环。
 - [架构升级方案](docs/architecture-upgrade.md)：已完成的按需加载，以及 SPA → 干净 URL → 每款游戏独立 MPA 入口的路线。
+- [可玩性审计摘要](docs/playability-audit-2026-12.md) / [完整报告](docs/playability-audit-full-2026-12.md)：13 款实测、竞品留存机制、P0/P1/P2 与弹珠花园 2 小时循环样例。
 
 ## 参考来源
 
