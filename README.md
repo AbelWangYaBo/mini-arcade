@@ -4,6 +4,8 @@
 
 每一款都有完整的新手说明、轻松 / 挑战两种节奏、保存在本机的成绩记录。无广告、无登录、无内购，页面不依赖外部字体或 CDN。
 
+[GitHub 仓库](https://github.com/AbelWangYaBo/mini-arcade) · [GitHub Pages 在线试玩](https://abelwangyabo.github.io/mini-arcade/)
+
 ![首页](docs/screenshots/home-desktop.webp)
 
 ![第三季新玩法](docs/screenshots/home-new-strip.webp)

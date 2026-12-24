@@ -19,6 +19,7 @@ Node 要求：`^20.19.0 || >=22.12.0`。
 
 把 `dist/` 上传到任意 HTTPS 静态托管即可：
 
+- **GitHub Pages**：仓库已配置 `.github/workflows/pages.yml`，推送到 `main` 会自动运行测试、构建并部署到 <https://abelwangyabo.github.io/mini-arcade/>。
 - Cloudflare Pages / Vercel / Netlify：构建命令 `pnpm build`，输出目录 `dist`。
 - Nginx / 对象存储 / OSS / COS：把 `dist` 作为静态站点目录。
 - 路由使用 hash（`#/play/jump`），不需要服务器做 SPA 回退；`vite.config.js` 里 `base: './'`，放在子路径也能工作。
