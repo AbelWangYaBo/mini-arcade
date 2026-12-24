@@ -116,6 +116,19 @@ export function createPrimalState(mode = 'easy', rng = Math.random) {
 export function getPrimalTrial(index) {
   const safe = Math.max(0, Math.min(PRIMAL_TRIAL_TOTAL - 1, Math.floor(index)));
   if (safe < PRIMAL_TRIALS.length) return PRIMAL_TRIALS[safe];
+  // Every tenth trial is a 天穹王座 boss: two max-tier creatures at once,
+  // with a bigger discovery quota and an extra clear bonus.
+  if ((safe + 1) % 10 === 0) {
+    const bossIndex = Math.floor((safe - 9) / 10);
+    return {
+      name: `天穹王座 · 第 ${bossIndex + 1} 阶`,
+      goalLevel: 6,
+      goalCount: 2,
+      spawns: 60 + bossIndex * 8,
+      desc: '同时拥有 2 只天穹兽',
+      boss: true,
+    };
+  }
   // Endless replay: cycle the three harder trial shapes and slowly add more
   // discovery quota. The player's accumulated blessings carry the scaling.
   const loop = safe - PRIMAL_TRIALS.length;

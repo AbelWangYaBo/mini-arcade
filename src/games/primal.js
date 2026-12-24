@@ -377,7 +377,7 @@ export function mountPrimal(root, ctx) {
     els.trialCard.innerHTML = `
       <div class="primal-target__art">${creatureArt(trial.goalLevel)}</div>
       <div class="primal-target__copy">
-        <span class="primal-target__label">第 ${state.trialIndex + 1} 试炼</span>
+        <span class="primal-target__label">第 ${state.trialIndex + 1} 试炼${trial.boss ? ' · BOSS' : ''}</span>
         <strong class="primal-target__name">${trial.name}</strong>
         <span class="primal-target__hint">${trial.desc}</span>
       </div>
@@ -516,7 +516,7 @@ export function mountPrimal(root, ctx) {
   function handleTrialClear() {
     if (state.phase !== 'clearing') return;
     const finalTrial = state.trialIndex >= PRIMAL_TRIAL_TOTAL - 1;
-    const bonus = 100 * (state.trialIndex + 1);
+    const bonus = 100 * (state.trialIndex + 1) + (state.trial.boss ? 300 : 0);
     state.score += bonus;
     runBaseScore = state.score;
     runBaseElapsed = state.elapsed;

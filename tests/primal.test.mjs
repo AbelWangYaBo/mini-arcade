@@ -96,6 +96,22 @@ test('primal keeps generating trials past the five hand-tuned ones', () => {
   assert.equal(state.trial.goalLevel, getPrimalTrial(7).goalLevel);
 });
 
+test('every tenth primal trial is a two-天穹兽 boss trial with extra quota', () => {
+  const boss = getPrimalTrial(9);
+  assert.equal(boss.boss, true);
+  assert.equal(boss.goalLevel, 6);
+  assert.equal(boss.goalCount, 2);
+  assert.ok(boss.spawns > 36);
+  assert.match(boss.name, /天穹王座/);
+  const nextBoss = getPrimalTrial(19);
+  assert.equal(nextBoss.boss, true);
+  assert.ok(nextBoss.spawns > boss.spawns);
+  assert.equal(Boolean(getPrimalTrial(8).boss), false);
+  const state = createPrimalTrialState('easy', 9, [], () => 0.37);
+  assert.equal(state.trial.boss, true);
+  assert.equal(state.spawnsLeft, boss.spawns);
+});
+
 test('the two-cloud-deer trial needs two level-four deer at the same time', () => {
   const trial = getPrimalTrial(3);
   const cells = Array(16).fill(null);
