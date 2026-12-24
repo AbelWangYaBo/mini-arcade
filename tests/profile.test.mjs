@@ -16,14 +16,14 @@ import {
   recordPlay,
 } from '../src/lib/profile.js';
 
-test('the achievement wall defines five achievements for each of the 15 games', () => {
-  assert.equal(ACHIEVEMENT_TOTAL, 75);
-  assert.equal(ACHIEVEMENT_DEFS.length, 75);
-  assert.equal(Object.keys(GAME_PROGRESS).length, 15);
+test('the achievement wall defines five achievements for each of the 16 games', () => {
+  assert.equal(ACHIEVEMENT_TOTAL, 80);
+  assert.equal(ACHIEVEMENT_DEFS.length, 80);
+  assert.equal(Object.keys(GAME_PROGRESS).length, 16);
   for (const gameId of Object.keys(GAME_PROGRESS)) {
     assert.equal(ACHIEVEMENT_DEFS.filter((def) => def.gameId === gameId).length, 5);
   }
-  assert.equal(new Set(ACHIEVEMENT_DEFS.map((def) => def.id)).size, 75);
+  assert.equal(new Set(ACHIEVEMENT_DEFS.map((def) => def.id)).size, 80);
 });
 
 test('profile plays and score milestones unlock achievements without duplicates', () => {

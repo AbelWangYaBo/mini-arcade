@@ -24,6 +24,7 @@ export const GAME_PROGRESS = {
   rush: { name: '挪车逃生', milestones: [300, 1200, 3000] },
   sudoku: { name: '数独庭院', milestones: [300, 1000, 1800] },
   minesweeper: { name: '扫雷花园', milestones: [300, 1000, 1800] },
+  watersort: { name: '水排序花园', milestones: [300, 1000, 2000] },
 };
 
 export const TIER_NAMES = ['铜牌', '银牌', '金牌'];

@@ -4720,3 +4720,218 @@ kbd {
     min-width: 100%;
   }
 }
+
+/* Water Sort garden */
+.watersort-stage .stage-bar {
+  padding-bottom: 4px;
+}
+
+.watersort-status {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.watersort-board-wrap {
+  position: relative;
+  width: min(100%, 660px);
+  margin: 12px auto 0;
+}
+
+.watersort-board {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px 16px;
+  min-height: 320px;
+  padding: 36px 18px 18px;
+  border: 1px solid rgba(30, 74, 58, 0.12);
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 160% at 80% 0%, rgba(233, 191, 87, 0.14), transparent 55%),
+    rgba(255, 253, 246, 0.56);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.watersort-tube-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.watersort-tube {
+  display: block;
+  width: 54px;
+  height: 220px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease);
+}
+
+.watersort-tube:hover {
+  transform: translateY(-5px);
+}
+
+.watersort-tube.is-selected {
+  transform: translateY(-12px);
+}
+
+.watersort-tube.is-hint-target {
+  animation: watersort-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes watersort-pulse {
+  0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 0 rgba(233, 191, 87, 0)); }
+  50% { transform: translateY(-6px); filter: drop-shadow(0 0 10px rgba(233, 191, 87, 0.7)); }
+}
+
+.watersort-glass {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 5px 4px 5px;
+  overflow: hidden;
+  border: 2px solid rgba(30, 74, 58, 0.34);
+  border-top-color: rgba(30, 74, 58, 0.48);
+  border-radius: 12px 12px 28px 28px / 10px 10px 34px 34px;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0.46));
+  box-shadow:
+    inset 4px 0 6px rgba(255, 255, 255, 0.55),
+    inset -3px 0 5px rgba(37, 71, 52, 0.08),
+    0 12px 18px rgba(42, 59, 39, 0.08);
+}
+
+.watersort-tube.is-selected .watersort-glass {
+  border-color: var(--coral);
+  box-shadow:
+    inset 4px 0 6px rgba(255, 255, 255, 0.55),
+    inset -3px 0 5px rgba(37, 71, 52, 0.08),
+    0 14px 24px rgba(216, 108, 69, 0.22);
+}
+
+.watersort-tube.is-hint-target .watersort-glass {
+  border-color: #d6a533;
+}
+
+.watersort-unit {
+  flex: 1;
+  min-height: 0;
+  border-radius: 8px;
+  background: transparent;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.watersort-unit.is-filled {
+  background: var(--liquid);
+  box-shadow:
+    inset 0 4px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -5px 0 rgba(31, 48, 33, 0.1),
+    0 1px 0 rgba(31, 48, 33, 0.14);
+}
+
+.watersort-tube-index {
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.watersort-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 660px);
+  margin: 13px auto 0;
+}
+
+.watersort-actions p {
+  flex: 1;
+  min-width: 220px;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.watersort-actions .btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.watersort-goal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin: 12px 0 10px;
+}
+
+.watersort-goal div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.watersort-goal strong {
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.watersort-goal span {
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.watersort-steps {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.watersort-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.watersort-steps li > span {
+  flex: none;
+  color: var(--coral);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding-top: 2px;
+}
+
+.watersort-steps p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+  .watersort-board {
+    gap: 14px 10px;
+    padding: 30px 10px 14px;
+  }
+
+  .watersort-tube {
+    width: 42px;
+    height: 178px;
+  }
+
+  .watersort-actions p {
+    min-width: 100%;
+  }
+}

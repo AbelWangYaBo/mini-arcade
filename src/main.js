@@ -48,6 +48,7 @@ const mounters = {
   rush: () => import('./games/rush.js').then((module) => module.mountRush),
   sudoku: () => import('./games/sudoku.js').then((module) => module.mountSudoku),
   minesweeper: () => import('./games/minesweeper.js').then((module) => module.mountMinesweeper),
+  watersort: () => import('./games/watersort.js').then((module) => module.mountWaterSort),
 };
 
 installQaSeed();
@@ -178,7 +179,7 @@ function collageMarkup() {
     sokoban: gameById('sokoban'),
   };
   return `
-    <div class="collage" aria-label="十五款游戏封面拼贴">
+    <div class="collage" aria-label="十六款游戏封面拼贴">
       <div class="collage__sun" aria-hidden="true"></div>
       <figure class="collage-card collage-card--main">
         <img src="${covers.jump.cover}" alt="跳跳云：围红围巾的小家伙在云台之间起跳" fetchpriority="high" />
@@ -196,7 +197,7 @@ function collageMarkup() {
         <img src="${covers.sokoban.cover}" alt="小小搬运工：小工人把木箱推向绿色目标" loading="lazy" />
         <figcaption>小小搬运工</figcaption>
       </figure>
-      <div class="collage__badge" aria-hidden="true"><span>15</span><small>款<br />即开即玩</small></div>
+      <div class="collage__badge" aria-hidden="true"><span>16</span><small>款<br />即开即玩</small></div>
       <div class="collage__note">${icon('sparkles', 16)} 没有广告，没有登录</div>
     </div>
   `;
@@ -304,10 +305,10 @@ function homeTemplate() {
       <main id="main">
         <section class="hero container" aria-labelledby="hero-title">
           <div class="hero__copy">
-            <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> FIFTEEN SMALL GAMES · 十五款即开即玩</p>
-            <h1 id="hero-title">把一小会儿，<br />玩成<span class="hero__highlight">十五场小冒险</span></h1>
+            <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> SIXTEEN SMALL GAMES · 十六款即开即玩</p>
+            <h1 id="hero-title">把一小会儿，<br />玩成<span class="hero__highlight">十六场小冒险</span></h1>
             <p class="hero__lead">
-              从合成、塔防、消除，到跳跃、成语、数字、推箱子、找不同，再到俄罗斯方块、弹珠、挪车、数独和扫雷……十五款小游戏，十五种不同的上头法。
+              从合成、塔防、消除，到跳跃、成语、数字、推箱子、找不同，再到俄罗斯方块、弹珠、挪车、数独、扫雷和水排序……十六款小游戏，十六种不同的上头法。
               把广告、弹窗和看不懂的规则拿掉；不用登录，打开就玩。
             </p>
             <div class="hero__actions">
@@ -315,7 +316,7 @@ function homeTemplate() {
               <a class="btn btn--ghost btn--large" href="#new">看看新增的 3 种玩法</a>
             </div>
             <dl class="hero__stats">
-              <div><dt>15 款</dt><dd>不同赛道的小游戏</dd></div>
+              <div><dt>16 款</dt><dd>不同赛道的小游戏</dd></div>
               <div><dt>1–5 分钟</dt><dd>一局刚刚好</dd></div>
               <div><dt>0</dt><dd>广告与登录</dd></div>
             </dl>
@@ -332,7 +333,7 @@ function homeTemplate() {
           <div class="section-head">
             <div>
               <p class="eyebrow">01 — THE LIBRARY</p>
-              <h2 id="games-title">十五个小世界，<br />各有一种上头法。</h2>
+              <h2 id="games-title">十六个小世界，<br />各有一种上头法。</h2>
             </div>
             <p class="section-head__lead">
               从合成、塔防、消除，到跳跃、文字、推箱子和观察力。每款都有完整的新手说明与可切换难度，
@@ -407,7 +408,7 @@ function homeTemplate() {
         <div class="container site-footer__inner">
           <div class="site-footer__brand">
             ${brandMarkup()}
-            <p>十五款刚刚好的小游戏。<br />留一点时间给自己，玩一小会儿。</p>
+            <p>十六款刚刚好的小游戏。<br />留一点时间给自己，玩一小会儿。</p>
           </div>
           <div class="site-footer__meta">
             <p>本地运行 · 无广告 · 无需登录</p>
