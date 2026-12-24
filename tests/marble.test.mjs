@@ -9,6 +9,7 @@ import {
   marbleModeConfig,
   stepMarbleBall,
 } from '../src/logic/marble.js';
+import { MARBLE_FLOWERS } from '../src/games/marble.js';
 
 function seededRng(seed = 98765) {
   let value = seed >>> 0;
@@ -99,6 +100,12 @@ test('a boss hunter config can remove both boss hit points in one collision', ()
   assert.equal(result.hits.length, 1);
   assert.equal(boss.hp, 0);
   assert.equal(boss.hit, true);
+});
+
+test('the Marble flower codex has 60 unique flowers across five themes', () => {
+  assert.equal(MARBLE_FLOWERS.length, 60);
+  assert.equal(new Set(MARBLE_FLOWERS.map((flower) => flower.id)).size, 60);
+  assert.deepEqual([0, 1, 2, 3, 4].map((theme) => MARBLE_FLOWERS.filter((flower) => flower.theme === theme).length), [12, 12, 12, 12, 12]);
 });
 
 test('standard marble levels keep the orange target count beatable with the starting balls', () => {

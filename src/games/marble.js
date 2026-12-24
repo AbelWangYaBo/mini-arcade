@@ -82,13 +82,17 @@ function loadMarbleMeta() {
       ? parsed.unlocked.filter((id) => MARBLE_GARDENERS.some((gardener) => gardener.id === id))
       : [];
     if (!unlocked.includes('gardener')) unlocked.push('gardener');
+    const flowers = Array.isArray(parsed?.flowers)
+      ? [...new Set(parsed.flowers.filter((id) => MARBLE_FLOWERS.some((flower) => flower.id === id)))]
+      : [];
     return {
       dew: Math.max(0, Math.round(Number(parsed?.dew) || 0)),
       unlocked,
       active: unlocked.includes(parsed?.active) ? parsed.active : 'gardener',
+      flowers,
     };
   } catch {
-    return { dew: 0, unlocked: ['gardener'], active: 'gardener' };
+    return { dew: 0, unlocked: ['gardener'], active: 'gardener', flowers: [] };
   }
 }
 
@@ -127,6 +131,23 @@ const MARBLE_THEMES = [
   { name: '霜庭', top: '#1d3a43', mid: '#2d5b67', bottom: '#19333c' },
   { name: '沙庭', top: '#3b3320', mid: '#5a4a2a', bottom: '#322b1b' },
 ];
+
+const MARBLE_FLOWER_NAMES = [
+  ['迎春花', '樱草', '郁金香', '风信子', '铃兰', '雏菊', '三色堇', '蒲公英', '紫罗兰', '木棉', '山茶', '玉兰'],
+  ['苔藓', '蕨叶', '雨林兰', '龟背竹', '凤梨', '藤蔓', '小蘑菇', '滴水观音', '榕芽', '猪笼草', '空气凤梨', '雨林玫瑰'],
+  ['月见草', '夜来香', '昙花', '萤火苔', '星铃', '月桂', '夜光菇', '紫茉莉', '夜百合', '星苔', '月影蕨', '夜光兰'],
+  ['雪滴花', '冰晶花', '霜铃', '寒梅', '雪莲', '霜苔', '冰凌草', '雪绒花', '冷杉芽', '霜玫瑰', '冰百合', '雾凇草'],
+  ['沙棘', '仙人掌花', '沙丘玫瑰', '日轮花', '沙铃', '沙枣花', '沙漠百合', '烈日花', '流沙苔', '沙星花', '沙棘果', '绿洲兰'],
+];
+
+export const MARBLE_FLOWERS = MARBLE_FLOWER_NAMES.flatMap((names, theme) =>
+  names.map((name, index) => ({
+    id: `flower-${theme}-${index}`,
+    name,
+    theme,
+    icon: theme === 2 ? 'sparkles' : theme === 3 ? 'star' : 'leaf',
+  })),
+);
 
 const MARBLE_TOOLS = [
   {
@@ -243,6 +264,12 @@ function template() {
             <button class="btn btn--ghost btn--small" id="marble-gardeners-side" type="button">更换园丁</button>
           </section>
           <section class="panel">
+            <p class="panel__eyebrow">${icon('book', 15)} 花庭图鉴</p>
+            <p class="panel__title"><span id="marble-flowers">0</span> / 60 朵花</p>
+            <p class="panel__text">每清一关，按当前主题点亮一朵新花；跨远征保留。</p>
+            <button class="btn btn--ghost btn--small" id="marble-flowers-side" type="button">翻开图鉴</button>
+          </section>
+          <section class="panel">
             <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
             <ul class="marble-steps">
               <li><span>01</span><p>按住画布拖动，虚线会指示发射方向。</p></li>
@@ -252,6 +279,7 @@ function template() {
               <li><span>05</span><p>弹珠掉出底部就算一次机会用完；用完前清掉所有橙色。</p></li>
               <li><span>06</span><p>每 30 层为一轮远征：每清掉 2 层从三件园丁工具里选一件，每 5 层换一座主题花园；完成 30 层后工具重置，开始下一轮远征。</p></li>
               <li><span>07</span><p>每过一关获得花露，在「园丁」面板解锁并切换 5 种园丁角色：露珠精灵、风铃草、磁力蘑菇、花王猎手、绿芽使者。</p></li>
+              <li><span>08</span><p>每清一关，按当前主题点亮一朵花；花庭图鉴共 60 朵（5 主题 × 12），跨远征保留。</p></li>
             </ul>
           </section>
           <section class="panel panel--flat">
@@ -294,6 +322,8 @@ export function mountMarble(root, ctx) {
   let toolPickedForLevel = -1;
   let gardenerOpen = false;
   let gardenerWasPaused = false;
+  let flowerOpen = false;
+  let flowerWasPaused = false;
   let toolChoices = [];
   let phase = 'playing';
   let paused = false;
@@ -323,6 +353,8 @@ export function mountMarble(root, ctx) {
     gardenerName: root.querySelector('#marble-gardener-name'),
     gardenerDesc: root.querySelector('#marble-gardener-desc'),
     gardenersSide: root.querySelector('#marble-gardeners-side'),
+    flowers: root.querySelector('#marble-flowers'),
+    flowersSide: root.querySelector('#marble-flowers-side'),
     targetsSide: root.querySelector('#marble-target-side'),
     ballsSide: root.querySelector('#marble-balls-side'),
     status: root.querySelector('#marble-status'),
@@ -390,6 +422,7 @@ export function mountMarble(root, ctx) {
     if (els.dewSide) els.dewSide.textContent = String(meta.dew);
     if (els.gardenerName) els.gardenerName.textContent = activeGardener.name;
     if (els.gardenerDesc) els.gardenerDesc.textContent = `${activeGardener.title}：${activeGardener.desc}`;
+    if (els.flowers) els.flowers.textContent = String(meta.flowers.length);
     els.targetsSide.textContent = left;
     els.ballsSide.textContent = ballsLeft;
     els.status.textContent = paused
@@ -533,6 +566,11 @@ export function mountMarble(root, ctx) {
     score += bonus;
     const dewGain = 5 + Math.floor(levelIndex / 5) + ((levelIndex + 1) % 5 === 0 ? 5 : 0) + (expeditionEnd ? 30 : 0);
     meta.dew += dewGain;
+    const themeIndex = Math.max(0, MARBLE_THEMES.findIndex((theme) => theme.name === currentTheme().name));
+    const nextFlower =
+      MARBLE_FLOWERS.find((flower) => flower.theme === themeIndex && !meta.flowers.includes(flower.id)) ||
+      MARBLE_FLOWERS.find((flower) => !meta.flowers.includes(flower.id));
+    if (nextFlower) meta.flowers.push(nextFlower.id);
     saveMarbleMeta(meta);
     ctx.playSfx(finalLevel ? 'win' : 'chain');
     updateHud();
@@ -554,6 +592,7 @@ export function mountMarble(root, ctx) {
             <div class="result-card__stat"><strong>${levelIndex + 1} / ${LEVEL_TOTAL}</strong><span>关卡</span></div>
             <div class="result-card__stat"><strong>+${dewGain}</strong><span>花露</span></div>
           </div>
+          ${nextFlower ? `<p class="result-card__flower">${icon('leaf', 15)} 新图鉴：<strong>${nextFlower.name}</strong> · 第 ${meta.flowers.length} / ${MARBLE_FLOWERS.length} 朵</p>` : ''}
           <div class="result-card__actions">
             ${
               finalLevel
@@ -701,6 +740,61 @@ export function mountMarble(root, ctx) {
     gardenerOpen = false;
     els.overlay.innerHTML = '';
     paused = gardenerWasPaused;
+    lastFrame = performance.now();
+    updateHud();
+  }
+
+  function renderFlowers() {
+    const owned = new Set(meta.flowers);
+    els.overlay.innerHTML = `
+      <div class="result-overlay">
+        <div class="result-card marble-flower-panel" role="dialog" aria-modal="true" aria-labelledby="marble-flower-title">
+          <span class="result-card__icon">${icon('book', 28)}</span>
+          <h2 id="marble-flower-title">花庭图鉴</h2>
+          <p class="result-card__desc">已收集 <strong>${meta.flowers.length}</strong> / ${MARBLE_FLOWERS.length} 朵 · 每清一关，按当前主题点亮一朵新花；跨远征保留。</p>
+          ${MARBLE_THEMES.map((theme, themeIndex) => {
+            const flowers = MARBLE_FLOWERS.filter((flower) => flower.theme === themeIndex);
+            const got = flowers.filter((flower) => owned.has(flower.id)).length;
+            return `
+              <div class="marble-flower-group">
+                <p class="marble-flower-group__title">${theme.name} <span>${got} / ${flowers.length}</span></p>
+                <div class="marble-flower-grid">
+                  ${flowers.map((flower) => {
+                    const unlocked = owned.has(flower.id);
+                    return `
+                      <div class="marble-flower-card ${unlocked ? '' : 'is-locked'}" title="${unlocked ? flower.name : '尚未点亮'}">
+                        <span>${icon(unlocked ? flower.icon : 'help', 18)}</span>
+                        <strong>${unlocked ? flower.name : '？？？'}</strong>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+          <div class="result-card__actions">
+            <button class="btn btn--coral" type="button" data-flower-close>继续远征</button>
+          </div>
+        </div>
+      </div>
+    `;
+    els.overlay.querySelector('[data-flower-close]')?.addEventListener('click', closeFlowers);
+  }
+
+  function showFlowers() {
+    if (flowerOpen || phase !== 'playing') return;
+    flowerOpen = true;
+    flowerWasPaused = paused;
+    paused = true;
+    updateHud();
+    renderFlowers();
+  }
+
+  function closeFlowers() {
+    if (!flowerOpen) return;
+    flowerOpen = false;
+    els.overlay.innerHTML = '';
+    paused = flowerWasPaused;
     lastFrame = performance.now();
     updateHud();
   }
@@ -1051,6 +1145,7 @@ export function mountMarble(root, ctx) {
   window.addEventListener('keydown', onKeyDown);
   els.restart.addEventListener('click', () => ctx.restart());
   els.gardenersSide?.addEventListener('click', showGardeners);
+  els.flowersSide?.addEventListener('click', showFlowers);
 
   updateHud();
   draw();
@@ -1087,6 +1182,8 @@ export function mountMarble(root, ctx) {
       dew: meta.dew,
       gardener: meta.active,
       unlockedGardeners: [...meta.unlocked],
+      flowers: [...meta.flowers],
+      flowerCount: meta.flowers.length,
       theme: currentTheme().name,
       themeOrder: themeOrder.map((theme) => theme.name),
       expedition: Math.floor(levelIndex / EXPEDITION_LAYERS) + 1,

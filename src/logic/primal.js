@@ -124,7 +124,7 @@ export function getPrimalTrial(index) {
       name: `天穹王座 · 第 ${bossIndex + 1} 阶`,
       goalLevel: 6,
       goalCount: 2,
-      spawns: 60 + bossIndex * 8,
+      spawns: 64 + bossIndex * 8,
       desc: '同时拥有 2 只天穹兽',
       boss: true,
     };

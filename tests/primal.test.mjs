@@ -101,7 +101,7 @@ test('every tenth primal trial is a two-天穹兽 boss trial with extra quota', 
   assert.equal(boss.boss, true);
   assert.equal(boss.goalLevel, 6);
   assert.equal(boss.goalCount, 2);
-  assert.ok(boss.spawns > 36);
+  assert.equal(boss.spawns, 64);
   assert.match(boss.name, /天穹王座/);
   const nextBoss = getPrimalTrial(19);
   assert.equal(nextBoss.boss, true);
