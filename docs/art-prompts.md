@@ -83,3 +83,21 @@ Premium indie game cover illustration, a miniature toy parking lot puzzle seen f
 ```
 
 游戏内的角色与场景没有使用这些位图，而是用 Canvas / SVG / CSS 现画，以保证与棋盘交互、血条、状态动画保持一致。
+
+## 数独庭院（mmx MiniMax-H3-Image）
+
+```text
+Premium indie game cover illustration, a miniature warm cream ceramic 9x9 Sudoku board with rounded clay tiles, a few tiles embossed with simple soft digits, one coral-glowing tile being placed by a tiny bean gardener with a leaf hat, moss, tiny flowers and pebbles around, modern tactile clay diorama, soft studio lighting, sage green, cream and terracotta palette, macro toy photography, gentle depth of field, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 扫雷花园（mmx MiniMax-H3-Image）
+
+```text
+Premium indie game cover illustration, a miniature clay diorama of a rounded 6x6 garden minesweeper board on warm cream stone: some tiles opened with simple raised numbers, some closed moss-green tiles, a few tiny coral flags, dark charcoal seed-pod mines with small spikes, a tiny bean gardener with leaf hat carefully placing a flag, ferns, pebbles, soft mist, modern tactile clay toy style, soft studio lighting, sage green, cream and terracotta palette, macro toy photography, shallow depth of field, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 水排序花园（mmx MiniMax-H3-Image）
+
+```text
+Premium indie game cover illustration, a miniature clay diorama of six rounded glass test tubes filled with layered jewel-like liquids in jade, amber, coral, lavender, teal and cream, one tube pouring a smooth ribbon of amber liquid into another, tiny bubbles and a small wooden tray, a tiny bean gardener with leaf hat watching, moss, flowers, pebbles, warm cream background, modern tactile clay toy style, soft studio lighting, macro toy photography, shallow depth of field, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
