@@ -821,6 +821,7 @@ export function mountHero(root, ctx) {
         finishRun(true);
         return;
       }
+      ctx.onProgress?.(heroScore(state.kills, state.wave, 0), false);
       state.phase = 'upgrade';
       ctx.playSfx('chain');
       showUpgradeOverlay();

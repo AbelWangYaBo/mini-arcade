@@ -385,6 +385,8 @@ export function mountMarble(root, ctx) {
     updateHud();
     if (finalLevel) {
       ctx.onFinish(score, true);
+    } else {
+      ctx.onProgress?.(score, false);
     }
     els.overlay.innerHTML = `
       <div class="result-overlay">

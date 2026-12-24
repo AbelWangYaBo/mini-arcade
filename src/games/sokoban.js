@@ -234,6 +234,7 @@ export function mountSokoban(root, ctx) {
       ctx.onFinish(score, true);
       ctx.playSfx('win');
     } else {
+      ctx.onProgress?.(score, false);
       ctx.playSfx('chain');
     }
     els.overlay.innerHTML = `

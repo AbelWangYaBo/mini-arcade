@@ -812,6 +812,7 @@ export function mountSquad(root, ctx) {
       finishWin();
       return;
     }
+    ctx.onProgress?.(squadScore(state), false);
     state.phase = 'reward';
     state.energy += getSquadWaveBonus(state);
     state.projectiles = [];

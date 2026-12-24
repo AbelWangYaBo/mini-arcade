@@ -528,6 +528,7 @@ export function mountPrimal(root, ctx) {
       return;
     }
     state.phase = 'cleared';
+    ctx.onProgress?.(state.score, false);
     renderAll();
     const choices = getPrimalUpgradeChoices(state, Math.random);
     const nextTrial = getPrimalTrial(state.trialIndex + 1);

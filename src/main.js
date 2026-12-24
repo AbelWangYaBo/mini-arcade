@@ -491,7 +491,7 @@ function updateDailyButton() {
   label.textContent = dailyButtonLabel(state.currentId);
 }
 
-function handleFinish(score, won) {
+function recordResult(score, won, { silent = false } = {}) {
   if (!state.currentId) return;
   const rounded = Math.round(score || 0);
   const gameId = state.currentId;
@@ -516,7 +516,15 @@ function handleFinish(score, won) {
       'info',
     );
   }
-  audio.play(won ? 'win' : 'fail');
+  if (!silent) audio.play(won ? 'win' : 'fail');
+}
+
+function handleFinish(score, won) {
+  recordResult(score, won);
+}
+
+function handleProgress(score, won = false) {
+  recordResult(score, won, { silent: true });
 }
 
 function currentContext() {
@@ -525,6 +533,7 @@ function currentContext() {
     playSfx: (name) => audio.play(name),
     toast: showToast,
     onFinish: handleFinish,
+    onProgress: handleProgress,
     exit: () => {
       window.location.hash = '#/';
     },

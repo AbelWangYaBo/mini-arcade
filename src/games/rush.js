@@ -168,6 +168,8 @@ export function mountRush(root, ctx) {
     if (finalLevel) {
       phase = 'complete';
       ctx.onFinish(score, true);
+    } else {
+      ctx.onProgress?.(score, false);
     }
     ctx.playSfx(finalLevel ? 'win' : 'chain');
     updateHud();
