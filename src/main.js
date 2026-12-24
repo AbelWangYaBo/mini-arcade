@@ -46,6 +46,7 @@ const mounters = {
   tetris: () => import('./games/tetris.js').then((module) => module.mountTetris),
   marble: () => import('./games/marble.js').then((module) => module.mountMarble),
   rush: () => import('./games/rush.js').then((module) => module.mountRush),
+  sudoku: () => import('./games/sudoku.js').then((module) => module.mountSudoku),
 };
 
 installQaSeed();
@@ -176,7 +177,7 @@ function collageMarkup() {
     sokoban: gameById('sokoban'),
   };
   return `
-    <div class="collage" aria-label="十三款游戏封面拼贴">
+    <div class="collage" aria-label="十四款游戏封面拼贴">
       <div class="collage__sun" aria-hidden="true"></div>
       <figure class="collage-card collage-card--main">
         <img src="${covers.jump.cover}" alt="跳跳云：围红围巾的小家伙在云台之间起跳" fetchpriority="high" />
@@ -302,10 +303,10 @@ function homeTemplate() {
       <main id="main">
         <section class="hero container" aria-labelledby="hero-title">
           <div class="hero__copy">
-            <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> THIRTEEN SMALL GAMES · 十三款即开即玩</p>
+            <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> FOURTEEN SMALL GAMES · 十四款即开即玩</p>
             <h1 id="hero-title">把一小会儿，<br />玩成<span class="hero__highlight">十三场小冒险</span></h1>
             <p class="hero__lead">
-              从合成、塔防、消除，到跳跃、成语、数字、推箱子、找不同，再到俄罗斯方块、弹珠和挪车……十三款小游戏，十三种不同的上头法。
+              从合成、塔防、消除，到跳跃、成语、数字、推箱子、找不同，再到俄罗斯方块、弹珠、挪车和数独……十四款小游戏，十四种不同的上头法。
               把广告、弹窗和看不懂的规则拿掉；不用登录，打开就玩。
             </p>
             <div class="hero__actions">
@@ -313,7 +314,7 @@ function homeTemplate() {
               <a class="btn btn--ghost btn--large" href="#new">看看新增的 3 种玩法</a>
             </div>
             <dl class="hero__stats">
-              <div><dt>13 款</dt><dd>不同赛道的小游戏</dd></div>
+              <div><dt>14 款</dt><dd>不同赛道的小游戏</dd></div>
               <div><dt>1–5 分钟</dt><dd>一局刚刚好</dd></div>
               <div><dt>0</dt><dd>广告与登录</dd></div>
             </dl>
@@ -405,7 +406,7 @@ function homeTemplate() {
         <div class="container site-footer__inner">
           <div class="site-footer__brand">
             ${brandMarkup()}
-            <p>十三款刚刚好的小游戏。<br />留一点时间给自己，玩一小会儿。</p>
+            <p>十四款刚刚好的小游戏。<br />留一点时间给自己，玩一小会儿。</p>
           </div>
           <div class="site-footer__meta">
             <p>本地运行 · 无广告 · 无需登录</p>

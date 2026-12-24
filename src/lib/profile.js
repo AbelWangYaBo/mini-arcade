@@ -22,6 +22,7 @@ export const GAME_PROGRESS = {
   tetris: { name: '方块庭院', milestones: [1000, 5000, 15000] },
   marble: { name: '弹珠花园', milestones: [800, 2500, 6000] },
   rush: { name: '挪车逃生', milestones: [300, 1200, 3000] },
+  sudoku: { name: '数独庭院', milestones: [300, 1000, 1800] },
 };
 
 export const TIER_NAMES = ['铜牌', '银牌', '金牌'];

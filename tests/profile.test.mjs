@@ -16,14 +16,14 @@ import {
   recordPlay,
 } from '../src/lib/profile.js';
 
-test('the achievement wall defines five achievements for each of the 13 games', () => {
-  assert.equal(ACHIEVEMENT_TOTAL, 65);
-  assert.equal(ACHIEVEMENT_DEFS.length, 65);
-  assert.equal(Object.keys(GAME_PROGRESS).length, 13);
+test('the achievement wall defines five achievements for each of the 14 games', () => {
+  assert.equal(ACHIEVEMENT_TOTAL, 70);
+  assert.equal(ACHIEVEMENT_DEFS.length, 70);
+  assert.equal(Object.keys(GAME_PROGRESS).length, 14);
   for (const gameId of Object.keys(GAME_PROGRESS)) {
     assert.equal(ACHIEVEMENT_DEFS.filter((def) => def.gameId === gameId).length, 5);
   }
-  assert.equal(new Set(ACHIEVEMENT_DEFS.map((def) => def.id)).size, 65);
+  assert.equal(new Set(ACHIEVEMENT_DEFS.map((def) => def.id)).size, 70);
 });
 
 test('profile plays and score milestones unlock achievements without duplicates', () => {
@@ -77,4 +77,3 @@ test('daily seeds differ by game and date and normalize old profile shapes', () 
   assert.equal(normalizeProfile({ stats: { plays: 4 } }).stats.plays, 4);
   assert.equal(getLocalDateKey(new Date(2026, 11, 24)), '2026-12-24');
 });
-
