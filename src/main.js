@@ -183,8 +183,13 @@ async function copyShareCard() {
       area.style.opacity = '0';
       document.body.appendChild(area);
       area.select();
-      document.execCommand('copy');
-      area.remove();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } finally {
+        area.remove();
+      }
+      if (!copied) throw new Error('copy failed');
     }
     showToast('成绩卡已复制，去分享吧');
   } catch {
