@@ -1,0 +1,632 @@
+import {
+  MARBLE_LAUNCHER,
+  MARBLE_WORLD,
+  countMarbleTargets,
+  createMarbleBall,
+  createMarbleLevel,
+  marbleHitScore,
+  marbleModeConfig,
+  stepMarbleBall,
+} from '../logic/marble.js';
+import { icon } from '../lib/icons.js';
+import { clamp, formatScore } from '../lib/utils.js';
+
+const W = MARBLE_WORLD.width;
+const H = MARBLE_WORLD.height;
+const LEVEL_TOTAL = 5;
+
+const PEG_COLORS = {
+  orange: ['#ffbe72', '#d96a3d'],
+  green: ['#c8e993', '#5e9b58'],
+  blue: ['#9bd8d0', '#3c8589'],
+};
+
+function template() {
+  return `
+    <div class="marble-game">
+      <div class="play-layout">
+        <div class="play-main">
+          <section class="stage-wrap marble-stage">
+            <div class="stage-bar">
+              <div class="hud-row">
+                <span class="hud-pill hud-pill--accent">${icon('star', 15)} 得分 <strong id="marble-score">0</strong></span>
+                <span class="hud-pill">${icon('target', 15)} 花苞 <strong id="marble-targets">0</strong></span>
+                <span class="hud-pill">${icon('sparkles', 15)} 弹珠 <strong id="marble-balls">7</strong></span>
+                <span class="hud-pill">${icon('layers', 15)} 关卡 <strong id="marble-level">1</strong> / ${LEVEL_TOTAL}</span>
+              </div>
+              <span class="hud-spacer"></span>
+              <span class="marble-status" id="marble-status">拖动瞄准 · 松手发射</span>
+            </div>
+            <div class="marble-canvas-wrap">
+              <canvas id="marble-canvas" class="marble-canvas" role="img" aria-label="弹珠花园：瞄准并发射弹珠，清掉橙色花苞"></canvas>
+              <div id="marble-overlay"></div>
+            </div>
+            <p class="marble-hint" id="marble-hint">按住画布拖动瞄准，松手发射。先清掉所有橙色花苞；绿色花苞会额外奖励一颗弹珠。</p>
+          </section>
+          <div class="marble-actions">
+            <button class="btn btn--ghost" id="marble-restart" type="button">${icon('restart', 16)} 重新开始</button>
+            <p>每一关的花苞阵型都是随机生成的；五关之后，看看你能拿多少分。</p>
+          </div>
+        </div>
+        <aside class="play-side">
+          <section class="panel">
+            <p class="panel__eyebrow">${icon('target', 15)} 这一关</p>
+            <div class="arrow-goal">
+              <div><strong id="marble-target-side">0</strong><span>橙色花苞</span></div>
+              <div><strong id="marble-balls-side">7</strong><span>剩余弹珠</span></div>
+            </div>
+            <p class="panel__text">每颗弹珠都会弹来弹去。把橙色花苞全部清掉就能进入下一关，五关都通过就完成本轮。</p>
+          </section>
+          <section class="panel">
+            <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
+            <ul class="marble-steps">
+              <li><span>01</span><p>按住画布拖动，虚线会指示发射方向。</p></li>
+              <li><span>02</span><p>松手发射弹珠；弹珠会撞上花苞和墙壁反弹。</p></li>
+              <li><span>03</span><p>橙色是目标，蓝色是普通花苞，绿色会额外 +1 弹珠。</p></li>
+              <li><span>04</span><p>弹珠掉出底部就算一次机会用完；用完前清掉所有橙色。</p></li>
+            </ul>
+          </section>
+          <section class="panel panel--flat">
+            <p class="panel__eyebrow">${icon('sparkles', 15)} 小提示</p>
+            <p class="panel__text">先看橙色花苞扎堆的位置，再找一条能连续撞到它们的角度。绿色花苞虽然不扣目标，但能让你多一颗弹珠。</p>
+          </section>
+        </aside>
+      </div>
+    </div>
+  `;
+}
+
+function roundRect(g, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + width, y, x + width, y + height, r);
+  g.arcTo(x + width, y + height, x, y + height, r);
+  g.arcTo(x, y + height, x, y, r);
+  g.arcTo(x, y, x + width, y, r);
+  g.closePath();
+}
+
+export function mountMarble(root, ctx) {
+  const config = marbleModeConfig(ctx.mode);
+  let levelIndex = 0;
+  let level = createMarbleLevel(ctx.mode, levelIndex, Math.random);
+  let score = 0;
+  let ballsLeft = config.balls;
+  let activeBall = null;
+  let aimAngle = -Math.PI / 2;
+  let pointerActive = false;
+  let levelCleared = false;
+  let phase = 'playing';
+  let paused = false;
+  let destroyed = false;
+  let lastFrame = performance.now();
+  let raf = 0;
+  let statusTimer = 0;
+  const particles = [];
+  const floats = [];
+  const bestBefore = ctx.getBest()?.score || 0;
+
+  root.innerHTML = template();
+  const els = {
+    canvas: root.querySelector('#marble-canvas'),
+    overlay: root.querySelector('#marble-overlay'),
+    score: root.querySelector('#marble-score'),
+    targets: root.querySelector('#marble-targets'),
+    balls: root.querySelector('#marble-balls'),
+    level: root.querySelector('#marble-level'),
+    targetsSide: root.querySelector('#marble-target-side'),
+    ballsSide: root.querySelector('#marble-balls-side'),
+    status: root.querySelector('#marble-status'),
+    hint: root.querySelector('#marble-hint'),
+    restart: root.querySelector('#marble-restart'),
+  };
+  const g = els.canvas.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  els.canvas.width = W * dpr;
+  els.canvas.height = H * dpr;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  function targetsLeft() {
+    return countMarbleTargets(level.pegs);
+  }
+
+  function updateHud() {
+    const left = targetsLeft();
+    els.score.textContent = formatScore(score);
+    els.targets.textContent = left;
+    els.balls.textContent = ballsLeft;
+    els.level.textContent = levelIndex + 1;
+    els.targetsSide.textContent = left;
+    els.ballsSide.textContent = ballsLeft;
+    els.status.textContent = paused
+      ? '已暂停'
+      : phase === 'level-clear'
+        ? '花苞清空'
+        : activeBall
+          ? '弹珠在飞'
+          : ballsLeft <= 0
+            ? '弹珠用完了'
+            : '拖动瞄准 · 松手发射';
+  }
+
+  function addFloat(x, y, text, color = '#fff5d7') {
+    floats.push({ x, y, text, color, ttl: 0.95, max: 0.95 });
+  }
+
+  function spawnPegBurst(peg) {
+    const colors = PEG_COLORS[peg.kind] || PEG_COLORS.blue;
+    for (let i = 0; i < (peg.kind === 'orange' ? 12 : 6); i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 40 + Math.random() * 120;
+      particles.push({
+        x: peg.x,
+        y: peg.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 20,
+        size: 1.8 + Math.random() * 3.2,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        ttl: 0.3 + Math.random() * 0.3,
+        max: 0.6,
+      });
+    }
+  }
+
+  function updateEffects(dt) {
+    for (const peg of level.pegs) {
+      if (peg.hit && (peg.fade ?? 1) > 0) peg.fade = Math.max(0, (peg.fade ?? 1) - dt * 4.8);
+    }
+    for (let i = particles.length - 1; i >= 0; i -= 1) {
+      const particle = particles[i];
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.vy += 260 * dt;
+      particle.ttl -= dt;
+      if (particle.ttl <= 0) particles.splice(i, 1);
+    }
+    for (let i = floats.length - 1; i >= 0; i -= 1) {
+      floats[i].y -= 28 * dt;
+      floats[i].ttl -= dt;
+      if (floats[i].ttl <= 0) floats.splice(i, 1);
+    }
+    if (statusTimer > 0) {
+      statusTimer = Math.max(0, statusTimer - dt);
+    }
+  }
+
+  function applyHits(hits) {
+    for (const peg of hits) {
+      peg.fade = 1;
+      score += marbleHitScore(peg.kind);
+      spawnPegBurst(peg);
+      addFloat(peg.x, peg.y - 18, `+${marbleHitScore(peg.kind)}`, peg.kind === 'orange' ? '#ffe2a8' : '#dcf1df');
+      if (peg.kind === 'green') {
+        ballsLeft += 1;
+        addFloat(peg.x, peg.y - 42, '+1 弹珠', '#d9f2a0');
+        ctx.playSfx('sparkle');
+      } else if (peg.kind === 'orange') {
+        ctx.playSfx('pop');
+      } else {
+        ctx.playSfx('click');
+      }
+    }
+    if (hits.length) {
+      const left = targetsLeft();
+      if (left === 0 && !levelCleared) {
+        levelCleared = true;
+        ctx.playSfx('sparkle');
+        els.hint.textContent = '橙色花苞清空了！等这颗弹珠落下去，就进入下一关。';
+      }
+    }
+    updateHud();
+  }
+
+  function launchBall() {
+    if (phase !== 'playing' || activeBall || ballsLeft <= 0 || paused) return;
+    activeBall = createMarbleBall(aimAngle, config);
+    activeBall.trail = [];
+    ballsLeft -= 1;
+    pointerActive = false;
+    ctx.playSfx('shoot');
+    els.hint.textContent = '弹珠出发！等它落出底部，再调整角度发射下一颗。';
+    updateHud();
+  }
+
+  function showLevelClear() {
+    phase = 'level-clear';
+    const finalLevel = levelIndex >= LEVEL_TOTAL - 1;
+    const bonus = 100 + levelIndex * 60;
+    score += bonus;
+    ctx.playSfx(finalLevel ? 'win' : 'chain');
+    updateHud();
+    if (finalLevel) {
+      ctx.onFinish(score, true);
+    }
+    els.overlay.innerHTML = `
+      <div class="result-overlay">
+        <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="marble-result-title">
+          <span class="result-card__icon ${finalLevel ? 'is-win' : ''}">${icon(finalLevel ? 'trophy' : 'sparkles', 28)}</span>
+          <h2 id="marble-result-title">${finalLevel ? '弹珠花园通关！' : '这一关的花苞清空了'}</h2>
+          <p class="result-card__desc">${finalLevel ? '五座随机花园都被你清空了。下一轮会生成新的花苞阵型。' : '下一关会生成新的随机阵型。先看橙色花苞的位置，再决定角度。'}</p>
+          <div class="result-card__stats">
+            <div class="result-card__stat"><strong>${formatScore(score)}</strong><span>本局得分</span></div>
+            <div class="result-card__stat"><strong>${ballsLeft}</strong><span>剩余弹珠</span></div>
+            <div class="result-card__stat"><strong>+${bonus}</strong><span>过关奖励</span></div>
+            <div class="result-card__stat"><strong>${levelIndex + 1} / ${LEVEL_TOTAL}</strong><span>关卡</span></div>
+          </div>
+          <div class="result-card__actions">
+            ${
+              finalLevel
+                ? `<button class="btn btn--coral" type="button" id="marble-again">再来一局 ${icon('restart', 16)}</button>
+                   <button class="btn btn--ghost" type="button" id="marble-exit">回到游乐场</button>`
+                : `<button class="btn btn--coral" type="button" id="marble-next">下一关 ${icon('arrow-right', 16)}</button>
+                   <button class="btn btn--ghost" type="button" id="marble-exit">回到游乐场</button>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+    els.overlay.querySelector('#marble-again')?.addEventListener('click', () => ctx.restart());
+    els.overlay.querySelector('#marble-exit')?.addEventListener('click', () => ctx.exit());
+    els.overlay.querySelector('#marble-next')?.addEventListener('click', () => loadLevel(levelIndex + 1));
+    (els.overlay.querySelector('#marble-next') || els.overlay.querySelector('#marble-again'))?.focus();
+  }
+
+  function showLevelFail() {
+    phase = 'failed';
+    ctx.onFinish(score, false);
+    ctx.playSfx('fail');
+    els.overlay.innerHTML = `
+      <div class="result-overlay">
+        <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="marble-fail-title">
+          <span class="result-card__icon is-lose">${icon('sparkles', 28)}</span>
+          <h2 id="marble-fail-title">弹珠用完了</h2>
+          <p class="result-card__desc">这一关还剩 ${targetsLeft()} 个橙色花苞。下一次，先瞄准花苞最密的地方，再让绿色花苞帮你补一颗弹珠。</p>
+          <div class="result-card__stats">
+            <div class="result-card__stat"><strong>${formatScore(score)}</strong><span>本局得分</span></div>
+            <div class="result-card__stat"><strong>${levelIndex + 1} / ${LEVEL_TOTAL}</strong><span>到达关卡</span></div>
+            <div class="result-card__stat"><strong>${targetsLeft()}</strong><span>剩余花苞</span></div>
+            <div class="result-card__stat"><strong>${formatScore(Math.max(bestBefore, score))}</strong><span>最佳得分</span></div>
+          </div>
+          <div class="result-card__actions">
+            <button class="btn btn--coral" type="button" id="marble-retry">再来一局 ${icon('restart', 16)}</button>
+            <button class="btn btn--ghost" type="button" id="marble-exit">回到游乐场</button>
+          </div>
+        </div>
+      </div>
+    `;
+    els.overlay.querySelector('#marble-retry')?.addEventListener('click', () => ctx.restart());
+    els.overlay.querySelector('#marble-exit')?.addEventListener('click', () => ctx.exit());
+    els.overlay.querySelector('#marble-retry')?.focus();
+  }
+
+  function loadLevel(index) {
+    levelIndex = clamp(index, 0, LEVEL_TOTAL - 1);
+    level = createMarbleLevel(ctx.mode, levelIndex, Math.random);
+    ballsLeft = config.balls;
+    activeBall = null;
+    levelCleared = false;
+    phase = 'playing';
+    pointerActive = false;
+    aimAngle = -Math.PI / 2;
+    particles.length = 0;
+    floats.length = 0;
+    els.overlay.innerHTML = '';
+    els.hint.textContent = '按住画布拖动瞄准，松手发射。先清掉所有橙色花苞；绿色花苞会额外奖励一颗弹珠。';
+    updateHud();
+  }
+
+  function pointerToWorld(event) {
+    const rect = els.canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * W,
+      y: ((event.clientY - rect.top) / rect.height) * H,
+    };
+  }
+
+  function updateAim(event) {
+    if (activeBall || phase !== 'playing' || paused) return;
+    const point = pointerToWorld(event);
+    const dx = point.x - MARBLE_LAUNCHER.x;
+    const dy = point.y - MARBLE_LAUNCHER.y;
+    let angle;
+    if (dy < -42) angle = Math.atan2(dy, dx);
+    else angle = -Math.PI / 2 + clamp(dx / (W * 0.43), -1, 1) * 1.08;
+    aimAngle = clamp(angle, -Math.PI + 0.42, -0.42);
+  }
+
+  function onPointerMove(event) {
+    if (pointerActive || event.pointerType === 'mouse') updateAim(event);
+  }
+
+  function onPointerDown(event) {
+    if (activeBall || phase !== 'playing' || paused) return;
+    event.preventDefault();
+    pointerActive = true;
+    updateAim(event);
+    els.canvas.setPointerCapture?.(event.pointerId);
+  }
+
+  function onPointerUp(event) {
+    if (!pointerActive) return;
+    pointerActive = false;
+    if (!activeBall && phase === 'playing' && !paused) launchBall();
+  }
+
+  function onPointerCancel() {
+    pointerActive = false;
+  }
+
+  function onKeyDown(event) {
+    if (paused || document.body.classList.contains('modal-open')) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      aimAngle = clamp(aimAngle + (event.key === 'ArrowLeft' ? -0.07 : 0.07), -Math.PI + 0.42, -0.42);
+      return;
+    }
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      launchBall();
+    }
+  }
+
+  function updateBall(dt) {
+    if (!activeBall) return;
+    const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
+    for (let i = 0; i < steps && activeBall; i += 1) {
+      const result = stepMarbleBall(activeBall, level.pegs, dt / steps, config);
+      if (result.hits.length) applyHits(result.hits);
+      activeBall.trail.push({ x: activeBall.x, y: activeBall.y });
+      if (activeBall.trail.length > 18) activeBall.trail.shift();
+      if (result.drained) {
+        activeBall = null;
+        if (levelCleared) {
+          showLevelClear();
+        } else if (ballsLeft <= 0) {
+          showLevelFail();
+        } else {
+          els.hint.textContent = '弹珠落到底部了。还有机会，重新瞄准再发射。';
+          ctx.playSfx('click');
+        }
+        updateHud();
+        return;
+      }
+    }
+  }
+
+  function drawBackground() {
+    const gradient = g.createLinearGradient(0, 0, 0, H);
+    gradient.addColorStop(0, '#143c35');
+    gradient.addColorStop(0.55, '#1f5143');
+    gradient.addColorStop(1, '#17372f');
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255, 236, 173, 0.06)';
+    g.beginPath();
+    g.arc(680, 130, 170, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(184, 226, 161, 0.05)';
+    g.beginPath();
+    g.arc(100, 640, 220, 0, Math.PI * 2);
+    g.fill();
+    for (let i = 0; i < 18; i += 1) {
+      const x = (i * 127 + 43) % W;
+      const y = (i * 73 + 61) % H;
+      g.fillStyle = `rgba(255, 246, 206, ${0.06 + (i % 3) * 0.02})`;
+      g.beginPath();
+      g.arc(x, y, 1.5 + (i % 2), 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  function drawPeg(peg) {
+    const alpha = peg.hit ? Math.max(0, peg.fade ?? 0) : 1;
+    if (alpha <= 0.01) return;
+    const colors = PEG_COLORS[peg.kind] || PEG_COLORS.blue;
+    g.save();
+    g.globalAlpha = alpha;
+    if (peg.kind === 'orange') {
+      g.shadowColor = 'rgba(255, 181, 99, 0.55)';
+      g.shadowBlur = 18;
+    } else if (peg.kind === 'green') {
+      g.shadowColor = 'rgba(187, 232, 144, 0.4)';
+      g.shadowBlur = 12;
+    }
+    const gradient = g.createRadialGradient(peg.x - 5, peg.y - 6, 2, peg.x, peg.y, peg.r);
+    gradient.addColorStop(0, colors[0]);
+    gradient.addColorStop(1, colors[1]);
+    g.fillStyle = gradient;
+    g.beginPath();
+    g.arc(peg.x, peg.y, peg.r, 0, Math.PI * 2);
+    g.fill();
+    g.shadowBlur = 0;
+    g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    g.beginPath();
+    g.arc(peg.x - 4, peg.y - 5, 4.5, 0, Math.PI * 2);
+    g.fill();
+    if (peg.kind === 'orange') {
+      g.strokeStyle = 'rgba(255, 227, 166, 0.55)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(peg.x, peg.y, peg.r + 5, 0, Math.PI * 2);
+      g.stroke();
+    } else if (peg.kind === 'green') {
+      g.fillStyle = '#f5ffd7';
+      g.beginPath();
+      g.arc(peg.x, peg.y, 3.4, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  function drawAim() {
+    if (activeBall || phase !== 'playing') return;
+    g.save();
+    g.strokeStyle = 'rgba(255, 241, 200, 0.68)';
+    g.lineWidth = 3;
+    g.setLineDash([3, 12]);
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(MARBLE_LAUNCHER.x, MARBLE_LAUNCHER.y - 26);
+    g.lineTo(
+      MARBLE_LAUNCHER.x + Math.cos(aimAngle) * 152,
+      MARBLE_LAUNCHER.y - 26 + Math.sin(aimAngle) * 152,
+    );
+    g.stroke();
+    g.restore();
+  }
+
+  function drawLauncher() {
+    g.save();
+    g.fillStyle = 'rgba(8, 22, 18, 0.24)';
+    g.beginPath();
+    g.ellipse(MARBLE_LAUNCHER.x, MARBLE_LAUNCHER.y + 30, 70, 18, 0, 0, Math.PI * 2);
+    g.fill();
+    const gradient = g.createLinearGradient(0, MARBLE_LAUNCHER.y - 18, 0, MARBLE_LAUNCHER.y + 40);
+    gradient.addColorStop(0, '#dcb474');
+    gradient.addColorStop(1, '#8e5a38');
+    g.fillStyle = gradient;
+    roundRect(g, MARBLE_LAUNCHER.x - 52, MARBLE_LAUNCHER.y - 10, 104, 48, 22);
+    g.fill();
+    g.fillStyle = '#f5e5b9';
+    g.beginPath();
+    g.ellipse(MARBLE_LAUNCHER.x, MARBLE_LAUNCHER.y - 10, 35, 11, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#517d57';
+    g.beginPath();
+    g.ellipse(MARBLE_LAUNCHER.x - 46, MARBLE_LAUNCHER.y + 12, 18, 9, -0.5, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#8bb474';
+    g.beginPath();
+    g.ellipse(MARBLE_LAUNCHER.x + 44, MARBLE_LAUNCHER.y + 18, 22, 9, 0.4, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  function drawBall(ball) {
+    g.save();
+    for (let i = 0; i < ball.trail.length; i += 1) {
+      const point = ball.trail[i];
+      g.fillStyle = `rgba(255, 231, 174, ${0.04 + (i / ball.trail.length) * 0.24})`;
+      g.beginPath();
+      g.arc(point.x, point.y, 3 + (i / ball.trail.length) * 7, 0, Math.PI * 2);
+      g.fill();
+    }
+    const gradient = g.createRadialGradient(ball.x - 5, ball.y - 6, 2, ball.x, ball.y, ball.r);
+    gradient.addColorStop(0, '#fff8df');
+    gradient.addColorStop(0.55, '#f1c46f');
+    gradient.addColorStop(1, '#b77a3d');
+    g.fillStyle = gradient;
+    g.shadowColor = 'rgba(255, 218, 135, 0.6)';
+    g.shadowBlur = 16;
+    g.beginPath();
+    g.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+    g.fill();
+    g.shadowBlur = 0;
+    g.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    g.beginPath();
+    g.arc(ball.x - 4, ball.y - 5, 3.4, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  function draw() {
+    drawBackground();
+    for (const peg of level.pegs) drawPeg(peg);
+    drawLauncher();
+    drawAim();
+    if (activeBall) drawBall(activeBall);
+    for (const particle of particles) {
+      g.globalAlpha = Math.max(0, particle.ttl / particle.max);
+      g.fillStyle = particle.color;
+      g.beginPath();
+      g.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    for (const float of floats) {
+      g.globalAlpha = Math.max(0, float.ttl / float.max);
+      g.fillStyle = float.color;
+      g.font = '800 20px "Avenir Next", "PingFang SC", sans-serif';
+      g.textAlign = 'center';
+      g.fillText(float.text, float.x, float.y);
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = 'rgba(255, 244, 204, 0.1)';
+    g.lineWidth = 2;
+    g.strokeRect(1, 1, W - 2, H - 2);
+  }
+
+  function frame(now) {
+    if (destroyed) return;
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.035, Math.max(0, (now - lastFrame) / 1000));
+    lastFrame = now;
+    if (!paused) {
+      updateEffects(dt);
+      if (activeBall && phase === 'playing') updateBall(dt);
+    }
+    draw();
+  }
+
+  els.canvas.addEventListener('pointermove', onPointerMove);
+  els.canvas.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerCancel);
+  window.addEventListener('keydown', onKeyDown);
+  els.restart.addEventListener('click', () => ctx.restart());
+
+  updateHud();
+  draw();
+  raf = requestAnimationFrame(frame);
+
+  const handle = {
+    destroy() {
+      destroyed = true;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      window.removeEventListener('keydown', onKeyDown);
+    },
+    pause() {
+      paused = true;
+      updateHud();
+    },
+    resume() {
+      paused = false;
+      lastFrame = performance.now();
+      updateHud();
+    },
+  };
+
+  if (import.meta.env.DEV) {
+    handle.debug = () => ({
+      levelIndex,
+      score,
+      ballsLeft,
+      targetsLeft: targetsLeft(),
+      phase,
+      paused,
+      activeBall: activeBall ? { ...activeBall, trail: undefined } : null,
+      aimAngle,
+    });
+    handle.debugLaunch = (angle) => {
+      if (typeof angle === 'number') aimAngle = angle;
+      launchBall();
+      return Boolean(activeBall);
+    };
+    handle.debugClearTargets = () => {
+      for (const peg of level.pegs) {
+        if (peg.kind === 'orange') {
+          peg.hit = true;
+          peg.fade = 1;
+        }
+      }
+      levelCleared = true;
+      if (!activeBall) showLevelClear();
+      return targetsLeft();
+    };
+  }
+
+  return handle;
+}

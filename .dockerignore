@@ -1,0 +1,6 @@
+node_modules
+dist
+.artifacts
+.chrome-profile
+.git
+*.log

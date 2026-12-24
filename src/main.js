@@ -1,0 +1,850 @@
+import './styles.css';
+import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
+import { icon } from './lib/icons.js';
+import { createAudio } from './lib/audio.js';
+import { formatScore } from './lib/utils.js';
+import {
+  exportSaveData,
+  exportSaveFile,
+  getBackendInfo,
+  getItem,
+  importSaveData,
+  setItem,
+} from './lib/storage.js';
+import { mountPrimal } from './games/primal.js';
+import { mountSquad } from './games/squad.js';
+import { mountGravity } from './games/gravity.js';
+import { mountHero } from './games/hero.js';
+import { mountJump } from './games/jump.js';
+import { mountIdiom } from './games/idiom.js';
+import { mountGarden2048 } from './games/garden2048.js';
+import { mountArrow } from './games/arrow.js';
+import { mountSokoban } from './games/sokoban.js';
+import { mountSpot } from './games/spot.js';
+import { mountTetris } from './games/tetris.js';
+import { mountMarble } from './games/marble.js';
+import { mountRush } from './games/rush.js';
+
+const mounters = {
+  primal: mountPrimal,
+  squad: mountSquad,
+  gravity: mountGravity,
+  hero: mountHero,
+  jump: mountJump,
+  idiom: mountIdiom,
+  garden2048: mountGarden2048,
+  arrow: mountArrow,
+  sokoban: mountSokoban,
+  spot: mountSpot,
+  tetris: mountTetris,
+  marble: mountMarble,
+  rush: mountRush,
+};
+
+const app = document.getElementById('app');
+const modalRoot = document.getElementById('modal-root');
+const toastRoot = document.getElementById('toast-root');
+const audio = createAudio();
+let deferredInstallPrompt = null;
+
+const storedMode = getItem('arcade-mode');
+const state = {
+  view: 'home',
+  currentId: null,
+  mode: storedMode === 'standard' ? 'standard' : 'easy',
+  muted: getItem('arcade-muted') === '1',
+  handle: null,
+  modalOpen: false,
+  homeScroll: 0,
+  lastFocus: null,
+  genreFilter: 'all',
+};
+
+let bestAll = loadBest();
+audio.setMuted(state.muted);
+
+function loadBest() {
+  try {
+    return JSON.parse(getItem('arcade-best') || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function persistBest() {
+  try {
+    setItem('arcade-best', JSON.stringify(bestAll));
+  } catch {
+    // Local storage can be unavailable in private modes; the games still work.
+  }
+}
+
+function bestText(best) {
+  if (!best) return '还没玩过';
+  if (best.won) return `已通关 · 最佳 ${formatScore(best.score)}`;
+  return `最佳 ${formatScore(best.score)}`;
+}
+
+function bestShort(best) {
+  if (!best) return '还没玩过';
+  return `${best.won ? '已通关 · ' : ''}最佳 ${formatScore(best.score)}`;
+}
+
+function showToast(message, tone = 'info') {
+  const node = document.createElement('div');
+  node.className = `toast toast--${tone}`;
+  node.textContent = message;
+  toastRoot.appendChild(node);
+  requestAnimationFrame(() => node.classList.add('is-visible'));
+  window.setTimeout(() => {
+    node.classList.remove('is-visible');
+    window.setTimeout(() => node.remove(), 260);
+  }, 2200);
+}
+
+function brandMarkup(small = false) {
+  return `
+    <a class="brand ${small ? 'brand--small' : ''}" href="#/" aria-label="四两游乐场首页">
+      <span class="brand__mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="brand__name">四两游乐场</span>
+      ${small ? '' : '<span class="brand__en">FOUR OUNCES</span>'}
+    </a>
+  `;
+}
+
+function collageMarkup() {
+  const covers = {
+    jump: gameById('jump'),
+    idiom: gameById('idiom'),
+    garden2048: gameById('garden2048'),
+    sokoban: gameById('sokoban'),
+  };
+  return `
+    <div class="collage" aria-label="十三款游戏封面拼贴">
+      <div class="collage__sun" aria-hidden="true"></div>
+      <figure class="collage-card collage-card--main">
+        <img src="${covers.jump.cover}" alt="跳跳云：围红围巾的小家伙在云台之间起跳" fetchpriority="high" />
+        <figcaption>跳跳云</figcaption>
+      </figure>
+      <figure class="collage-card collage-card--top">
+        <img src="${covers.idiom.cover}" alt="字字成章：摆着四块字牌的书桌" loading="lazy" />
+        <figcaption>字字成章</figcaption>
+      </figure>
+      <figure class="collage-card collage-card--bottom">
+        <img src="${covers.garden2048.cover}" alt="2048 花圃：一块块开花的小花砖" loading="lazy" />
+        <figcaption>2048 花圃</figcaption>
+      </figure>
+      <figure class="collage-card collage-card--side">
+        <img src="${covers.sokoban.cover}" alt="小小搬运工：小工人把木箱推向绿色目标" loading="lazy" />
+        <figcaption>小小搬运工</figcaption>
+      </figure>
+      <div class="collage__badge" aria-hidden="true"><span>13</span><small>款<br />即开即玩</small></div>
+      <div class="collage__note">${icon('sparkles', 16)} 没有广告，没有登录</div>
+    </div>
+  `;
+}
+
+function gameCardMarkup(game, index) {
+  const best = bestAll[game.id];
+  const cardClass = [
+    'game-card',
+    'game-card--library',
+    game.dark ? 'game-card--dark' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return `
+    <button
+      class="${cardClass}"
+      data-game="${game.id}"
+      data-genre="${game.genre}"
+      type="button"
+      aria-label="开始${game.title}：${game.tagline}"
+      style="--card-accent:${game.accent};--card-tint:${game.tint};--card-ink:${game.ink}"
+    >
+      <span class="game-card__top">
+        <span class="game-card__no">${game.number}</span>
+        <span class="game-card__category">${game.category}</span>
+        ${game.isNew ? '<span class="game-card__new">新上桌</span>' : ''}
+        <span class="game-card__arrow" aria-hidden="true">${icon('arrow-up-right', 22)}</span>
+      </span>
+      <span class="game-card__media">
+        <img src="${game.cover}" alt="" loading="${index < 4 ? 'eager' : 'lazy'}" />
+        <span class="game-card__duration">${icon('clock', 14)} ${game.duration}</span>
+      </span>
+      <span class="game-card__body">
+        <span class="game-card__title">${game.title}</span>
+        <span class="game-card__tagline">${game.tagline}</span>
+        <span class="game-card__tags">${game.tags.map((tag) => `<span>${tag}</span>`).join('')}</span>
+      </span>
+      <span class="game-card__footer">
+        <span class="game-card__best">${best ? icon('trophy', 15) : icon('star', 15)} ${bestShort(best)}</span>
+        <span class="game-card__cta">开始玩 ${icon('arrow-right', 16)}</span>
+      </span>
+    </button>
+  `;
+}
+
+const GENRE_FILTERS = ['all', '动作', '策略', '益智', '文字', '观察', '休闲'];
+
+function genreFiltersMarkup() {
+  return GENRE_FILTERS.filter((genre) => genre === 'all' || GAMES.some((game) => game.genre === genre))
+    .map((genre) => {
+      const count = genre === 'all' ? GAMES.length : GAMES.filter((game) => game.genre === genre).length;
+      const label = genre === 'all' ? '全部' : genre;
+      const active = state.genreFilter === genre;
+      return `<button class="filter-chip${active ? ' is-active' : ''}" type="button" data-filter="${genre}" aria-pressed="${active}">${label}<small>${count}</small></button>`;
+    })
+    .join('');
+}
+
+function newStripMarkup() {
+  const newGames = GAMES.filter((game) => game.season === 3);
+  return `
+    <section class="new-strip container" id="new" aria-labelledby="new-title">
+      <div class="new-strip__copy">
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> NEW ON THE TABLE · 第三季</p>
+        <h2 id="new-title">三种新玩法，<br />换一种脑回路。</h2>
+        <p>俄罗斯方块的落块消除、弹珠的弹射清场、挪车解谜的疏通感。不是把原来的十款换个皮，而是三种完全不同的玩法。</p>
+      </div>
+      <div class="new-strip__list">
+        ${newGames
+          .map(
+            (game) => `
+            <button class="new-chip" type="button" data-game="${game.id}" aria-label="开始${game.title}">
+              <img src="${game.cover}" alt="" loading="lazy" />
+              <span><small>${game.number} · ${game.genre}</small><strong>${game.title}</strong></span>
+              ${icon('arrow-up-right', 16)}
+            </button>
+          `,
+          )
+          .join('')}
+      </div>
+    </section>
+  `;
+}
+
+function homeTemplate() {
+  return `
+    <div class="home-view" id="home-view">
+      <header class="site-header">
+        <div class="container site-header__inner">
+          ${brandMarkup()}
+          <nav class="site-nav" aria-label="主导航">
+            <a href="#games">全部游戏</a>
+            <a href="#new">新玩法</a>
+            <a href="#notes">设计手记</a>
+            <a href="#about">关于</a>
+          </nav>
+          <div class="site-header__actions">
+            <button class="icon-btn site-header__save" id="open-save" type="button" aria-label="存档与导入" title="存档与导入">${icon('cloud', 19)}</button>
+            <a class="btn btn--small btn--ink site-header__cta" href="#games">开始玩 ${icon('arrow-right', 16)}</a>
+          </div>
+        </div>
+      </header>
+
+      <main id="main">
+        <section class="hero container" aria-labelledby="hero-title">
+          <div class="hero__copy">
+            <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> THIRTEEN SMALL GAMES · 十三款即开即玩的小游戏</p>
+            <h1 id="hero-title">把一小会儿，<br />玩成<span class="hero__highlight">十三场小冒险</span></h1>
+            <p class="hero__lead">
+              从合成、塔防、消除，到跳跃、成语、数字、推箱子、找不同，再到俄罗斯方块、弹珠和挪车……十三款小游戏，十三种不同的上头法。
+              把广告、弹窗和看不懂的规则拿掉；不用登录，打开就玩。
+            </p>
+            <div class="hero__actions">
+              <a class="btn btn--coral btn--large" href="#games">挑一款开玩 ${icon('arrow-right', 18)}</a>
+              <a class="btn btn--ghost btn--large" href="#new">看看新增的 3 种玩法</a>
+            </div>
+            <dl class="hero__stats">
+              <div><dt>13 款</dt><dd>不同赛道的小游戏</dd></div>
+              <div><dt>1–5 分钟</dt><dd>一局刚刚好</dd></div>
+              <div><dt>0</dt><dd>广告与登录</dd></div>
+            </dl>
+            <p class="hero__meta">${icon('sparkles', 15)} 支持键盘与触屏 · 无需下载 · 离线也能玩 · 可导入导出存档</p>
+          </div>
+          <div class="hero__art">${collageMarkup()}</div>
+        </section>
+
+        ${newStripMarkup()}
+
+        <section class="section container" id="games" aria-labelledby="games-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">01 — THE LIBRARY</p>
+              <h2 id="games-title">十三个小世界，<br />各有一种上头法。</h2>
+            </div>
+            <p class="section-head__lead">
+              从合成、塔防、消除，到跳跃、文字、推箱子和观察力。每款都有完整的新手说明与可切换难度，
+              不用记规则，点开就能上手。
+            </p>
+          </div>
+          <div class="library-tools">
+            <div class="filter-chips" role="group" aria-label="按类型筛选游戏">
+              ${genreFiltersMarkup()}
+            </div>
+            <button class="btn btn--ghost btn--small library-random" id="random-game" type="button">${icon('dice', 16)} 随机玩一款</button>
+          </div>
+          <p class="library-result" id="library-result" aria-live="polite">正在显示全部 ${GAMES.length} 款</p>
+          <div class="game-grid game-grid--library" id="game-grid">
+            ${GAMES.map((game, index) => gameCardMarkup(game, index)).join('')}
+          </div>
+          <div class="game-grid__note">
+            <span>${icon('leaf', 16)} 进度保存在浏览器，可导入导出</span>
+            <span>${icon('shield', 16)} 无广告、无内购、无注册</span>
+            <span>${icon('sparkles', 16)} 美术与代码均为本版重新制作</span>
+          </div>
+        </section>
+
+        <section class="notes" id="notes" aria-labelledby="notes-title">
+          <div class="container">
+            <div class="notes__head">
+              <div>
+                <p class="eyebrow eyebrow--light">02 — WHAT WE CHANGED</p>
+                <h2 id="notes-title">不是复刻，<br />是重新做了一遍取舍。</h2>
+              </div>
+              <p>
+                我们先看了四款原版小游戏的公开介绍、截图和玩家讨论，也从最近的小游戏榜单里
+                找了几种完全不同的玩法：单键跳跃、文字拼字、数字滑动、箭头解谜、推箱子、找不同。
+                原版或同类最有记忆点的那一下被保留；让人累的部分，换一种做法。
+              </p>
+            </div>
+            <div class="notes__grid">
+              ${GAMES.map(
+                (game) => `
+                <article class="note-card">
+                  <div class="note-card__top">
+                    <span class="note-card__no">${game.number}</span>
+                    <h3>${game.title}</h3>
+                    <span class="note-card__category">${game.category}</span>
+                  </div>
+                  <dl>
+                    <div><dt>保留的爽点</dt><dd>${game.design.keep}</dd></div>
+                    <div><dt>改掉的部分</dt><dd>${game.design.change}</dd></div>
+                    <div><dt>这一版的做法</dt><dd>${game.design.ours}</dd></div>
+                  </dl>
+                </article>
+              `,
+              ).join('')}
+            </div>
+            <div class="notes__sources">
+              <div>
+                <h3>调研来源</h3>
+                <p>公开页面仅用于了解玩法与玩家反馈；游戏内美术与代码均为这一版重新制作。</p>
+              </div>
+              <ul>
+                ${RESEARCH_SOURCES.map(
+                  (source) =>
+                    `<li><a href="${source.href}" target="_blank" rel="noreferrer">${source.label} ${icon('arrow-up-right', 14)}</a></li>`,
+                ).join('')}
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer" id="about">
+        <div class="container site-footer__inner">
+          <div class="site-footer__brand">
+            ${brandMarkup()}
+            <p>十三款刚刚好的小游戏。<br />留一点时间给自己，玩一小会儿。</p>
+          </div>
+          <div class="site-footer__meta">
+            <p>本地运行 · 无广告 · 无需登录</p>
+            <p class="site-footer__fine">FOUR OUNCES PLAYROOM · 2026</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  `;
+}
+
+function gameShellTemplate(game) {
+  const best = bestAll[game.id];
+  return `
+    <div class="game-view" data-game="${game.id}" style="--accent:${game.accent};--tint:${game.tint};--game-ink:${game.ink}">
+      <header class="game-topbar">
+        <div class="container game-topbar__inner">
+          <button class="text-btn" id="back-home" type="button">${icon('arrow-left', 18)} <span>返回游乐场</span></button>
+          ${brandMarkup(true)}
+          <div class="game-topbar__actions">
+            <button class="icon-btn" id="sound-toggle" type="button" aria-label="${state.muted ? '打开声音' : '静音'}" title="${state.muted ? '打开声音' : '静音'}">${icon(state.muted ? 'mute' : 'volume', 19)}</button>
+            <button class="pill-btn" id="help-btn" type="button">${icon('help', 18)} 玩法</button>
+          </div>
+        </div>
+      </header>
+      <main class="game-page" id="main">
+        <div class="container">
+          <div class="game-heading">
+            <div class="game-heading__copy">
+              <p class="eyebrow">${game.number} — ${game.category}</p>
+              <h1 id="game-title" tabindex="-1">${game.title}</h1>
+              <p class="game-heading__tagline">${game.tagline}</p>
+              <p class="game-heading__best" id="game-best">${best ? icon('trophy', 15) + ' ' + bestText(best) : '还没有最佳记录，先开一局。'}</p>
+            </div>
+            <div class="game-heading__controls">
+              <div class="segmented" role="group" aria-label="难度">
+                <button class="segmented__btn ${state.mode === 'easy' ? 'is-active' : ''}" data-mode="easy" type="button" aria-pressed="${state.mode === 'easy'}">轻松</button>
+                <button class="segmented__btn ${state.mode === 'standard' ? 'is-active' : ''}" data-mode="standard" type="button" aria-pressed="${state.mode === 'standard'}">挑战</button>
+              </div>
+              <button class="icon-btn" id="restart-game" type="button" aria-label="重新开始这一局" title="重新开始">${icon('restart', 19)}</button>
+            </div>
+          </div>
+          <div id="game-root" class="game-root"></div>
+        </div>
+      </main>
+      <footer class="game-footer">
+        <div class="container">四两游乐场 · 没有广告，没有登录 · 你的最佳成绩只保存在这台设备上</div>
+      </footer>
+    </div>
+  `;
+}
+
+function updateSoundButtons() {
+  const button = document.getElementById('sound-toggle');
+  if (!button) return;
+  const label = state.muted ? '打开声音' : '静音';
+  button.innerHTML = icon(state.muted ? 'mute' : 'volume', 19);
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+
+function updateModeButtons() {
+  document.querySelectorAll('.segmented__btn').forEach((button) => {
+    const active = button.dataset.mode === state.mode;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function updateBestLabel() {
+  const el = document.getElementById('game-best');
+  if (!el || !state.currentId) return;
+  const best = bestAll[state.currentId];
+  el.innerHTML = best
+    ? `${icon('trophy', 15)} ${bestText(best)}`
+    : '还没有最佳记录，先开一局。';
+}
+
+function handleFinish(score, won) {
+  if (!state.currentId) return;
+  const rounded = Math.round(score || 0);
+  if (!bestAll[state.currentId] && rounded <= 0 && !won) {
+    audio.play('fail');
+    updateBestLabel();
+    return;
+  }
+  const previous = bestAll[state.currentId] || { score: 0, won: false, plays: 0 };
+  bestAll[state.currentId] = {
+    score: Math.max(previous.score || 0, rounded),
+    won: Boolean(previous.won || won),
+    plays: (previous.plays || 0) + 1,
+  };
+  persistBest();
+  updateBestLabel();
+  audio.play(won ? 'win' : 'fail');
+}
+
+function currentContext() {
+  return {
+    mode: state.mode,
+    playSfx: (name) => audio.play(name),
+    toast: showToast,
+    onFinish: handleFinish,
+    exit: () => {
+      window.location.hash = '#/';
+    },
+    restart: () => {
+      mountGameRoot();
+    },
+    getBest: () => bestAll[state.currentId] || null,
+  };
+}
+
+function mountGameRoot() {
+  if (state.handle) {
+    state.handle.destroy();
+    state.handle = null;
+  }
+  const root = document.getElementById('game-root');
+  if (!root || !state.currentId) return;
+  root.innerHTML = '';
+  try {
+    state.handle = mounters[state.currentId](root, currentContext());
+    if (import.meta.env.DEV) {
+      window.__arcadeDebug = {
+        get handle() {
+          return state.handle;
+        },
+        get state() {
+          return state;
+        },
+      };
+    }
+  } catch (error) {
+    console.error(error);
+    root.innerHTML = `
+      <div class="game-error">
+        <h2>这一局没有加载起来</h2>
+        <p>刷新页面再试一次；如果仍然失败，回到游乐场换一款。</p>
+        <button class="btn btn--coral" type="button" onclick="window.location.hash='#/'">回到游乐场</button>
+      </div>
+    `;
+  }
+}
+
+function openGame(id) {
+  const game = gameById(id);
+  if (!game) {
+    showHome();
+    return;
+  }
+  if (state.view === 'home') {
+    state.homeScroll = window.scrollY;
+  }
+  closeModal(true);
+  if (state.handle) {
+    state.handle.destroy();
+    state.handle = null;
+  }
+  state.view = 'game';
+  state.currentId = id;
+  document.body.dataset.game = id;
+  app.innerHTML = gameShellTemplate(game);
+  window.scrollTo(0, 0);
+  mountGameRoot();
+
+  document.getElementById('back-home')?.addEventListener('click', () => {
+    window.location.hash = '#/';
+  });
+  document.getElementById('help-btn')?.addEventListener('click', () => openHelp(game));
+  document.getElementById('sound-toggle')?.addEventListener('click', toggleSound);
+  document.getElementById('restart-game')?.addEventListener('click', () => {
+    mountGameRoot();
+    showToast('已重新开局');
+  });
+  document.querySelectorAll('.segmented__btn').forEach((button) => {
+    button.addEventListener('click', () => switchMode(button.dataset.mode));
+  });
+  updateModeButtons();
+  updateSoundButtons();
+  requestAnimationFrame(() => document.getElementById('game-title')?.focus({ preventScroll: true }));
+}
+
+function showHome() {
+  closeModal(true);
+  if (state.handle) {
+    state.handle.destroy();
+    state.handle = null;
+  }
+  state.view = 'home';
+  state.currentId = null;
+  delete document.body.dataset.game;
+  renderHome();
+  const target = state.homeScroll || 0;
+  requestAnimationFrame(() => window.scrollTo(0, target));
+}
+
+function renderHome() {
+  state.view = 'home';
+  app.innerHTML = homeTemplate();
+  const home = document.getElementById('home-view');
+  home?.addEventListener('click', (event) => {
+    const card = event.target.closest('[data-game]');
+    if (card) {
+      const id = card.getAttribute('data-game');
+      if (id) window.location.hash = `#/play/${id}`;
+      return;
+    }
+    const filter = event.target.closest('[data-filter]');
+    if (filter) {
+      state.genreFilter = filter.dataset.filter || 'all';
+      applyLibraryFilter();
+      return;
+    }
+    if (event.target.closest('#random-game')) {
+      const pool = GAMES.filter(
+        (game) => state.genreFilter === 'all' || game.genre === state.genreFilter,
+      );
+      const pick = pool[Math.floor(Math.random() * pool.length)] || GAMES[0];
+      window.location.hash = `#/play/${pick.id}`;
+    }
+  });
+  document.getElementById('open-save')?.addEventListener('click', openSaveModal);
+  applyLibraryFilter();
+}
+
+function applyLibraryFilter() {
+  const cards = [...document.querySelectorAll('.game-grid--library .game-card')];
+  let visible = 0;
+  cards.forEach((card) => {
+    const show = state.genreFilter === 'all' || card.dataset.genre === state.genreFilter;
+    card.hidden = !show;
+    if (show) visible += 1;
+  });
+  document.querySelectorAll('.filter-chip').forEach((chip) => {
+    const active = chip.dataset.filter === state.genreFilter;
+    chip.classList.toggle('is-active', active);
+    chip.setAttribute('aria-pressed', String(active));
+  });
+  const result = document.getElementById('library-result');
+  if (result) {
+    result.textContent =
+      state.genreFilter === 'all'
+        ? `正在显示全部 ${GAMES.length} 款`
+        : `正在显示「${state.genreFilter}」${visible} 款`;
+  }
+}
+
+function switchMode(mode) {
+  if (mode === state.mode || (mode !== 'easy' && mode !== 'standard')) return;
+  state.mode = mode;
+  try {
+    setItem('arcade-mode', mode);
+  } catch {
+    // Ignore storage failures.
+  }
+  updateModeButtons();
+  mountGameRoot();
+  showToast(mode === 'easy' ? '已切到轻松模式，重新开局' : '已切到挑战模式，重新开局');
+}
+
+function toggleSound() {
+  state.muted = !state.muted;
+  audio.setMuted(state.muted);
+  try {
+    setItem('arcade-muted', state.muted ? '1' : '0');
+  } catch {
+    // Ignore storage failures.
+  }
+  updateSoundButtons();
+  if (!state.muted) audio.play('click');
+}
+
+function openHelp(game) {
+  state.lastFocus = document.activeElement;
+  state.modalOpen = true;
+  state.handle?.pause?.();
+  document.body.classList.add('modal-open');
+  modalRoot.innerHTML = `
+    <div class="modal-backdrop" data-close="true">
+      <section class="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title" tabindex="-1">
+        <div class="help-modal__top">
+          <div>
+            <p class="eyebrow">${game.number} — ${game.category}</p>
+            <h2 id="help-title">${game.title} · 怎么玩</h2>
+          </div>
+          <button class="icon-btn" type="button" data-close="true" aria-label="关闭玩法说明">${icon('close', 20)}</button>
+        </div>
+        <div class="help-modal__goal">
+          <span class="help-modal__label">目标</span>
+          <p>${game.help.goal}</p>
+        </div>
+        <ol class="help-steps">
+          ${game.help.steps.map((step) => `<li><span></span><p>${step}</p></li>`).join('')}
+        </ol>
+        <div class="help-tips">
+          <h3>${icon('sparkles', 17)} 上手小提示</h3>
+          <ul>${game.help.tips.map((tip) => `<li>${tip}</li>`).join('')}</ul>
+        </div>
+        <div class="help-modal__bottom">
+          <span>${icon('layers', 16)} ${game.controls} · ${game.duration}</span>
+          <button class="btn btn--coral" type="button" data-close="true">知道了，继续玩</button>
+        </div>
+      </section>
+    </div>
+  `;
+  const modal = modalRoot.querySelector('.help-modal');
+  modalRoot.querySelectorAll('[data-close]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      if (el.classList.contains('modal-backdrop') && event.target !== el) return;
+      closeModal();
+    });
+  });
+  modalRoot.querySelector('.help-modal [data-close]')?.focus();
+}
+
+function openSaveModal() {
+  state.lastFocus = document.activeElement;
+  state.modalOpen = true;
+  state.handle?.pause?.();
+  document.body.classList.add('modal-open');
+  const backend = getBackendInfo();
+  const saveText = exportSaveData();
+  modalRoot.innerHTML = `
+    <div class="modal-backdrop" data-close="true">
+      <section class="help-modal save-modal" role="dialog" aria-modal="true" aria-labelledby="save-title" tabindex="-1">
+        <div class="help-modal__top">
+          <div>
+            <p class="eyebrow">SAVE &amp; SYNC</p>
+            <h2 id="save-title">存档与导入</h2>
+          </div>
+          <button class="icon-btn" type="button" data-close="true" aria-label="关闭存档">${icon('close', 20)}</button>
+        </div>
+        <div class="save-modal__backend">
+          ${icon('cloud', 22)}
+          <div><strong>${backend.label}</strong><small>${backend.detail}</small></div>
+        </div>
+        <p class="save-modal__lead">
+          成绩、设置和原始超进化图鉴会保存在本机。换设备、换浏览器或想留个底时，把下面的存档文字带走就行。
+          在微信 / 抖音小游戏环境里，会自动改用 wx / tt 的存储接口。
+        </p>
+        <label class="save-field">
+          <span>导出存档</span>
+          <textarea id="save-export" readonly rows="6" spellcheck="false"></textarea>
+        </label>
+        <div class="save-modal__actions">
+          <button class="btn btn--ghost" type="button" id="save-copy">${icon('layers', 16)} 复制存档</button>
+          <button class="btn btn--ghost" type="button" id="save-download">${icon('download', 16)} 下载 JSON</button>
+          <button class="btn btn--ghost" type="button" id="install-app">${icon('download', 16)} 安装到桌面 / 主屏幕</button>
+        </div>
+        <hr class="panel__rule" />
+        <label class="save-field">
+          <span>导入存档 <small>会覆盖本机现有存档</small></span>
+          <textarea id="save-import" rows="4" spellcheck="false" placeholder="把之前导出的存档 JSON 粘贴到这里"></textarea>
+        </label>
+        <div class="save-modal__actions">
+          <button class="btn btn--coral" type="button" id="save-import-btn">${icon('upload', 16)} 导入并刷新</button>
+        </div>
+        <p class="save-modal__note">存档只包含四两游乐场的成绩、设置和图鉴，不包含账号信息。不会上传到任何服务器。</p>
+      </section>
+    </div>
+  `;
+  const exportArea = modalRoot.querySelector('#save-export');
+  const importArea = modalRoot.querySelector('#save-import');
+  if (exportArea) exportArea.value = saveText;
+  modalRoot.querySelectorAll('[data-close]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      if (el.classList.contains('modal-backdrop') && event.target !== el) return;
+      closeModal();
+    });
+  });
+  modalRoot.querySelector('#save-copy')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(exportArea.value);
+      showToast('存档已复制，可以粘贴到别的设备');
+    } catch {
+      exportArea.select();
+      document.execCommand('copy');
+      showToast('已选中存档；按 Ctrl / Command + C 复制');
+    }
+  });
+  modalRoot.querySelector('#save-download')?.addEventListener('click', () => {
+    exportSaveFile();
+    showToast('存档 JSON 已生成');
+  });
+  modalRoot.querySelector('#save-import-btn')?.addEventListener('click', () => {
+    const text = importArea.value.trim();
+    if (!text) {
+      showToast('先粘贴一份存档 JSON');
+      return;
+    }
+    const result = importSaveData(text);
+    if (!result.ok) {
+      showToast(result.error);
+      return;
+    }
+    showToast(`已导入 ${result.count} 项存档，正在刷新…`);
+    window.setTimeout(() => window.location.reload(), 550);
+  });
+  modalRoot.querySelector('#install-app')?.addEventListener('click', installApp);
+  modalRoot.querySelector('.save-modal')?.focus();
+}
+
+function installApp() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt = null;
+    return;
+  }
+  showToast('在浏览器菜单里选择“安装应用”或“添加到主屏幕”');
+}
+
+function closeModal(silent = false) {
+  if (!state.modalOpen) {
+    modalRoot.innerHTML = '';
+    document.body.classList.remove('modal-open');
+    return;
+  }
+  state.modalOpen = false;
+  modalRoot.innerHTML = '';
+  document.body.classList.remove('modal-open');
+  if (!silent) state.handle?.resume?.();
+  if (state.lastFocus && typeof state.lastFocus.focus === 'function') {
+    state.lastFocus.focus({ preventScroll: true });
+  }
+  state.lastFocus = null;
+}
+
+function syncRoute() {
+  const match = window.location.hash.match(/^#\/play\/([a-z0-9-]+)$/);
+  if (match) {
+    const game = gameById(match[1]);
+    if (game) {
+      if (state.view !== 'game' || state.currentId !== game.id) openGame(game.id);
+      return;
+    }
+  }
+  if (state.view === 'game') {
+    showHome();
+    return;
+  }
+  if (!document.getElementById('home-view')) {
+    renderHome();
+  }
+  if (window.location.hash && window.location.hash !== '#/' && window.location.hash.length > 1) {
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target) {
+      window.requestAnimationFrame(() =>
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      );
+    }
+  }
+}
+
+window.addEventListener('hashchange', syncRoute);
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && state.modalOpen) {
+    closeModal();
+  }
+  if (event.key === 'Tab' && state.modalOpen) {
+    const focusable = [...modalRoot.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')];
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!state.handle) return;
+  if (document.hidden) {
+    state.handle.pause?.();
+  } else if (!state.modalOpen) {
+    state.handle.resume?.();
+  }
+});
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+});
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+if (!window.location.hash || window.location.hash === '#/') {
+  renderHome();
+  state.view = 'home';
+} else {
+  syncRoute();
+}

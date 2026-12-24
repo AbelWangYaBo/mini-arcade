@@ -1,0 +1,85 @@
+# 封面美术提示词
+
+使用本机 `mmx` 的 `MiniMax-H3-Image` 模型生成，尺寸 1536×1024，输出 PNG 后转为 WebP（质量 82–86）。十三张图均无文字、无 Logo、无水印。
+
+统一风格：现代、可触摸的黏土微缩模型 / 软胶玩具质感，柔和棚拍光，哑光材质，暖奶油、苔绿与陶土橙配色。
+
+## 原始超进化
+
+```text
+Premium indie game cover illustration, a tiny adorable moss-green prehistoric creature with leaf-shaped ears and a glowing orange tail stands on a rock in a lush miniature prehistoric terrarium, surrounded by ferns, glowing mushrooms, pebbles and soft mist; a friendly larger horned silhouette in the distant background; modern tactile clay diorama, soft studio lighting, matte materials, warm cream, moss green and burnt orange palette, macro toy photography, gentle depth of field, playful sense of evolution, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 进化小兵
+
+```text
+Premium indie game cover illustration, three charming toy soldiers in a miniature paper-craft meadow fortress: a round shield guard in front, a little archer and a tiny flame mage behind; soft vinyl figurine design, a small wooden watchtower, winding path and tiny flags in the background; modern tactile clay diorama, morning sunlight, matte materials, sage green, cream and terracotta palette, shallow depth of field, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 无敌消除
+
+```text
+Premium indie game cover illustration, a floating isometric cube made of glossy rounded gem blocks in coral red, amber yellow, jade green and deep teal, some blocks sinking inward to reveal layered glowing cores, tiny stars and soft sparkles, sitting above a warm cream stone surface; modern tactile toy-like 3D render, soft studio lighting, matte and frosted glass materials, cream, emerald and burnt orange palette, clean composition, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 小人大作战
+
+```text
+Premium indie game cover illustration, a tiny hooded archer seen from a three-quarter top-down angle in a sunlit overgrown stone courtyard, drawing a glowing golden arrow, with small round slime creatures approaching from the far side; modern tactile clay diorama, mossy paving stones, ferns and dappled light, sage green, warm cream and terracotta palette, dramatic soft shadows, shallow depth of field, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 跳跳云
+
+```text
+Premium indie game cover illustration, a tiny round hooded bean character with a coral scarf leaping between floating mossy stone islands above a sea of warm cream clouds, golden late afternoon sun, long soft shadows, modern tactile clay diorama, sage green, cream and terracotta palette, macro toy photography, gentle depth of field, playful sense of motion, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 字字成章
+
+```text
+Premium indie game cover illustration, four cream ceramic tiles with abstract ink brush marks arranged on a warm wooden scholar desk, one tile lifting and glowing softly, an ink brush, a small ink stone and bamboo leaves nearby, modern tactile clay diorama, soft window light, jade green and burnt orange palette, shallow depth of field, no readable text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 2048 花圃
+
+```text
+Premium indie game cover illustration, a miniature 4x4 garden of rounded ceramic tiles with embossed floral patterns, several tiles blooming into tiny flowers, arranged like a calm puzzle board on warm cream stone, modern tactile clay diorama, sage green, cream and soft coral palette, soft studio lighting, macro toy photography, no numbers, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 一箭清空
+
+```text
+Premium indie game cover illustration, a playful maze of rounded ceramic arrow tiles in cream, jade and coral, one arrow tile lifting out and flying away, tiny crumbs of warm light, modern tactile clay diorama, warm sand and deep teal palette, soft studio lighting, macro toy photography, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 小小搬运工
+
+```text
+Premium indie game cover illustration, a tiny wooden crate being pushed onto a glowing mossy target mat by a cute little worker in a miniature stone warehouse, soft top-down diorama, warm cream, sage green and terracotta palette, modern tactile clay toy style, soft studio lighting, macro toy photography, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 火眼金睛
+
+```text
+Premium indie game cover illustration, a grid of identical tiny clay leaf medallions on a warm cream board, one leaf subtly different from the rest, soft studio lighting, modern tactile clay diorama, sage green and burnt orange palette, macro toy photography, playful sense of observation, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 方块庭院
+
+```text
+Premium indie game cover illustration, a whimsical miniature twilight garden where giant translucent tetromino pieces — a long four-block bar, a T-shaped piece, an L-shaped piece and an S-shaped piece — in teal, amber, jade, coral and lavender float down toward a mossy stone game board; a tiny bean gardener with a leaf hat looks up and reaches to guide them; warm fireflies and soft golden light; modern tactile clay diorama, dark teal and warm gold palette, macro toy photography, shallow depth of field, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 弹珠花园
+
+```text
+Premium indie game cover illustration, a miniature moonlit garden game board with rows of round glowing pegs: warm orange target pegs, jade-blue pegs and a few bright green bonus pegs; a polished golden marble bounces between them leaving a thin glowing trail; a small wooden launcher at the bottom; no text, no labels, no lettering; dew drops, ferns and moss; modern tactile clay diorama, deep moss green, cream and amber palette, soft studio lighting, macro toy photography, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 挪车逃生
+
+```text
+Premium indie game cover illustration, a miniature toy parking lot puzzle seen from a high three-quarter angle: cute rounded cars in jade, cream, terracotta, lavender and blue, one bright coral-red car in the foreground facing a glowing exit gate on the right, empty parking grid lines, tiny traffic cones and fallen leaves, modern tactile clay diorama, soft dusk studio lighting, slate teal, cream and burnt orange palette, macro toy photography, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+游戏内的角色与场景没有使用这些位图，而是用 Canvas / SVG / CSS 现画，以保证与棋盘交互、血条、状态动画保持一致。
