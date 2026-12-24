@@ -29,14 +29,26 @@ export const ARROW_LEVELS = {
   ],
 };
 
+export const ARROW_LEVEL_TOTAL = 999;
+
 export function arrowLevelConfig(mode, levelIndex) {
   const levels = ARROW_LEVELS[mode] || ARROW_LEVELS.easy;
-  const index = Math.max(0, Math.min(levels.length - 1, levelIndex));
-  return levels[index];
+  const index = Math.max(0, Math.floor(levelIndex));
+  if (index < levels.length) return levels[index];
+  // Past the hand-tuned opening levels, keep generating larger and denser
+  // boards up to a hard ceiling that the generator can still solve reliably.
+  const last = levels[levels.length - 1];
+  const extra = index - levels.length + 1;
+  const size = Math.min(8, last.size + Math.floor(extra / 60));
+  // Keep the board dense but still reliably solvable by the reverse-placement
+  // generator (7x7 tops out at 40 arrows, 8x8 at 46 in repeated trials).
+  const maxCount = Math.min(46, size * size - 9);
+  const count = Math.min(maxCount, last.count + Math.floor(extra / 2));
+  return { size, count };
 }
 
 export function arrowLevelTotal(mode) {
-  return (ARROW_LEVELS[mode] || ARROW_LEVELS.easy).length;
+  return ARROW_LEVEL_TOTAL;
 }
 
 export function createEmptyArrowBoard(size) {

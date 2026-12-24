@@ -51,7 +51,7 @@ function template() {
               <div><strong id="arrow-cleared-side">0</strong><span>已经清掉</span></div>
             </div>
             <div class="arrow-progress" aria-hidden="true"><i id="arrow-progress-fill"></i></div>
-            <p class="panel__text">清空棋盘就能进入下一关。每一关的箭头都比上一关多一点。</p>
+            <p class="panel__text">清空棋盘就能进入下一关。每关随机生成，越往后阵型越密；一路挑战到第 999 关。</p>
           </section>
           <section class="panel">
             <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
@@ -309,7 +309,7 @@ export function mountArrow(root, ctx) {
       paused = false;
     },
   };
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({
       mode,
       levelIndex,

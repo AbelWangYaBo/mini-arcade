@@ -22,19 +22,33 @@ test('marble levels have orange targets, green bonuses, and pegs inside the worl
   const level = createMarbleLevel('easy', 0, seededRng(7));
   assert.equal(level.rows, marbleModeConfig('easy').rows);
   assert.ok(level.pegs.length >= 40);
-  assert.equal(level.pegs.filter((peg) => peg.kind === 'green').length, 2);
-  assert.ok(countMarbleTargets(level.pegs) >= 10);
+  assert.equal(level.pegs.filter((peg) => peg.kind === 'green').length, 3);
+  assert.ok(countMarbleTargets(level.pegs) >= 8);
   for (const peg of level.pegs) {
     assert.ok(peg.x - peg.r >= 0 && peg.x + peg.r <= MARBLE_WORLD.width);
     assert.ok(peg.y - peg.r >= 0 && peg.y + peg.r < MARBLE_WORLD.height);
   }
 });
 
-test('higher marble levels get more rows and standard mode gets fewer balls', () => {
+test('later marble levels keep the same rows and standard mode gets fewer balls', () => {
   const level = createMarbleLevel('standard', 3, seededRng(8));
-  assert.equal(level.rows, marbleModeConfig('standard').rows + 1);
-  assert.equal(level.balls, 5);
-  assert.ok(level.pegs.length > createMarbleLevel('easy', 0, seededRng(8)).pegs.length);
+  assert.equal(level.rows, marbleModeConfig('standard').rows);
+  assert.equal(level.balls, marbleModeConfig('standard').balls);
+  assert.ok(level.balls < marbleModeConfig('easy').balls);
+  assert.equal(level.pegs.length, createMarbleLevel('standard', 0, seededRng(8)).pegs.length);
+});
+
+test('standard marble levels keep the orange target count beatable with the starting balls', () => {
+  const level = createMarbleLevel('standard', 0, seededRng(21));
+  const targets = countMarbleTargets(level.pegs);
+  assert.ok(targets >= 8 && targets <= 10, `unexpected standard target count: ${targets}`);
+  assert.equal(level.balls, 10);
+  assert.equal(level.pegs.filter((peg) => peg.kind === 'green').length, 3);
+  const bottomTwoRows = [...level.pegs].sort((a, b) => b.y - a.y).slice(0, 18);
+  const bottomIds = new Set(bottomTwoRows.map((peg) => peg.id));
+  for (const peg of level.pegs.filter((item) => item.kind === 'orange')) {
+    assert.ok(bottomIds.has(peg.id), `orange peg ${peg.id} should be in the bottom two rows`);
+  }
 });
 
 test('a marble bounces off a peg, marks it hit, and reports the collision', () => {
@@ -71,4 +85,55 @@ test('launching uses the mode speed and orange hits are worth more', () => {
   assert.ok(Math.abs(Math.hypot(ball.vx, ball.vy) - config.speed) < 0.001);
   assert.ok(marbleHitScore('orange') > marbleHitScore('blue'));
   assert.ok(marbleHitScore('green') > marbleHitScore('blue'));
+});
+
+test('the endgame magnet activates at six remaining orange buds and strengthens at three', () => {
+  const config = marbleModeConfig('standard');
+  const orange = (id, x, y) => ({ id, x, y, r: 14, kind: 'orange', hit: false });
+  const six = [orange(1, 600, 300), orange(2, 160, 280), orange(3, 420, 180), orange(4, 520, 520), orange(5, 260, 500), orange(6, 700, 160)];
+  const seven = [...six, orange(7, 100, 150)];
+  const pulledSix = { x: 400, y: 300, vx: 0, vy: 0, r: 12 };
+  stepMarbleBall(pulledSix, six, 1 / 60, config);
+  assert.ok(pulledSix.vx > 0, 'six remaining orange buds should start a gentle pull');
+  const pulledThree = { x: 400, y: 300, vx: 0, vy: 0, r: 12 };
+  stepMarbleBall(pulledThree, six.slice(0, 3), 1 / 60, config);
+  assert.ok(pulledThree.vx > pulledSix.vx, 'three remaining orange buds should pull harder');
+  const calm = { x: 400, y: 300, vx: 0, vy: 0, r: 12 };
+  stepMarbleBall(calm, seven, 1 / 60, config);
+  assert.equal(calm.vx, 0, 'seven remaining orange buds should not activate the magnet');
+});
+
+test('later marble levels keep the same orange target count as level one', () => {
+  for (const mode of ['easy', 'standard']) {
+    const first = countMarbleTargets(createMarbleLevel(mode, 0, seededRng(31)).pegs);
+    for (const level of [1, 9, 99, 500, 998]) {
+      const targets = countMarbleTargets(createMarbleLevel(mode, level, seededRng(31 + level)).pegs);
+      assert.equal(targets, first, `${mode} level ${level + 1} should match level one`);
+      assert.equal(createMarbleLevel(mode, level, seededRng(31 + level)).rows, marbleModeConfig(mode).rows);
+    }
+  }
+});
+
+test('a miss-streak assist ball homes in even when many orange buds remain', () => {
+  const config = marbleModeConfig('standard');
+  const orange = (id, x, y) => ({ id, x, y, r: 14, kind: 'orange', hit: false });
+  const many = [orange(1, 600, 300), orange(2, 160, 280), orange(3, 420, 180), orange(4, 520, 520), orange(5, 260, 500), orange(6, 700, 160), orange(7, 100, 150)];
+  const calm = { x: 400, y: 300, vx: 0, vy: 0, r: 12 };
+  stepMarbleBall(calm, many, 1 / 60, config);
+  assert.equal(calm.vx, 0, 'without assist the early board should not pull');
+  const assisted = { x: 400, y: 300, vx: 0, vy: 0, r: 12, assist: true };
+  stepMarbleBall(assisted, many, 1 / 60, config);
+  assert.ok(assisted.vx > 0, 'an assist ball should home toward the nearest orange bud');
+});
+
+test('green bonus buds sit at fixed, reachable bottom-row spots', () => {
+  for (const mode of ['easy', 'standard']) {
+    for (let level = 0; level < 5; level += 1) {
+      const levelState = createMarbleLevel(mode, level, seededRng(100 + level));
+      const bottom = [...levelState.pegs].sort((a, b) => b.y - a.y).slice(0, 9);
+      const greens = levelState.pegs.filter((peg) => peg.kind === 'green');
+      assert.equal(greens.length, 3);
+      for (const green of greens) assert.ok(bottom.includes(green));
+    }
+  }
 });

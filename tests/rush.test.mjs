@@ -82,3 +82,13 @@ test('following the solver path clears a generated board', () => {
   }
   assert.equal(rushIsSolved(level), true);
 });
+
+test('rush keeps generating solvable random boards at high endless levels', () => {
+  for (const mode of ['easy', 'standard']) {
+    for (const levelIndex of [30, 100, 500]) {
+      const level = createRushLevel(mode, levelIndex, seededRng(700 + levelIndex));
+      assert.equal(solveRushLevel(level, 100000).solved, true, `${mode} ${levelIndex}`);
+      assert.ok(level.cars.length <= RUSH_MODES[mode].maxCars);
+    }
+  }
+});

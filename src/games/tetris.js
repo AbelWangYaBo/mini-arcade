@@ -448,7 +448,7 @@ export function mountTetris(root, ctx) {
     },
   };
 
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({
       score: state.score,
       lines: state.lines,

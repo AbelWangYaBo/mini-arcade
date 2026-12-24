@@ -15,7 +15,7 @@ const W = 600;
 const H = 600;
 const PAD = 36;
 const CELL = (W - PAD * 2) / RUSH_SIZE;
-const LEVEL_TOTAL = 6;
+const LEVEL_TOTAL = 999;
 
 const CAR_PALETTE = [
   ['#7dc8c1', '#3d888a'],
@@ -54,7 +54,7 @@ function template() {
           <div class="rush-actions">
             <button class="btn btn--ghost" id="rush-hint-btn" type="button">${icon('eye', 16)} 提示 <span class="rush-hint-count" id="rush-hint-count">3</span></button>
             <button class="btn btn--ghost" id="rush-restart" type="button">${icon('restart', 16)} 重新开始</button>
-            <p>车只能顺着自己的车身方向移动；每一关的车辆阵型都会重新随机生成。</p>
+            <p>车只能顺着自己的车身方向移动；999 关的车辆阵型都会重新随机生成。</p>
           </div>
         </div>
         <aside class="play-side">
@@ -176,7 +176,7 @@ export function mountRush(root, ctx) {
         <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="rush-result-title">
           <span class="result-card__icon ${finalLevel ? 'is-win' : ''}">${icon(finalLevel ? 'trophy' : 'sparkles', 28)}</span>
           <h2 id="rush-result-title">${finalLevel ? '整条街都通了！' : '红色小车开出去了'}</h2>
-          <p class="result-card__desc">${finalLevel ? '六条随机街道都被你疏通了。下一轮会重新生成车辆阵型。' : '下一关的车辆阵型会重新随机生成。先找红色小车这一行最前面的那辆车。'}</p>
+          <p class="result-card__desc">${finalLevel ? '999 条随机街道都被你疏通了。下一轮会重新生成车辆阵型。' : '下一关的车辆阵型会重新随机生成。先找红色小车这一行最前面的那辆车。'}</p>
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${formatScore(score)}</strong><span>本局得分</span></div>
             <div class="result-card__stat"><strong>${moves}</strong><span>本关步数</span></div>
@@ -521,7 +521,7 @@ export function mountRush(root, ctx) {
     },
   };
 
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({
       levelIndex,
       score,

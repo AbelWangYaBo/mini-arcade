@@ -390,7 +390,7 @@ export function mountGravity(root, ctx) {
     pause() {},
     resume() {},
   };
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({ score, moves, burst, maxCombo, clearedCount, finished, ending, board });
   }
   return handle;

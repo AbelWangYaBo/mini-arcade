@@ -269,6 +269,13 @@ export function idiomModeConfig(mode) {
   return IDIOM_MODES[mode] || IDIOM_MODES.easy;
 }
 
+export function shouldPickIdiomPoetry(mode, roundIndex = 0, rng = Math.random) {
+  const config = idiomModeConfig(mode);
+  if (!config.allowPoetry) return false;
+  if (roundIndex === 0) return true;
+  return rng() < config.poetryChance;
+}
+
 export function buildIdiomRound(entry, rng = Math.random, mode = 'easy') {
   const config = idiomModeConfig(mode);
   const extras = [];

@@ -3,6 +3,7 @@ import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
 import { icon } from './lib/icons.js';
 import { createAudio } from './lib/audio.js';
 import { formatScore } from './lib/utils.js';
+import { installQaSeed, isQaMode } from './lib/qa.js';
 import {
   exportSaveData,
   exportSaveFile,
@@ -40,6 +41,10 @@ const mounters = {
   marble: mountMarble,
   rush: mountRush,
 };
+
+installQaSeed();
+const qaMode = isQaMode(window.location.search);
+window.__arcadeQaDebug = qaMode;
 
 const app = document.getElementById('app');
 const modalRoot = document.getElementById('modal-root');
@@ -246,7 +251,7 @@ function homeTemplate() {
       <main id="main">
         <section class="hero container" aria-labelledby="hero-title">
           <div class="hero__copy">
-            <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> THIRTEEN SMALL GAMES · 十三款即开即玩的小游戏</p>
+            <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> THIRTEEN SMALL GAMES · 十三款即开即玩</p>
             <h1 id="hero-title">把一小会儿，<br />玩成<span class="hero__highlight">十三场小冒险</span></h1>
             <p class="hero__lead">
               从合成、塔防、消除，到跳跃、成语、数字、推箱子、找不同，再到俄罗斯方块、弹珠和挪车……十三款小游戏，十三种不同的上头法。
@@ -471,7 +476,7 @@ function mountGameRoot() {
   root.innerHTML = '';
   try {
     state.handle = mounters[state.currentId](root, currentContext());
-    if (import.meta.env.DEV) {
+    if (import.meta.env.DEV || window.__arcadeQaDebug) {
       window.__arcadeDebug = {
         get handle() {
           return state.handle;

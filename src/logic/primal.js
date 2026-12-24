@@ -23,6 +23,8 @@ export const PRIMAL_TRIALS = [
   { name: '天穹之约', goalLevel: 6, goalCount: 1, spawns: 36, desc: '合成 1 只天穹兽' },
 ];
 
+export const PRIMAL_TRIAL_TOTAL = 999;
+
 export const PRIMAL_UPGRADES = [
   {
     id: 'dew',
@@ -112,7 +114,19 @@ export function createPrimalState(mode = 'easy', rng = Math.random) {
 }
 
 export function getPrimalTrial(index) {
-  return PRIMAL_TRIALS[Math.max(0, Math.min(PRIMAL_TRIALS.length - 1, index))];
+  const safe = Math.max(0, Math.min(PRIMAL_TRIAL_TOTAL - 1, Math.floor(index)));
+  if (safe < PRIMAL_TRIALS.length) return PRIMAL_TRIALS[safe];
+  // Endless replay: cycle the three harder trial shapes and slowly add more
+  // discovery quota. The player's accumulated blessings carry the scaling.
+  const loop = safe - PRIMAL_TRIALS.length;
+  const templates = PRIMAL_TRIALS.slice(2);
+  const base = templates[loop % templates.length];
+  const cycle = Math.floor(loop / templates.length);
+  return {
+    ...base,
+    name: `${base.name} · 回响 ${cycle + 1}`,
+    spawns: base.spawns + cycle * 4,
+  };
 }
 
 export function primalTrialMet(cells, trial) {
@@ -167,7 +181,7 @@ export function createPrimalTrialState(mode = 'easy', trialIndex = 0, upgrades =
   const trial = getPrimalTrial(trialIndex);
   const state = {
     mode,
-    trialIndex: Math.max(0, Math.min(PRIMAL_TRIALS.length - 1, trialIndex)),
+    trialIndex: Math.max(0, Math.min(PRIMAL_TRIAL_TOTAL - 1, trialIndex)),
     trial,
     cells: Array(PRIMAL_SIZE * PRIMAL_SIZE).fill(null),
     energy: 0,

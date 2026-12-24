@@ -285,7 +285,7 @@ export function mountGarden2048(root, ctx) {
       paused = false;
     },
   };
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({
       board: board.map((row) => [...row]),
       score,

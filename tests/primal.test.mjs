@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   PRIMAL_MODES,
   PRIMAL_TRIALS,
+  PRIMAL_TRIAL_TOTAL,
   PRIMAL_UPGRADES,
   applyPrimalUpgrade,
   createPrimalState,
@@ -80,6 +81,19 @@ test('trials ask for evolving creatures within a spawn budget', () => {
   cells[1] = { level: 3, id: 2 };
   assert.equal(primalTrialMet(cells, trial), true);
   assert.equal(primalTrialProgress(cells, trial), 1);
+});
+
+test('primal keeps generating trials past the five hand-tuned ones', () => {
+  assert.equal(PRIMAL_TRIAL_TOTAL, 999);
+  const sixth = getPrimalTrial(5);
+  assert.ok(sixth.goalLevel >= 4);
+  assert.ok(sixth.spawns > 0);
+  assert.match(sixth.name, /回响/);
+  const late = getPrimalTrial(100);
+  assert.ok(late.spawns >= sixth.spawns);
+  const state = createPrimalTrialState('easy', 7, [], () => 0.37);
+  assert.equal(state.trialIndex, 7);
+  assert.equal(state.trial.goalLevel, getPrimalTrial(7).goalLevel);
 });
 
 test('the two-cloud-deer trial needs two level-four deer at the same time', () => {

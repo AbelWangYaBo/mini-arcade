@@ -266,7 +266,10 @@ export function mountJump(root, ctx) {
         }
       }
     }
-    if (player.y > H + 160 || player.x < cameraX - 200) {
+    if (player.y > H - 20 && player.vy > 0) {
+      els.status.textContent = '掉下去了，正在结算…';
+    }
+    if (player.y > H + 20 || player.x < cameraX - 120) {
       finish();
     }
   }
@@ -599,7 +602,7 @@ export function mountJump(root, ctx) {
     },
   };
 
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({
       phase,
       score,

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   SQUAD_MODES,
   SQUAD_SKILLS,
+  SQUAD_TOTAL_WAVES,
   SQUAD_UPGRADES,
   activateSquadSkill,
   applySquadUpgrade,
@@ -32,6 +33,7 @@ test('squad starts with units on the bench and the correct mode resources', () =
   assert.equal(easy.bench.filter(Boolean).length, 3);
   assert.equal(easy.slots.filter(Boolean).length, 0);
   assert.equal(easy.hp, SQUAD_MODES.easy.baseHp);
+  assert.equal(easy.speed, 2);
   const standard = createSquadState('standard');
   assert.equal(standard.bench.filter(Boolean).length, 2);
   assert.ok(easy.energy > standard.energy);
@@ -122,4 +124,15 @@ test('active skills spend a cooldown, only work in battle, and frost slows for a
   assert.equal(state.hp, state.maxHp - 2);
   assert.equal(activateSquadSkill(state, 'meteor').ok, true);
   assert.ok(SQUAD_SKILLS.length >= 3);
+});
+
+test('squad keeps producing boss waves and more enemies past wave five', () => {
+  assert.equal(SQUAD_TOTAL_WAVES, 999);
+  const ten = generateSquadWavePlan(10, 'easy', seededRng(8));
+  assert.equal(ten.boss, 1);
+  assert.ok(ten.slime > 5);
+  const waveTen = buildSquadWave(10, 'easy', seededRng(8), ten);
+  const waveFive = buildSquadWave(5, 'easy', seededRng(8));
+  assert.equal(waveTen.filter((item) => item.type === 'boss').length, 1);
+  assert.ok(waveTen.length > waveFive.length);
 });

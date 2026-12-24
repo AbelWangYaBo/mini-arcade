@@ -362,7 +362,7 @@ export function mountSokoban(root, ctx) {
       paused = false;
     },
   };
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({
       mode: ctx.mode,
       levelIndex,

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   HERO_OBSTACLES,
+  HERO_TOTAL_WAVES,
   HERO_UPGRADES,
   applyHeroUpgrade,
   buildHeroWave,
@@ -75,4 +76,13 @@ test('obstacle collision pushes a circle back to the boundary', () => {
 test('hero score rewards kills, waves and remaining health', () => {
   assert.equal(heroScore(10, 2, 50), 350);
   assert.ok(heroScore(20, 4, 30) > heroScore(10, 2, 50));
+});
+
+test('hero keeps producing boss waves and more enemies past wave five', () => {
+  assert.equal(HERO_TOTAL_WAVES, 999);
+  const waveTen = buildHeroWave(10, seededRng(12));
+  const waveFive = buildHeroWave(5, seededRng(12));
+  assert.equal(waveTen.filter((item) => item.type === 'boss').length, 1);
+  assert.ok(waveTen.length > waveFive.length);
+  assert.equal(waveTen[waveTen.length - 1].type, 'boss');
 });

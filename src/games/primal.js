@@ -2,7 +2,7 @@ import {
   PRIMAL_CREATURES,
   PRIMAL_MODES,
   PRIMAL_SIZE,
-  PRIMAL_TRIALS,
+  PRIMAL_TRIAL_TOTAL,
   PRIMAL_UPGRADES,
   applyPrimalUpgrade,
   createPrimalTrialState,
@@ -19,6 +19,7 @@ import {
   spawnPrimalWithUpgrades,
 } from '../logic/primal.js';
 import { icon } from '../lib/icons.js';
+import { getQaGameSpeed } from '../lib/qa.js';
 import { formatScore } from '../lib/utils.js';
 import { getItem, setItem } from '../lib/storage.js';
 
@@ -237,8 +238,8 @@ function template() {
                 <span class="hud-pill hud-pill--accent">${icon('leaf', 15)} 露珠 <strong id="primal-energy">12</strong></span>
                 <span class="hud-pill">${icon('star', 15)} 得分 <strong id="primal-score">0</strong></span>
                 <span class="hud-pill">${icon('clock', 15)} <strong id="primal-time">0:00</strong></span>
-                <span class="hud-pill">${icon('target', 15)} 试炼 <strong id="primal-trial-no">1</strong> / ${PRIMAL_TRIALS.length}</span>
-                <span class="hud-pill">${icon('sparkles', 15)} 发现 <strong id="primal-spawns">8</strong> 次</span>
+                <span class="hud-pill">${icon('target', 15)} 试炼 <strong id="primal-trial-no">1</strong> / ${PRIMAL_TRIAL_TOTAL}</span>
+                <span class="hud-pill">${icon('sparkles', 15)} 发现 <strong id="primal-spawns">0</strong> / <span id="primal-spawns-total">8</span></span>
               </div>
               <span class="hud-spacer"></span>
               <span class="primal-goal-chip" id="primal-goal-chip"></span>
@@ -251,7 +252,7 @@ function template() {
           </section>
           <div class="primal-actions">
             <button class="btn btn--ghost" id="primal-retry-trial" type="button">${icon('restart', 16)} 重来本试炼</button>
-            <p>每次试炼开始时，棋盘会重新布置；已选的进化祝福会保留。发现次数用完前，尽量把目标神兽合出来。</p>
+            <p>每次试炼开始时，棋盘会重新布置，发现配额会递增并回满，露珠回到本关初始值；已选的进化祝福会保留。配额用完前，尽量把目标神兽合出来。</p>
           </div>
         </div>
         <aside class="play-side">
@@ -283,6 +284,7 @@ function template() {
 }
 
 export function mountPrimal(root, ctx) {
+  const qaGameSpeed = getQaGameSpeed();
   const cfg = PRIMAL_MODES[ctx.mode] || PRIMAL_MODES.easy;
   const upgrades = [];
   let state = createPrimalTrialState(ctx.mode, 0, upgrades, Math.random);
@@ -310,6 +312,7 @@ export function mountPrimal(root, ctx) {
     time: root.querySelector('#primal-time'),
     trialNo: root.querySelector('#primal-trial-no'),
     spawns: root.querySelector('#primal-spawns'),
+    spawnsTotal: root.querySelector('#primal-spawns-total'),
     goalChip: root.querySelector('#primal-goal-chip'),
     hint: root.querySelector('#primal-hint'),
     spawn: root.querySelector('#primal-spawn'),
@@ -380,7 +383,7 @@ export function mountPrimal(root, ctx) {
       </div>
     `;
     els.trialProgress.style.width = `${Math.round((progress / Math.max(1, trial.goalCount)) * 100)}%`;
-    els.trialDesc.textContent = `目标：${trial.desc}（${Math.min(progress, trial.goalCount)} / ${trial.goalCount}）· 剩余发现 ${state.spawnsLeft} 次`;
+    els.trialDesc.textContent = `目标：${trial.desc}（${Math.min(progress, trial.goalCount)} / ${trial.goalCount}）· 剩余发现 ${state.spawnsLeft} / ${state.spawnsTotal} 次`;
     const entries = Object.entries(state.upgrades || {});
     if (!entries.length) {
       els.blessings.innerHTML = '<p class="panel__text">通关一个试炼后，可以从三份祝福里选一份带进下一关。</p>';
@@ -405,8 +408,8 @@ export function mountPrimal(root, ctx) {
     }).join('');
     els.hint.textContent = hintFor(state, cfg);
     els.tip.textContent = state.phase === 'playing'
-      ? '每个试炼开始时棋盘会重新布置，但已经拿到的进化祝福会保留下来。先把同阶神兽合到一起，再考虑要不要继续发现。'
-      : '每个试炼开始时棋盘会重新布置，但已经拿到的进化祝福会保留下来。';
+      ? '每个试炼开始时棋盘会重新布置，发现配额按 8 → 14 → 22 … 递增并回满，露珠回到本关初始值；已经拿到的进化祝福会保留下来。先把同阶神兽合到一起，再考虑要不要继续发现。'
+      : '每个试炼开始时棋盘会重新布置，发现配额按 8 → 14 → 22 … 递增并回满，露珠回到本关初始值；已经拿到的进化祝福会保留下来。';
   }
 
   function updateHud() {
@@ -414,7 +417,8 @@ export function mountPrimal(root, ctx) {
     els.score.textContent = formatScore(state.score);
     els.time.textContent = formatPrimalTime(state.elapsed);
     els.trialNo.textContent = state.trialIndex + 1;
-    els.spawns.textContent = state.spawnsLeft;
+    els.spawns.textContent = state.spawns;
+    els.spawnsTotal.textContent = state.spawnsTotal;
     els.goalChip.textContent = `目标：${state.trial.desc}`;
     els.spawnCost.textContent = `${cfg.spawnCost} 露珠`;
     const full = state.cells.every(Boolean);
@@ -463,7 +467,7 @@ export function mountPrimal(root, ctx) {
         <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="primal-result-title">
           <span class="result-card__icon is-win">${icon('sparkles', 28)}</span>
           <h2 id="primal-result-title">天穹之约，达成！</h2>
-          <p class="result-card__desc">五道试炼全部通过。从一只苔球兽开始，你把整片小小史前森林都点亮了。</p>
+          <p class="result-card__desc">999 道试炼全部通过。从一只苔球兽开始，你把整片小小史前森林都点亮了。</p>
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${formatScore(state.score)}</strong><span>总得分</span></div>
             <div class="result-card__stat"><strong>${formatPrimalTime(state.elapsed)}</strong><span>用时</span></div>
@@ -492,7 +496,7 @@ export function mountPrimal(root, ctx) {
           <h2 id="primal-fail-title">这次试炼没赶上</h2>
           <p class="result-card__desc">${state.trial.desc}还没完成，发现次数已经用完了。重来本试炼，棋盘会重新布置。</p>
           <div class="result-card__stats">
-            <div class="result-card__stat"><strong>${state.trialIndex + 1} / ${PRIMAL_TRIALS.length}</strong><span>试炼</span></div>
+            <div class="result-card__stat"><strong>${state.trialIndex + 1} / ${PRIMAL_TRIAL_TOTAL}</strong><span>试炼</span></div>
             <div class="result-card__stat"><strong>${formatScore(state.score)}</strong><span>当前得分</span></div>
             <div class="result-card__stat"><strong>${primalTrialProgress(state.cells, state.trial)} / ${state.trial.goalCount}</strong><span>目标进度</span></div>
             <div class="result-card__stat"><strong>${state.spawnsLeft}</strong><span>剩余发现</span></div>
@@ -511,7 +515,7 @@ export function mountPrimal(root, ctx) {
 
   function handleTrialClear() {
     if (state.phase !== 'clearing') return;
-    const finalTrial = state.trialIndex >= PRIMAL_TRIALS.length - 1;
+    const finalTrial = state.trialIndex >= PRIMAL_TRIAL_TOTAL - 1;
     const bonus = 100 * (state.trialIndex + 1);
     state.score += bonus;
     runBaseScore = state.score;
@@ -526,12 +530,13 @@ export function mountPrimal(root, ctx) {
     state.phase = 'cleared';
     renderAll();
     const choices = getPrimalUpgradeChoices(state, Math.random);
+    const nextTrial = getPrimalTrial(state.trialIndex + 1);
     els.overlay.innerHTML = `
       <div class="result-overlay">
         <div class="result-card primal-upgrade-panel" role="dialog" aria-modal="true" aria-labelledby="primal-trial-clear-title">
           <span class="result-card__icon is-win">${icon('sparkles', 28)}</span>
           <h2 id="primal-trial-clear-title">试炼通过！</h2>
-          <p class="result-card__desc">${state.trial.name} · 过关奖励 +${bonus} 分<br />选一份进化祝福，带进下一片苔原。</p>
+          <p class="result-card__desc">${state.trial.name} · 过关奖励 +${bonus} 分<br />选一份进化祝福，带进下一片苔原。<br /><small>下一试炼：发现配额 ${nextTrial.spawns} 次，露珠回到本关初始值；已选祝福保留。</small></p>
           <div class="primal-upgrade-list">
             ${choices
               .map(
@@ -702,7 +707,7 @@ export function mountPrimal(root, ctx) {
     const now = performance.now();
     const dt = Math.min(0.5, (now - lastTick) / 1000);
     lastTick = now;
-    state.energy = Math.min(99, state.energy + primalIncomeRate(state.cells, ctx.mode, state.incomeMul) * dt);
+    state.energy = Math.min(99, state.energy + primalIncomeRate(state.cells, ctx.mode, state.incomeMul) * dt * qaGameSpeed);
     state.elapsed += dt;
     updateHud();
   }
@@ -824,7 +829,7 @@ export function mountPrimal(root, ctx) {
     },
   };
 
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({
       phase: state.phase,
       trialIndex: state.trialIndex,

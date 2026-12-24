@@ -42,7 +42,7 @@ function petals(count) {
 }
 
 function leafSvg(odd) {
-  const pairs = odd ? 3 : 2;
+  const pairs = odd ? 4 : 2;
   const veins = [];
   for (let i = 0; i < pairs; i += 1) {
     const y = 24 + i * 8;
@@ -59,16 +59,16 @@ function leafSvg(odd) {
 }
 
 function starSvg(odd) {
-  return `<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="${starPoints(odd ? 6 : 5)}" fill="${COLORS.star}" stroke="#b9872f" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="${starPoints(odd ? 7 : 5)}" fill="${COLORS.star}" stroke="#b9872f" stroke-width="2" stroke-linejoin="round"/></svg>`;
 }
 
 function flowerSvg(odd) {
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">${petals(odd ? 6 : 5)}<circle cx="32" cy="32" r="8.5" fill="${COLORS.flowerCenter}" stroke="#c29a34" stroke-width="2"/></svg>`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${petals(odd ? 7 : 5)}<circle cx="32" cy="32" r="8.5" fill="${COLORS.flowerCenter}" stroke="#c29a34" stroke-width="2"/></svg>`;
 }
 
 function mushroomSvg(odd) {
   const spots = odd
-    ? '<circle cx="23" cy="22" r="4.2" fill="#f5ebd5"/><circle cx="37" cy="18" r="3.5" fill="#f5ebd5"/><circle cx="43" cy="28" r="3.7" fill="#f5ebd5"/><circle cx="29" cy="31" r="3.3" fill="#f5ebd5"/>'
+    ? '<circle cx="23" cy="22" r="4.2" fill="#f5ebd5"/><circle cx="37" cy="18" r="3.5" fill="#f5ebd5"/><circle cx="43" cy="28" r="3.7" fill="#f5ebd5"/><circle cx="29" cy="31" r="3.3" fill="#f5ebd5"/><circle cx="17" cy="28" r="3" fill="#f5ebd5"/><circle cx="45" cy="20" r="2.8" fill="#f5ebd5"/>'
     : '<circle cx="24" cy="22" r="4.2" fill="#f5ebd5"/><circle cx="39" cy="20" r="3.8" fill="#f5ebd5"/><circle cx="35" cy="31" r="3.4" fill="#f5ebd5"/>';
   return `
     <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -80,10 +80,10 @@ function mushroomSvg(odd) {
 }
 
 function cloudSvg(odd) {
-  const bumps = odd ? 4 : 3;
+  const bumps = odd ? 5 : 3;
   const out = [];
   for (let i = 0; i < bumps; i += 1) {
-    const x = bumps === 4 ? 18 + i * 9.3 : 19 + i * 13;
+    const x = bumps === 5 ? 13 + i * 9.5 : 19 + i * 13;
     const y = i % 2 === 0 ? 33 : 28;
     out.push(`<circle cx="${x.toFixed(1)}" cy="${y}" r="${i % 2 === 0 ? 11 : 9}" fill="${COLORS.cloud}"/>`);
   }
@@ -92,7 +92,7 @@ function cloudSvg(odd) {
 
 function moonSvg(odd) {
   const craters = odd
-    ? '<circle cx="39" cy="20" r="3" fill="#d4a64e"/><circle cx="29" cy="27" r="2.5" fill="#d4a64e"/><circle cx="42" cy="38" r="3.6" fill="#d4a64e"/>'
+    ? '<circle cx="39" cy="20" r="3" fill="#d4a64e"/><circle cx="29" cy="27" r="2.5" fill="#d4a64e"/><circle cx="42" cy="38" r="3.6" fill="#d4a64e"/><circle cx="35" cy="43" r="2.4" fill="#d4a64e"/>'
     : '<circle cx="39" cy="20" r="3" fill="#d4a64e"/><circle cx="30" cy="38" r="3.6" fill="#d4a64e"/>';
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M42 8c-19 4-23 37 0 47 13-8 18-20 15-30-5 6-15 4-17-4 0-5 1-10 2-13Z" fill="${COLORS.moon}" stroke="#c09b43" stroke-width="2" stroke-linejoin="round"/>${craters}</svg>`;
 }
@@ -344,7 +344,7 @@ export function mountSpot(root, ctx) {
       lastTick = performance.now();
     },
   };
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({
       roundIndex,
       score,

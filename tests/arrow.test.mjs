@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ARROW_LEVELS,
+  ARROW_LEVEL_TOTAL,
   arrowLevelConfig,
   arrowPathClear,
   arrowRemovableCells,
@@ -92,4 +93,16 @@ test('buildArrowLevel carries the level configuration and a full board', () => {
   assert.equal(level.board.length, 4);
   assert.equal(isArrowBoardCleared(createEmptyArrowBoard(3)), true);
   assert.equal(isArrowBoardCleared(level.board), false);
+});
+
+test('arrow keeps generating larger random boards past level 8 up to 999', () => {
+  assert.equal(ARROW_LEVEL_TOTAL, 999);
+  assert.deepEqual(arrowLevelConfig('easy', 70), { size: 7, count: 40 });
+  assert.deepEqual(arrowLevelConfig('standard', 70), { size: 8, count: 46 });
+  assert.deepEqual(arrowLevelConfig('easy', 200), { size: 8, count: 46 });
+  for (const level of [50, 120, 500]) {
+    const built = buildArrowLevel('standard', level, seededRng(900 + level));
+    assert.equal(solveArrowBoard(built.board).solved, true, `level ${level + 1}`);
+    assert.equal(countArrows(built.board), built.count);
+  }
 });

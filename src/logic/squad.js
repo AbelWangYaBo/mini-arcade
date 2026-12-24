@@ -60,6 +60,8 @@ export const SQUAD_WAVES = [
   { boss: 1, slime: 5, runner: 4 },
 ];
 
+export const SQUAD_TOTAL_WAVES = 999;
+
 export const SQUAD_WAVE_RANGES = {
   1: { slime: [5, 7] },
   2: { slime: [5, 7], runner: [2, 4] },
@@ -239,7 +241,7 @@ export function createSquadState(mode = 'easy', rng = Math.random) {
     floating: [],
     time: 0,
     selected: null,
-    speed: 1,
+    speed: 2,
     result: null,
     upgradeCounts: {},
     wavePlan: generateSquadWavePlan(1, mode, rng),
@@ -298,11 +300,28 @@ function shuffle(list, rng) {
 
 export function generateSquadWavePlan(waveNumber, mode = 'easy', rng = Math.random) {
   const ranges = SQUAD_WAVE_RANGES[waveNumber];
-  if (!ranges) return {};
   const plan = {};
-  for (const [type, [min, max]] of Object.entries(ranges)) {
+  if (ranges) {
+    for (const [type, [min, max]] of Object.entries(ranges)) {
+      let count = min + Math.floor(rng() * (max - min + 1));
+      if (mode === 'standard' && type !== 'boss') count += 1;
+      plan[type] = count;
+    }
+    return plan;
+  }
+  // Endless waves: repeat the five readable shapes, adding more regular
+  // enemies every cycle and an extra boss every few cycles. Wave 5 stays the
+  // first boss wave, so the opening pace is unchanged.
+  const cycle = ((waveNumber - 1) % 5) + 1;
+  const tier = Math.floor((waveNumber - 1) / 5);
+  for (const [type, [min, max]] of Object.entries(SQUAD_WAVE_RANGES[cycle])) {
     let count = min + Math.floor(rng() * (max - min + 1));
-    if (mode === 'standard' && type !== 'boss') count += 1;
+    if (type === 'boss') {
+      count = 1 + Math.min(2, Math.floor(tier / 4));
+    } else {
+      count += Math.min(12, tier * 2);
+      if (mode === 'standard') count += 1;
+    }
     plan[type] = count;
   }
   return plan;
@@ -319,7 +338,7 @@ export function squadWaveSummaryFromPlan(plan) {
 }
 
 export function buildSquadWave(waveNumber, mode = 'easy', rng = Math.random, plan = null) {
-  const definition = plan || SQUAD_WAVES[waveNumber - 1];
+  const definition = plan || SQUAD_WAVES[waveNumber - 1] || generateSquadWavePlan(waveNumber, mode, rng);
   if (!definition) return [];
   const bossCount = definition.boss || 0;
   const regular = [];
@@ -380,7 +399,7 @@ export function getSquadUnitName(unit) {
 }
 
 export function squadWaveSummary(waveNumber, plan = null) {
-  const definition = plan || SQUAD_WAVES[waveNumber - 1] || {};
+  const definition = plan || SQUAD_WAVES[waveNumber - 1] || generateSquadWavePlan(waveNumber, 'easy');
   return Object.entries(definition).map(([type, count]) => ({
     type,
     count,

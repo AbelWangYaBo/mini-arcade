@@ -1,6 +1,7 @@
 import {
   HERO_OBSTACLES,
   HERO_PLAYER_START,
+  HERO_TOTAL_WAVES,
   HERO_UPGRADES,
   applyHeroUpgrade,
   buildHeroWave,
@@ -11,11 +12,12 @@ import {
   pushOutOfObstacles,
 } from '../logic/hero.js';
 import { icon } from '../lib/icons.js';
+import { getQaGameSpeed } from '../lib/qa.js';
 import { clamp, formatScore } from '../lib/utils.js';
 
 const CANVAS_W = 1000;
 const CANVAS_H = 625;
-const MAX_WAVE = 5;
+const MAX_WAVE = HERO_TOTAL_WAVES;
 const MOVE_CODES = new Set([
   'KeyW',
   'KeyA',
@@ -194,7 +196,7 @@ function template() {
                   <span class="hero-hp-pill__bar"><i id="hero-hp-fill"></i></span>
                   <strong id="hero-hp-text">120</strong>
                 </span>
-                <span class="hud-pill">${icon('flag', 15)} 第 <strong id="hero-wave">1</strong>/5 波</span>
+                <span class="hud-pill">${icon('flag', 15)} 第 <strong id="hero-wave">1</strong>/${MAX_WAVE} 波</span>
                 <span class="hud-pill">${icon('swords', 15)} 击杀 <strong id="hero-kills">0</strong></span>
                 <span class="hud-pill">${icon('clock', 15)} <strong id="hero-time">0:00</strong></span>
               </div>
@@ -211,7 +213,7 @@ function template() {
         <aside class="play-side">
           <section class="panel">
             <p class="panel__eyebrow">${icon('target', 15)} 试炼目标</p>
-            <p class="panel__title">守住 5 波，击败遗迹守卫</p>
+            <p class="panel__title">守住一波又一波，击败遗迹守卫</p>
             <p class="panel__text">每守住一波，三选一强化。石柱会挡住敌人和敌方弹幕。</p>
             <div class="hero-mission-stats">
               <span>${icon('swords', 15)} 击杀 <strong id="hero-kills-side">0</strong></span>
@@ -254,6 +256,7 @@ function addParticles(list, x, y, color, count = 8, power = 1) {
 }
 
 export function mountHero(root, ctx) {
+  const qaGameSpeed = getQaGameSpeed();
   let stats = createHeroStats(ctx.mode);
   const player = {
     x: HERO_PLAYER_START.x,
@@ -432,11 +435,11 @@ export function mountHero(root, ctx) {
         <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="hero-result-title">
           <span class="result-card__icon ${won ? 'is-win' : 'is-lose'}">${icon(won ? 'trophy' : 'heart', 28)}</span>
           <h2 id="hero-result-title">${won ? '试炼通过！' : '小人倒下了…'}</h2>
-          <p class="result-card__desc">${won ? '五波敌人和遗迹守卫都被你留在了庭院里。' : '绕圈走位，别贴脸。每守住一波，记得先选强化再继续。'}</p>
+          <p class="result-card__desc">${won ? `${MAX_WAVE} 波敌人和遗迹守卫都被你留在了庭院里。` : '绕圈走位，别贴脸。每守住一波，记得先选强化再继续。'}</p>
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${formatScore(score)}</strong><span>得分</span></div>
             <div class="result-card__stat"><strong>${state.kills}</strong><span>击杀</span></div>
-            <div class="result-card__stat"><strong>${state.wave} / 5</strong><span>抵达波次</span></div>
+            <div class="result-card__stat"><strong>${state.wave} / ${MAX_WAVE}</strong><span>抵达波次</span></div>
             <div class="result-card__stat"><strong>${formatTime(state.time)}</strong><span>用时</span></div>
           </div>
           <div class="result-card__actions">
@@ -461,7 +464,8 @@ export function mountHero(root, ctx) {
     state.effects = [];
     state.phase = 'playing';
     els.overlay.innerHTML = '';
-    showBanner(wave === MAX_WAVE ? '最终波 · 遗迹守卫出现了！' : `第 ${wave} 波 · 苔团来袭`, wave === MAX_WAVE ? 'danger' : '');
+    const bossWave = wave % 5 === 0;
+    showBanner(bossWave ? `第 ${wave} 波 · 遗迹守卫出现了！` : `第 ${wave} 波 · 苔团来袭`, bossWave ? 'danger' : '');
     updateHud(true);
   }
 
@@ -1287,7 +1291,11 @@ export function mountHero(root, ctx) {
     if (!paused) {
       if (state.phase === 'playing') {
         state.time += raw;
-        updateGame(raw);
+        const total = raw * qaGameSpeed;
+        const steps = qaGameSpeed > 1 ? Math.max(1, Math.ceil(total / 0.05)) : 1;
+        for (let step = 0; step < steps && state.phase === 'playing'; step += 1) {
+          updateGame(total / steps);
+        }
       } else {
         updateEffects(raw);
         updateHud();
@@ -1446,7 +1454,7 @@ export function mountHero(root, ctx) {
       lastFrame = performance.now();
     },
   };
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({ state, stats, player, paused, finished, destroyed });
   }
   return handle;

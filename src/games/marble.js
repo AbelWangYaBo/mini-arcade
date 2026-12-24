@@ -13,7 +13,7 @@ import { clamp, formatScore } from '../lib/utils.js';
 
 const W = MARBLE_WORLD.width;
 const H = MARBLE_WORLD.height;
-const LEVEL_TOTAL = 5;
+const LEVEL_TOTAL = 999;
 
 const PEG_COLORS = {
   orange: ['#ffbe72', '#d96a3d'],
@@ -30,7 +30,7 @@ function template() {
             <div class="stage-bar">
               <div class="hud-row">
                 <span class="hud-pill hud-pill--accent">${icon('star', 15)} 得分 <strong id="marble-score">0</strong></span>
-                <span class="hud-pill">${icon('target', 15)} 花苞 <strong id="marble-targets">0</strong></span>
+                <span class="hud-pill">${icon('target', 15)} 橙色 <strong id="marble-targets">0</strong></span>
                 <span class="hud-pill">${icon('sparkles', 15)} 弹珠 <strong id="marble-balls">7</strong></span>
                 <span class="hud-pill">${icon('layers', 15)} 关卡 <strong id="marble-level">1</strong> / ${LEVEL_TOTAL}</span>
               </div>
@@ -45,7 +45,7 @@ function template() {
           </section>
           <div class="marble-actions">
             <button class="btn btn--ghost" id="marble-restart" type="button">${icon('restart', 16)} 重新开始</button>
-            <p>每一关的花苞阵型都是随机生成的；五关之后，看看你能拿多少分。</p>
+            <p>每一关的花苞阵型都是随机生成的；999 关，看看你能走多远。</p>
           </div>
         </div>
         <aside class="play-side">
@@ -55,20 +55,21 @@ function template() {
               <div><strong id="marble-target-side">0</strong><span>橙色花苞</span></div>
               <div><strong id="marble-balls-side">7</strong><span>剩余弹珠</span></div>
             </div>
-            <p class="panel__text">每颗弹珠都会弹来弹去。把橙色花苞全部清掉就能进入下一关，五关都通过就完成本轮。</p>
+            <p class="panel__text">每颗弹珠都会弹来弹去。把橙色花苞全部清掉就能进入下一关；关卡会一直随机生成，能走多远看你的手感。</p>
           </section>
           <section class="panel">
             <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
             <ul class="marble-steps">
               <li><span>01</span><p>按住画布拖动，虚线会指示发射方向。</p></li>
               <li><span>02</span><p>松手发射弹珠；弹珠会撞上花苞和墙壁反弹。</p></li>
-              <li><span>03</span><p>橙色是目标，蓝色是普通花苞，绿色会额外 +1 弹珠。</p></li>
-              <li><span>04</span><p>弹珠掉出底部就算一次机会用完；用完前清掉所有橙色。</p></li>
+              <li><span>03</span><p>橙色花苞集中在靠下的两排，是目标；蓝色是普通花苞，绿色会额外 +1 弹珠。只剩最后 6 颗橙色时，它们会发出光晕并轻轻吸引弹珠，越少越强。</p></li>
+              <li><span>04</span><p>连续两发都没碰到橙色时，下一发会获得追踪保底，别再让随机阵型把你晾在开局。</p></li>
+              <li><span>05</span><p>弹珠掉出底部就算一次机会用完；用完前清掉所有橙色。</p></li>
             </ul>
           </section>
           <section class="panel panel--flat">
             <p class="panel__eyebrow">${icon('sparkles', 15)} 小提示</p>
-            <p class="panel__text">先看橙色花苞扎堆的位置，再找一条能连续撞到它们的角度。绿色花苞虽然不扣目标，但能让你多一颗弹珠。</p>
+            <p class="panel__text">橙色花苞集中在下方两排，先瞄准它们扎堆的位置；上方的蓝色花苞可以把弹珠弹到更好的角度。绿色花苞虽然不扣目标，但能让你多一颗弹珠。只剩最后 6 颗橙色时，它们会发出光晕并轻轻吸引弹珠，越少越强。</p>
           </section>
         </aside>
       </div>
@@ -97,6 +98,8 @@ export function mountMarble(root, ctx) {
   let aimAngle = -Math.PI / 2;
   let pointerActive = false;
   let levelCleared = false;
+  let missStreak = 0;
+  let activeBallHitOrange = false;
   let phase = 'playing';
   let paused = false;
   let destroyed = false;
@@ -147,7 +150,9 @@ export function mountMarble(root, ctx) {
           ? '弹珠在飞'
           : ballsLeft <= 0
             ? '弹珠用完了'
-            : '拖动瞄准 · 松手发射';
+            : missStreak >= 2
+              ? '追踪保底就绪 · 松手发射'
+              : '拖动瞄准 · 松手发射';
   }
 
   function addFloat(x, y, text, color = '#fff5d7') {
@@ -195,6 +200,10 @@ export function mountMarble(root, ctx) {
   }
 
   function applyHits(hits) {
+    if (hits.some((peg) => peg.kind === 'orange')) {
+      activeBallHitOrange = true;
+      missStreak = 0;
+    }
     for (const peg of hits) {
       peg.fade = 1;
       score += marbleHitScore(peg.kind);
@@ -224,11 +233,15 @@ export function mountMarble(root, ctx) {
   function launchBall() {
     if (phase !== 'playing' || activeBall || ballsLeft <= 0 || paused) return;
     activeBall = createMarbleBall(aimAngle, config);
+    activeBall.assist = missStreak >= 2;
+    activeBallHitOrange = false;
     activeBall.trail = [];
     ballsLeft -= 1;
     pointerActive = false;
     ctx.playSfx('shoot');
-    els.hint.textContent = '弹珠出发！等它落出底部，再调整角度发射下一颗。';
+    els.hint.textContent = activeBall.assist
+      ? '追踪保底已触发：这颗弹珠会主动追向最近的橙色花苞。'
+      : '弹珠出发！等它落出底部，再调整角度发射下一颗。';
     updateHud();
   }
 
@@ -247,7 +260,7 @@ export function mountMarble(root, ctx) {
         <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="marble-result-title">
           <span class="result-card__icon ${finalLevel ? 'is-win' : ''}">${icon(finalLevel ? 'trophy' : 'sparkles', 28)}</span>
           <h2 id="marble-result-title">${finalLevel ? '弹珠花园通关！' : '这一关的花苞清空了'}</h2>
-          <p class="result-card__desc">${finalLevel ? '五座随机花园都被你清空了。下一轮会生成新的花苞阵型。' : '下一关会生成新的随机阵型。先看橙色花苞的位置，再决定角度。'}</p>
+          <p class="result-card__desc">${finalLevel ? '999 座随机花园都被你清空了。下一轮会生成新的花苞阵型。' : '下一关会生成新的随机阵型。先看橙色花苞的位置，再决定角度。'}</p>
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${formatScore(score)}</strong><span>本局得分</span></div>
             <div class="result-card__stat"><strong>${ballsLeft}</strong><span>剩余弹珠</span></div>
@@ -306,6 +319,8 @@ export function mountMarble(root, ctx) {
     ballsLeft = config.balls;
     activeBall = null;
     levelCleared = false;
+    missStreak = 0;
+    activeBallHitOrange = false;
     phase = 'playing';
     pointerActive = false;
     aimAngle = -Math.PI / 2;
@@ -379,13 +394,16 @@ export function mountMarble(root, ctx) {
       activeBall.trail.push({ x: activeBall.x, y: activeBall.y });
       if (activeBall.trail.length > 18) activeBall.trail.shift();
       if (result.drained) {
+        if (!activeBallHitOrange && !levelCleared) missStreak += 1;
         activeBall = null;
         if (levelCleared) {
           showLevelClear();
         } else if (ballsLeft <= 0) {
           showLevelFail();
         } else {
-          els.hint.textContent = '弹珠落到底部了。还有机会，重新瞄准再发射。';
+          els.hint.textContent = missStreak >= 2
+            ? '连续两发没碰到橙色：下一发会获得追踪保底。'
+            : '弹珠落到底部了。还有机会，重新瞄准再发射。';
           ctx.playSfx('click');
         }
         updateHud();
@@ -450,6 +468,14 @@ export function mountMarble(root, ctx) {
       g.beginPath();
       g.arc(peg.x, peg.y, peg.r + 5, 0, Math.PI * 2);
       g.stroke();
+      if (targetsLeft() <= 6) {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 220);
+        g.strokeStyle = `rgba(255, 224, 151, ${(targetsLeft() <= 3 ? 0.32 : 0.2) + pulse * 0.28})`;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(peg.x, peg.y, peg.r + 9 + pulse * 4, 0, Math.PI * 2);
+        g.stroke();
+      }
     } else if (peg.kind === 'green') {
       g.fillStyle = '#f5ffd7';
       g.beginPath();
@@ -599,12 +625,13 @@ export function mountMarble(root, ctx) {
     },
   };
 
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({
       levelIndex,
       score,
       ballsLeft,
       targetsLeft: targetsLeft(),
+      missStreak,
       phase,
       paused,
       activeBall: activeBall ? { ...activeBall, trail: undefined } : null,

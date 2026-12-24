@@ -4,6 +4,7 @@ import {
   SQUAD_MAX_LEVEL,
   SQUAD_SLOTS,
   SQUAD_SKILLS,
+  SQUAD_TOTAL_WAVES,
   SQUAD_UNITS,
   SQUAD_UPGRADES,
   activateSquadSkill,
@@ -23,9 +24,10 @@ import {
   squadWaveSummaryFromPlan,
 } from '../logic/squad.js';
 import { icon } from '../lib/icons.js';
+import { getQaGameSpeed } from '../lib/qa.js';
 import { clamp, formatScore } from '../lib/utils.js';
 
-const MAX_WAVE = 5;
+const MAX_WAVE = SQUAD_TOTAL_WAVES;
 const CANVAS_W = 1000;
 const CANVAS_H = 600;
 
@@ -113,12 +115,12 @@ function template() {
             <div class="stage-bar">
               <div class="hud-row">
                 <span class="hud-pill hud-pill--accent">${icon('heart', 15)} 营地 <strong id="squad-hp">14</strong><span class="squad-hp-max">/<span id="squad-hp-max">14</span></span></span>
-                <span class="hud-pill">${icon('flag', 15)} 第 <strong id="squad-wave">1</strong>/5 波</span>
+                <span class="hud-pill">${icon('flag', 15)} 第 <strong id="squad-wave">1</strong>/${MAX_WAVE} 波</span>
                 <span class="hud-pill">${icon('bolt', 15)} 战鼓 <strong id="squad-energy">10</strong></span>
                 <span class="hud-pill">${icon('swords', 15)} 击杀 <strong id="squad-kills">0</strong></span>
               </div>
               <span class="hud-spacer"></span>
-              <button class="pill-btn squad-speed-btn" id="squad-speed" type="button" aria-label="切换战斗速度">1× 速度</button>
+              <button class="pill-btn squad-speed-btn" id="squad-speed" type="button" aria-label="切换战斗速度">2× 速度</button>
             </div>
             <div class="squad-arena-wrap" id="squad-arena-wrap">
               <canvas class="squad-canvas" id="squad-canvas" aria-label="进化小兵战场"></canvas>
@@ -142,7 +144,7 @@ function template() {
           <section class="panel squad-mission">
             <p class="panel__eyebrow">${icon('target', 15)} 作战面板</p>
             <div class="squad-mission__row">
-              <span>第 <strong id="squad-wave-side">1</strong> / 5 波</span>
+              <span>第 <strong id="squad-wave-side">1</strong> / ${MAX_WAVE} 波</span>
               <span class="squad-phase" id="squad-phase-label">布阵阶段</span>
             </div>
             <button class="btn btn--coral squad-start-btn" id="squad-start" type="button">${icon('swords', 18)} 迎战第 1 波</button>
@@ -343,6 +345,7 @@ function buildBackground() {
 }
 
 export function mountSquad(root, ctx) {
+  const qaGameSpeed = getQaGameSpeed();
   let state = createSquadState(ctx.mode);
   let paused = false;
   let finished = false;
@@ -661,7 +664,8 @@ export function mountSquad(root, ctx) {
       if (unit) unit.cooldown = 0;
     }
     ctx.playSfx('click');
-    showBanner(state.wave === MAX_WAVE ? '首领来袭！守住最后一波' : `第 ${state.wave} 波 · 敌人来袭`, state.wave === MAX_WAVE ? 'danger' : '');
+    const bossWave = state.wave % 5 === 0;
+    showBanner(bossWave ? `第 ${state.wave} 波 · 首领来袭！` : `第 ${state.wave} 波 · 敌人来袭`, bossWave ? 'danger' : '');
     renderAll();
   }
 
@@ -867,14 +871,14 @@ export function mountSquad(root, ctx) {
 
   function showResult(won) {
     const kills = state.kills;
-    const waveText = won ? '5 / 5' : `${state.wave} / 5`;
+    const waveText = won ? `${MAX_WAVE} / ${MAX_WAVE}` : `${state.wave} / ${MAX_WAVE}`;
     const hpText = Math.max(0, Math.ceil(state.hp));
     els.overlay.innerHTML = `
       <div class="result-overlay">
         <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="squad-result-title">
           <span class="result-card__icon ${won ? 'is-win' : 'is-lose'}">${icon(won ? 'trophy' : 'heart', 28)}</span>
           <h2 id="squad-result-title">${won ? '营地守住了！' : '营地失守了…'}</h2>
-          <p class="result-card__desc">${won ? '五波敌人都被挡在了营地外面，你的小兵军团做到了。' : '别灰心，先合出高阶盾卫，再给后排留够输出位置。'}</p>
+          <p class="result-card__desc">${won ? `${MAX_WAVE} 波敌人都被挡在了营地外面，你的小兵军团做到了。` : '别灰心，先合出高阶盾卫，再给后排留够输出位置。'}</p>
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${formatScore(squadScore(state))}</strong><span>得分</span></div>
             <div class="result-card__stat"><strong>${waveText}</strong><span>抵达波次</span></div>
@@ -1450,7 +1454,11 @@ export function mountSquad(root, ctx) {
     if (!paused) {
       state.time += raw;
       if (state.phase === 'battle') {
-        updateBattle(raw * state.speed);
+        const total = raw * state.speed * qaGameSpeed;
+        const steps = qaGameSpeed > 1 ? Math.max(1, Math.ceil(total / 0.05)) : 1;
+        for (let step = 0; step < steps && state.phase === 'battle'; step += 1) {
+          updateBattle(total / steps);
+        }
       } else {
         updateEffects(raw);
       }
@@ -1506,7 +1514,7 @@ export function mountSquad(root, ctx) {
       lastFrame = performance.now();
     },
   };
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({ state, paused, destroyed, waveTime: state.waveTime, spawnQueue: state.spawnQueue, debugDrawCalls, debugEnemyDrawCalls });
   }
   return handle;

@@ -11,6 +11,7 @@ import {
   pickIdiomEntry,
   pickPoetryLine,
   poemLineKey,
+  shouldPickIdiomPoetry,
   shuffleIdiomItems,
 } from '../src/logic/idiom.js';
 
@@ -73,6 +74,13 @@ test('mode configs get slower or faster with the selected difficulty', () => {
   assert.equal(IDIOM_MODES.standard.distractors, 2);
   assert.equal(IDIOM_MODES.easy.allowPoetry, false);
   assert.equal(IDIOM_MODES.standard.allowPoetry, true);
+});
+
+test('challenge mode opens with a poem so a mode switch is immediately visible', () => {
+  assert.equal(shouldPickIdiomPoetry('easy', 0, () => 0), false);
+  assert.equal(shouldPickIdiomPoetry('standard', 0, () => 0.99), true);
+  assert.equal(shouldPickIdiomPoetry('standard', 1, () => 0), true);
+  assert.equal(shouldPickIdiomPoetry('standard', 1, () => 0.99), false);
 });
 
 test('shuffling keeps all items exactly once', () => {

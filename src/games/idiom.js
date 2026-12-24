@@ -6,6 +6,7 @@ import {
   pickIdiomEntry,
   pickPoetryLine,
   poemLineKey,
+  shouldPickIdiomPoetry,
 } from '../logic/idiom.js';
 import { icon } from '../lib/icons.js';
 import { formatScore, clamp } from '../lib/utils.js';
@@ -56,7 +57,7 @@ function template() {
           <section class="panel">
             <p class="panel__eyebrow">${icon('book', 15)} 怎么玩</p>
             <ul class="idiom-steps">
-              <li><span>01</span><p>轻松模式看释义猜四字成语；挑战模式还会混入古诗词。</p></li>
+              <li><span>01</span><p>轻松模式看释义猜四字成语；挑战模式首题是古诗词，之后成语和诗词混合。</p></li>
               <li><span>02</span><p>从下面的字块里按顺序点出答案；挑战模式的候选字更多。</p></li>
               <li><span>03</span><p>点已选的字可以取回；答案填满后会自动判断。</p></li>
               <li><span>04</span><p>答对古诗词会展开整首诗；答对加分并加时，连对分数更高。</p></li>
@@ -64,7 +65,7 @@ function template() {
           </section>
           <section class="panel panel--flat">
             <p class="panel__eyebrow">${icon('sparkles', 15)} 小提示</p>
-            <p class="panel__text" id="idiom-tip">挑战模式会多给候选字，并加入古诗词；不确定时，先看释义里最关键的动词或名词，或者回忆上一句。</p>
+            <p class="panel__text" id="idiom-tip">挑战模式首题一定是古诗词，之后成语和诗词混合，候选字也更多；不确定时，先看释义里最关键的动词或名词，或者回忆上一句。</p>
           </section>
         </aside>
       </div>
@@ -140,8 +141,7 @@ export function mountIdiom(root, ctx) {
     els.reveal.hidden = true;
     els.reveal.innerHTML = '';
     roundCount += 1;
-    const roundConfig = idiomModeConfig(ctx.mode);
-    const wantPoetry = roundConfig.allowPoetry && Math.random() < roundConfig.poetryChance;
+    const wantPoetry = shouldPickIdiomPoetry(ctx.mode, roundCount - 1, Math.random);
     if (wantPoetry) {
       const pick = pickPoetryLine(usedPoemLines, Math.random);
       usedPoemLines.add(poemLineKey(pick.poem, pick.lineIndex));
@@ -376,7 +376,7 @@ export function mountIdiom(root, ctx) {
       lastTick = performance.now();
     },
   };
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || window.__arcadeQaDebug) {
     handle.debug = () => ({
       remaining,
       score,

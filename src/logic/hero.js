@@ -88,6 +88,8 @@ export const HERO_WAVES = [
   { boss: 1, slime: 5, runner: 4 },
 ];
 
+export const HERO_TOTAL_WAVES = 999;
+
 function cloneUpgrades(upgrades) {
   return { ...upgrades };
 }
@@ -282,8 +284,18 @@ export function getHeroUpgradeChoices(stats, rng = Math.random) {
 }
 
 export function buildHeroWave(waveNumber, rng = Math.random) {
-  const definition = HERO_WAVES[waveNumber - 1];
-  if (!definition) return [];
+  const cycle = ((waveNumber - 1) % 5) + 1;
+  const tier = Math.floor((waveNumber - 1) / 5);
+  const base = HERO_WAVES[cycle - 1];
+  if (!base) return [];
+  const definition = {};
+  for (const [type, count] of Object.entries(base)) {
+    if (type === 'boss') {
+      definition[type] = 1 + Math.min(2, Math.floor(tier / 4));
+    } else {
+      definition[type] = count + Math.min(12, tier * 2);
+    }
+  }
   const regular = [];
   let bossCount = 0;
   for (const [type, count] of Object.entries(definition)) {
