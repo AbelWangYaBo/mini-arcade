@@ -39,7 +39,7 @@ function template() {
                 <span class="hud-pill">${icon('layers', 15)} 步数 <strong id="garden-moves">0</strong></span>
               </div>
               <span class="hud-spacer"></span>
-              <span class="garden-target-chip">${icon('target', 14)} 目标 ${GARDEN_TARGET}</span>
+              <span class="garden-target-chip">${icon('target', 14)} 里程碑 ${GARDEN_TARGET}</span>
             </div>
             <div class="garden-board-wrap">
               <div class="garden-board" id="garden-board" tabindex="0" role="application" aria-label="2048 花圃棋盘，用方向键或滑动移动方块"></div>
@@ -62,8 +62,8 @@ function template() {
         </div>
         <aside class="play-side">
           <section class="panel">
-            <p class="panel__eyebrow">${icon('target', 15)} 本局目标</p>
-            <div class="garden-goal"><strong>${GARDEN_TARGET}</strong><span>凑出 2048</span></div>
+            <p class="panel__eyebrow">${icon('target', 15)} 本局里程碑</p>
+            <div class="garden-goal"><strong>${GARDEN_TARGET}</strong><span>达成后继续冲高分</span></div>
             <div class="garden-progress" aria-hidden="true"><i id="garden-progress-fill"></i></div>
             <p class="panel__text">所有方块会朝同一个方向滑。两个相同的数字碰到一起，就会合成两倍大的数字。</p>
           </section>
@@ -72,7 +72,7 @@ function template() {
             <ul class="garden-steps">
               <li><span>01</span><p>按方向键、WASD 或在棋盘上滑动。</p></li>
               <li><span>02</span><p>相同数字合并；每走一步，棋盘上会出现一个新的 2 或 4。</p></li>
-              <li><span>03</span><p>把 2048 合出来就过关；没有可移动的方向时结束。</p></li>
+              <li><span>03</span><p>把 2048 合出来是里程碑，不会结束；继续冲 4096、8192……直到没有可移动的方向。</p></li>
               <li><span>04</span><p>轻松模式有 3 次撤销；挑战模式没有撤销。</p></li>
             </ul>
           </section>
@@ -92,6 +92,7 @@ export function mountGarden2048(root, ctx) {
   let score = 0;
   let undosLeft = config.undos;
   let moves = 0;
+  let reachedTarget = false;
   let phase = 'playing';
   let paused = false;
   let destroyed = false;
@@ -124,8 +125,8 @@ export function mountGarden2048(root, ctx) {
     els.undo.setAttribute('aria-disabled', String(els.undo.disabled));
     const progress = Math.min(1, Math.log2(Math.max(2, maxGardenTile(board))) / Math.log2(GARDEN_TARGET));
     els.progress.style.width = `${Math.round(progress * 100)}%`;
-    if (phase === 'won') els.hint.textContent = '2048 达成！';
-    else if (phase === 'over') els.hint.textContent = '没有可以移动的方向了。';
+    if (phase === 'over') els.hint.textContent = '没有可以移动的方向了。';
+    else if (reachedTarget) els.hint.textContent = '2048 达成！继续冲 4096、8192 或更高分。';
     else if (!canGardenMove(board)) els.hint.textContent = '看起来动不了了……';
     else els.hint.textContent = '方向键 / WASD / 滑动棋盘，让相同的数字碰在一起。';
   }
@@ -201,11 +202,10 @@ export function mountGarden2048(root, ctx) {
     score += result.gained;
     moves += 1;
     newTileIndex = null;
-    if (hasGardenWon(board)) {
-      ctx.playSfx(result.gained ? 'merge' : 'select');
-      renderBoard();
-      finish(true);
-      return;
+    if (hasGardenWon(board) && !reachedTarget) {
+      reachedTarget = true;
+      ctx.playSfx('win');
+      ctx.toast('2048 达成！继续冲 4096、8192……');
     }
     const added = addGardenTile(board);
     board = added.board;
@@ -226,6 +226,7 @@ export function mountGarden2048(root, ctx) {
     board = previous.board;
     score = previous.score;
     moves = previous.moves;
+    reachedTarget = hasGardenWon(board);
     undosLeft -= 1;
     newTileIndex = null;
     ctx.playSfx('select');
