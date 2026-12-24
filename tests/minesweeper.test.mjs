@@ -20,8 +20,8 @@ function seededRng(seed = 654321) {
 
 test('minesweeper boards match the selected mode and generate mines after the first click', () => {
   const board = createMinesweeperBoard('standard', seededRng(7));
-  assert.equal(board.rows, 12);
-  assert.equal(board.cols, 12);
+  assert.equal(board.rows, 16);
+  assert.equal(board.cols, 16);
   assert.equal(board.mineTotal, minesweeperModeConfig('standard').mines);
   assert.equal(board.generated, false);
   const result = revealMinesweeperCell(board, 0);

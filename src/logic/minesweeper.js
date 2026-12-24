@@ -1,6 +1,6 @@
 export const MINESWEEPER_MODES = {
   easy: { name: '轻松', rows: 9, cols: 9, mines: 10, base: 1200, winBonus: 600, timePenalty: 2 },
-  standard: { name: '挑战', rows: 12, cols: 12, mines: 24, base: 1800, winBonus: 900, timePenalty: 3 },
+  standard: { name: '挑战', rows: 16, cols: 16, mines: 40, base: 2200, winBonus: 1100, timePenalty: 3 },
 };
 
 export function minesweeperModeConfig(mode) {

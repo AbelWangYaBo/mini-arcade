@@ -41,6 +41,7 @@ function template() {
             <div class="sudoku-actions">
               <button class="btn btn--ghost btn--small" id="sudoku-hint" type="button">${icon('sparkles', 15)} 提示 <span id="sudoku-hints-left"></span></button>
               <button class="btn btn--ghost btn--small" id="sudoku-undo" type="button">${icon('undo', 15)} 撤销</button>
+              <button class="btn btn--ghost btn--small sudoku-notes-btn" id="sudoku-notes" type="button" aria-pressed="false">${icon('book', 15)} 笔记 <span id="sudoku-notes-label">关</span></button>
               <button class="btn btn--ghost btn--small" id="sudoku-restart" type="button">${icon('restart', 15)} 重新开始</button>
               <p id="sudoku-hint-text">选中空格后点数字，或直接用键盘 1–9 输入；方向键可以移动选中格。</p>
             </div>
@@ -59,7 +60,7 @@ function template() {
             <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
             <ul class="sudoku-steps">
               <li><span>01</span><p>点一个空格，再点下方数字 1–9 填入；点错会记一次错误，可以改。</p></li>
-              <li><span>02</span><p>选中格子后，用键盘 1–9 输入更快；Backspace / Delete 擦除，方向键移动。</p></li>
+              <li><span>02</span><p>选中格子后，用键盘 1–9 输入更快；Backspace / Delete 擦除，方向键移动。按 N 或点「笔记」可切换候选数标记。</p></li>
               <li><span>03</span><p>每行、每列、每个 3×3 宫都不能有重复数字；填满全部格子即完成。</p></li>
               <li><span>04</span><p>提示会直接填一个正确答案；用提示和错误都会扣分。轻松 4 次提示，挑战 2 次。</p></li>
             </ul>
@@ -90,6 +91,7 @@ export function mountSudoku(root, ctx) {
   let selected = -1;
   let mistakes = 0;
   let hintsLeft = config.hints;
+  let noteMode = false;
   let elapsed = 0;
   let score = 0;
   let phase = 'playing';
@@ -98,6 +100,7 @@ export function mountSudoku(root, ctx) {
   let solved = false;
   const history = [];
   const hinted = new Set();
+  const notes = Array.from({ length: SUDOKU_CELLS }, () => new Set());
   let timerId = 0;
 
   root.innerHTML = template();
@@ -113,6 +116,8 @@ export function mountSudoku(root, ctx) {
     hint: root.querySelector('#sudoku-hint'),
     hintsLeft: root.querySelector('#sudoku-hints-left'),
     undo: root.querySelector('#sudoku-undo'),
+    notes: root.querySelector('#sudoku-notes'),
+    notesLabel: root.querySelector('#sudoku-notes-label'),
     restart: root.querySelector('#sudoku-restart'),
     hintsText: root.querySelector('#sudoku-hint-text'),
     clues: root.querySelector('#sudoku-clues'),
@@ -146,6 +151,9 @@ export function mountSudoku(root, ctx) {
     els.hintsLeft.textContent = String(hintsLeft);
     els.hint.disabled = hintsLeft <= 0 || solved;
     els.undo.disabled = history.length === 0 || solved;
+    els.notes.setAttribute('aria-pressed', String(noteMode));
+    els.notesLabel.textContent = noteMode ? '开' : '关';
+    els.notes.classList.toggle('is-active', noteMode);
     els.clues.textContent = String(puzzle.filter((value) => value).length);
     els.progress.textContent = `${Math.round(((SUDOKU_CELLS - empty) / SUDOKU_CELLS) * 100)}%`;
     els.status.textContent = paused
@@ -183,6 +191,7 @@ export function mountSudoku(root, ctx) {
     if (!puzzle[index] && value && value !== solution[index]) classes.push('is-error');
     if (conflicts.has(index)) classes.push('is-conflict');
     if (hinted.has(index)) classes.push('is-hint');
+    if (!value && notes[index].size) classes.push('has-notes');
     return classes.join(' ');
   }
 
@@ -194,7 +203,13 @@ export function mountSudoku(root, ctx) {
         const col = index % 9;
         const given = Boolean(puzzle[index]);
         const label = `第 ${row + 1} 行第 ${col + 1} 列，${given ? '题目' : '填写'} ${value || '空'}`;
-        return `<button class="${cellClasses(index, conflicts)}" type="button" role="gridcell" data-cell="${index}" aria-label="${label}" aria-selected="${index === selected}">${value || ''}</button>`;
+        const noteHtml =
+          !value && notes[index].size
+            ? `<span class="sudoku-notes">${[1, 2, 3, 4, 5, 6, 7, 8, 9]
+                .map((digit) => `<i>${notes[index].has(digit) ? digit : ''}</i>`)
+                .join('')}</span>`
+            : '';
+        return `<button class="${cellClasses(index, conflicts)}" type="button" role="gridcell" data-cell="${index}" aria-label="${label}" aria-selected="${index === selected}">${value || noteHtml}</button>`;
       })
       .join('');
   }
@@ -207,21 +222,45 @@ export function mountSudoku(root, ctx) {
   }
 
   function pushHistory(index, previousValue) {
-    history.push({ index, value: previousValue, mistakes, hintsLeft, hint: hinted.has(index) });
+    history.push({
+      index,
+      value: previousValue,
+      mistakes,
+      hintsLeft,
+      hint: hinted.has(index),
+      notes: notes.map((set) => [...set]),
+    });
   }
 
   function place(digit) {
     if (paused || solved || selected < 0 || puzzle[selected]) return;
+    if (noteMode) {
+      if (digit === 0) {
+        if (!notes[selected].size) return;
+        pushHistory(selected, board[selected]);
+        notes[selected].clear();
+      } else {
+        pushHistory(selected, board[selected]);
+        if (notes[selected].has(digit)) notes[selected].delete(digit);
+        else notes[selected].add(digit);
+      }
+      ctx.playSfx('click');
+      renderBoard();
+      updateHud();
+      return;
+    }
     const previous = board[selected];
     if (digit === 0) {
       if (!previous) return;
       pushHistory(selected, previous);
       board[selected] = 0;
       hinted.delete(selected);
+      notes[selected].clear();
     } else {
       if (previous === digit) return;
       pushHistory(selected, previous);
       board[selected] = digit;
+      notes[selected].clear();
       if (digit !== solution[selected]) {
         mistakes += 1;
         ctx.playSfx('fail');
@@ -237,10 +276,19 @@ export function mountSudoku(root, ctx) {
 
   function erase() {
     if (paused || solved || selected < 0 || puzzle[selected]) return;
+    if (noteMode) {
+      if (!notes[selected].size) return;
+      pushHistory(selected, board[selected]);
+      notes[selected].clear();
+      renderBoard();
+      updateHud();
+      return;
+    }
     if (!board[selected]) return;
     pushHistory(selected, board[selected]);
     board[selected] = 0;
     hinted.delete(selected);
+    notes[selected].clear();
     renderBoard();
     updateHud();
   }
@@ -251,6 +299,9 @@ export function mountSudoku(root, ctx) {
     board[entry.index] = entry.value;
     mistakes = entry.mistakes;
     hintsLeft = entry.hintsLeft;
+    for (let i = 0; i < SUDOKU_CELLS; i += 1) {
+      notes[i] = new Set(entry.notes?.[i] || []);
+    }
     if (entry.hint) hinted.add(entry.index);
     else hinted.delete(entry.index);
     selected = entry.index;
@@ -267,6 +318,7 @@ export function mountSudoku(root, ctx) {
     if (target < 0) return;
     pushHistory(target, board[target]);
     board[target] = solution[target];
+    notes[target].clear();
     hinted.add(target);
     hintsLeft -= 1;
     selected = target;
@@ -332,6 +384,12 @@ export function mountSudoku(root, ctx) {
       erase();
       return;
     }
+    if (event.key === 'n' || event.key === 'N') {
+      event.preventDefault();
+      noteMode = !noteMode;
+      updateHud();
+      return;
+    }
     const deltas = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 };
     if (event.key in deltas) {
       event.preventDefault();
@@ -353,6 +411,10 @@ export function mountSudoku(root, ctx) {
   window.addEventListener('keydown', onKeyDown);
   els.hint.addEventListener('click', hint);
   els.undo.addEventListener('click', undo);
+  els.notes.addEventListener('click', () => {
+    noteMode = !noteMode;
+    updateHud();
+  });
   els.restart.addEventListener('click', () => ctx.restart());
 
   timerId = window.setInterval(() => {
@@ -389,6 +451,8 @@ export function mountSudoku(root, ctx) {
       selected,
       mistakes,
       hintsLeft,
+      noteMode,
+      notesCount: notes.reduce((sum, set) => sum + set.size, 0),
       elapsed,
       score,
       phase,

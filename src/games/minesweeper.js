@@ -1,4 +1,5 @@
 import { icon } from '../lib/icons.js';
+import { getItem, setItem } from '../lib/storage.js';
 import { formatScore } from '../lib/utils.js';
 import {
   chordMinesweeperCell,
@@ -45,6 +46,7 @@ function template() {
               <div><strong id="minesweeper-progress">0%</strong><span>已翻开</span></div>
             </div>
             <p class="panel__text">第一次翻开的格子一定是安全的，并且会打开一片空白区域。把所有安全格都翻开就赢了；踩到雷就结束。</p>
+            <p class="panel__text minesweeper-record" id="minesweeper-record"></p>
           </section>
           <section class="panel">
             <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
@@ -80,6 +82,7 @@ export function mountMinesweeper(root, ctx) {
   let paused = false;
   let destroyed = false;
   let finished = false;
+  let bestTime = Number(getItem('arcade-minesweeper-best-time')) || 0;
   let timerId = 0;
 
   root.innerHTML = template();
@@ -97,6 +100,7 @@ export function mountMinesweeper(root, ctx) {
     hintText: root.querySelector('#minesweeper-hint-text'),
     totalMines: root.querySelector('#minesweeper-total-mines'),
     progress: root.querySelector('#minesweeper-progress'),
+    record: root.querySelector('#minesweeper-record'),
   };
 
   function currentScore(won = false) {
@@ -128,6 +132,13 @@ export function mountMinesweeper(root, ctx) {
           : flagMode
             ? '插旗模式 · 点格子插旗'
             : '左键翻开 · 右键插旗';
+    if (els.record) {
+      const best = ctx.getBest();
+      const plays = Number(best?.plays) || 0;
+      const wins = Number(best?.wins) || 0;
+      const rate = plays ? `${Math.round((wins / plays) * 100)}%` : '—';
+      els.record.textContent = `战绩：${wins} 胜 / ${plays} 局 · 胜率 ${rate}${bestTime ? ` · 最佳时间 ${formatTime(bestTime)}` : ''}`;
+    }
   }
 
   function renderBoard() {
@@ -159,6 +170,10 @@ export function mountMinesweeper(root, ctx) {
     finished = true;
     phase = won ? 'won' : 'lost';
     score = currentScore(won);
+    if (won && (!bestTime || elapsed < bestTime)) {
+      bestTime = elapsed;
+      setItem('arcade-minesweeper-best-time', String(bestTime));
+    }
     ctx.onFinish(score, won);
     ctx.playSfx(won ? 'win' : 'fail');
     updateHud();
