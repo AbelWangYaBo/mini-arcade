@@ -9,12 +9,96 @@ import {
   stepMarbleBall,
 } from '../logic/marble.js';
 import { icon } from '../lib/icons.js';
+import { getItem, setItem } from '../lib/storage.js';
 import { clamp, formatScore } from '../lib/utils.js';
 
 const W = MARBLE_WORLD.width;
 const H = MARBLE_WORLD.height;
 const LEVEL_TOTAL = 999;
 const EXPEDITION_LAYERS = 30;
+const MARBLE_META_KEY = 'arcade-marble-meta';
+
+const MARBLE_GARDENERS = [
+  {
+    id: 'gardener',
+    name: '小园丁',
+    title: '基础园丁',
+    desc: '没有额外加成，稳稳地打。',
+    icon: 'leaf',
+    cost: 0,
+    apply() {},
+  },
+  {
+    id: 'dew',
+    name: '露珠精灵',
+    title: '每关弹珠 +1',
+    desc: '每关初始弹珠 +1。',
+    icon: 'sparkles',
+    cost: 80,
+    apply(cfg) { cfg.balls += 1; },
+  },
+  {
+    id: 'wind',
+    name: '风铃草',
+    title: '保底提前',
+    desc: '连续 1 发未中即触发追踪保底。',
+    icon: 'bolt',
+    cost: 140,
+    apply(cfg) { cfg.assistMisses = Math.min(cfg.assistMisses ?? 2, 1); },
+  },
+  {
+    id: 'magnet',
+    name: '磁力蘑菇',
+    title: '吸附 +20%',
+    desc: '吸附范围 +20%。',
+    icon: 'target',
+    cost: 200,
+    apply(cfg) { cfg.magnetRange *= 1.2; },
+  },
+  {
+    id: 'hunter',
+    name: '花王猎手',
+    title: '花王克星',
+    desc: '花王花苞每次命中扣 2 血。',
+    icon: 'flame',
+    cost: 260,
+    apply(cfg) { cfg.bossDamage = Math.max(cfg.bossDamage ?? 1, 2); },
+  },
+  {
+    id: 'sprout',
+    name: '绿芽使者',
+    title: '绿芽双倍',
+    desc: '绿色花苞额外 +1 弹珠。',
+    icon: 'leaf',
+    cost: 200,
+    apply(cfg) { cfg.greenBonus = (cfg.greenBonus ?? 0) + 1; },
+  },
+];
+
+function loadMarbleMeta() {
+  try {
+    const parsed = JSON.parse(getItem(MARBLE_META_KEY) || 'null');
+    const unlocked = Array.isArray(parsed?.unlocked)
+      ? parsed.unlocked.filter((id) => MARBLE_GARDENERS.some((gardener) => gardener.id === id))
+      : [];
+    if (!unlocked.includes('gardener')) unlocked.push('gardener');
+    return {
+      dew: Math.max(0, Math.round(Number(parsed?.dew) || 0)),
+      unlocked,
+      active: unlocked.includes(parsed?.active) ? parsed.active : 'gardener',
+    };
+  } catch {
+    return { dew: 0, unlocked: ['gardener'], active: 'gardener' };
+  }
+}
+
+function saveMarbleMeta(meta) {
+  try {
+    setItem(MARBLE_META_KEY, JSON.stringify(meta));
+  } catch {
+    // Local storage can be unavailable in private modes; the run still works.
+  }
+}
 
 const PEG_COLORS = {
   orange: ['#ffbe72', '#d96a3d'],
@@ -107,6 +191,7 @@ function template() {
                 <span class="hud-pill">${icon('trophy', 15)} 远征 <strong id="marble-expedition">1</strong> · 层 <strong id="marble-layer">1</strong> / ${EXPEDITION_LAYERS}</span>
                 <span class="hud-pill">${icon('leaf', 15)} <span id="marble-theme">春芽</span></span>
                 <span class="hud-pill">${icon('sparkles', 15)} 工具 <strong id="marble-tools">0</strong></span>
+                <span class="hud-pill">${icon('leaf', 15)} 花露 <strong id="marble-dew">0</strong></span>
               </div>
               <span class="hud-spacer"></span>
               <span class="marble-status" id="marble-status">拖动瞄准 · 松手发射</span>
@@ -137,6 +222,13 @@ function template() {
             <p class="panel__text" id="marble-tools-list">还没有工具。清掉第 2 层后，从三件工具里选一件，效果保留到本轮远征结束（30 层）。</p>
           </section>
           <section class="panel">
+            <p class="panel__eyebrow">${icon('leaf', 15)} 园丁</p>
+            <p class="panel__title" id="marble-gardener-name">小园丁</p>
+            <p class="panel__text" id="marble-gardener-desc">没有额外加成，稳稳地打。</p>
+            <p class="panel__text">花露 <strong id="marble-dew-side">0</strong> · 每过一关获得，用来解锁新园丁。</p>
+            <button class="btn btn--ghost btn--small" id="marble-gardeners-side" type="button">更换园丁</button>
+          </section>
+          <section class="panel">
             <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
             <ul class="marble-steps">
               <li><span>01</span><p>按住画布拖动，虚线会指示发射方向。</p></li>
@@ -145,6 +237,7 @@ function template() {
               <li><span>04</span><p>连续两发都没碰到橙色、或只剩最后 2 颗时，下一发会获得追踪保底：弹珠会主动追向最近的橙色花苞。</p></li>
               <li><span>05</span><p>弹珠掉出底部就算一次机会用完；用完前清掉所有橙色。</p></li>
               <li><span>06</span><p>每 30 层为一轮远征：每清掉 2 层从三件园丁工具里选一件，每 5 层换一座主题花园；完成 30 层后工具重置，开始下一轮远征。</p></li>
+              <li><span>07</span><p>每过一关获得花露，在「园丁」面板解锁并切换 5 种园丁角色：露珠精灵、风铃草、磁力蘑菇、花王猎手、绿芽使者。</p></li>
             </ul>
           </section>
           <section class="panel panel--flat">
@@ -170,6 +263,7 @@ function roundRect(g, x, y, width, height, radius) {
 
 export function mountMarble(root, ctx) {
   const baseConfig = marbleModeConfig(ctx.mode);
+  let meta = loadMarbleMeta();
   let tools = [];
   let config = baseConfig;
   let levelIndex = 0;
@@ -183,6 +277,8 @@ export function mountMarble(root, ctx) {
   let missStreak = 0;
   let activeBallHitOrange = false;
   let toolPickedForLevel = -1;
+  let gardenerOpen = false;
+  let gardenerWasPaused = false;
   let toolChoices = [];
   let phase = 'playing';
   let paused = false;
@@ -207,6 +303,11 @@ export function mountMarble(root, ctx) {
     theme: root.querySelector('#marble-theme'),
     toolsCount: root.querySelector('#marble-tools'),
     toolsList: root.querySelector('#marble-tools-list'),
+    dew: root.querySelector('#marble-dew'),
+    dewSide: root.querySelector('#marble-dew-side'),
+    gardenerName: root.querySelector('#marble-gardener-name'),
+    gardenerDesc: root.querySelector('#marble-gardener-desc'),
+    gardenersSide: root.querySelector('#marble-gardeners-side'),
     targetsSide: root.querySelector('#marble-target-side'),
     ballsSide: root.querySelector('#marble-balls-side'),
     status: root.querySelector('#marble-status'),
@@ -234,12 +335,17 @@ export function mountMarble(root, ctx) {
 
   function buildRunConfig() {
     const next = { ...baseConfig };
+    const gardener = MARBLE_GARDENERS.find((item) => item.id === meta.active) || MARBLE_GARDENERS[0];
+    gardener.apply(next);
     for (const id of tools) {
       const tool = MARBLE_TOOLS.find((item) => item.id === id);
       if (tool) tool.apply(next);
     }
     return next;
   }
+
+  config = buildRunConfig();
+  ballsLeft = config.balls;
 
   function assistReady() {
     return missStreak >= (config.assistMisses ?? 2) || targetsLeft() <= 2;
@@ -264,6 +370,11 @@ export function mountMarble(root, ctx) {
         ? `本局工具：${tools.map((id) => MARBLE_TOOLS.find((tool) => tool.id === id)?.name || id).join('、')}`
         : '还没有工具。清掉第 2 层后，从三件工具里选一件，效果保留到本轮远征结束（30 层）。';
     }
+    const activeGardener = MARBLE_GARDENERS.find((item) => item.id === meta.active) || MARBLE_GARDENERS[0];
+    if (els.dew) els.dew.textContent = String(meta.dew);
+    if (els.dewSide) els.dewSide.textContent = String(meta.dew);
+    if (els.gardenerName) els.gardenerName.textContent = activeGardener.name;
+    if (els.gardenerDesc) els.gardenerDesc.textContent = `${activeGardener.title}：${activeGardener.desc}`;
     els.targetsSide.textContent = left;
     els.ballsSide.textContent = ballsLeft;
     els.status.textContent = paused
@@ -374,8 +485,9 @@ export function mountMarble(root, ctx) {
   }
 
   function applyBossHits(bossHits) {
+    const damage = Math.max(1, Math.floor(config.bossDamage ?? 1));
     for (const peg of bossHits) {
-      addFloat(peg.x, peg.y - 24, '花王 -1', '#ffe8a8');
+      addFloat(peg.x, peg.y - 24, `花王 -${damage}`, '#ffe8a8');
       ctx.playSfx('click');
     }
   }
@@ -404,6 +516,9 @@ export function mountMarble(root, ctx) {
     const expeditionBonus = expeditionEnd ? 500 : 0;
     const bonus = 100 + levelIndex * 60 + bossBonus + expeditionBonus;
     score += bonus;
+    const dewGain = 5 + Math.floor(levelIndex / 5) + ((levelIndex + 1) % 5 === 0 ? 5 : 0) + (expeditionEnd ? 30 : 0);
+    meta.dew += dewGain;
+    saveMarbleMeta(meta);
     ctx.playSfx(finalLevel ? 'win' : 'chain');
     updateHud();
     if (finalLevel) {
@@ -422,6 +537,7 @@ export function mountMarble(root, ctx) {
             <div class="result-card__stat"><strong>${ballsLeft}</strong><span>剩余弹珠</span></div>
             <div class="result-card__stat"><strong>+${bonus}</strong><span>过关奖励</span></div>
             <div class="result-card__stat"><strong>${levelIndex + 1} / ${LEVEL_TOTAL}</strong><span>关卡</span></div>
+            <div class="result-card__stat"><strong>+${dewGain}</strong><span>花露</span></div>
           </div>
           <div class="result-card__actions">
             ${
@@ -501,6 +617,75 @@ export function mountMarble(root, ctx) {
     config = buildRunConfig();
     toolPickedForLevel = -1;
     loadLevel(levelIndex + 1);
+  }
+
+  function renderGardeners() {
+    els.overlay.innerHTML = `
+      <div class="result-overlay">
+        <div class="result-card marble-gardener-panel" role="dialog" aria-modal="true" aria-labelledby="marble-gardener-title">
+          <span class="result-card__icon">${icon('leaf', 28)}</span>
+          <h2 id="marble-gardener-title">选择园丁</h2>
+          <p class="result-card__desc">花露 <strong>${meta.dew}</strong> · 每过一关获得花露；解锁后永久可用。切换园丁会立即改变本局规则（每关初始弹珠类效果从下一关生效）。</p>
+          <div class="marble-gardener-grid">
+            ${MARBLE_GARDENERS.map((gardener) => {
+              const unlocked = meta.unlocked.includes(gardener.id);
+              const active = meta.active === gardener.id;
+              const affordable = unlocked || meta.dew >= gardener.cost;
+              const status = active ? '使用中' : unlocked ? '已解锁' : `解锁 · ${gardener.cost} 花露`;
+              return `
+                <button class="marble-gardener-card ${active ? 'is-active' : ''} ${unlocked ? '' : 'is-locked'}" type="button" data-gardener="${gardener.id}" ${affordable ? '' : 'disabled'} aria-pressed="${active}">
+                  <span class="marble-gardener-card__icon">${icon(gardener.icon, 20)}</span>
+                  <strong>${gardener.name}</strong>
+                  <small>${gardener.title}</small>
+                  <span>${gardener.desc}</span>
+                  <em>${status}</em>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <div class="result-card__actions">
+            <button class="btn btn--coral" type="button" data-gardener-close>继续远征</button>
+          </div>
+        </div>
+      </div>
+    `;
+    els.overlay.querySelector('[data-gardener-close]')?.addEventListener('click', closeGardeners);
+    els.overlay.querySelectorAll('[data-gardener]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const gardener = MARBLE_GARDENERS.find((item) => item.id === button.dataset.gardener);
+        if (!gardener) return;
+        if (!meta.unlocked.includes(gardener.id)) {
+          if (meta.dew < gardener.cost) return;
+          meta.dew -= gardener.cost;
+          meta.unlocked.push(gardener.id);
+          ctx.playSfx('sparkle');
+        }
+        meta.active = gardener.id;
+        saveMarbleMeta(meta);
+        config = buildRunConfig();
+        updateHud();
+        renderGardeners();
+      });
+    });
+    els.overlay.querySelector('.marble-gardener-card.is-active')?.focus();
+  }
+
+  function showGardeners() {
+    if (gardenerOpen || phase !== 'playing') return;
+    gardenerOpen = true;
+    gardenerWasPaused = paused;
+    paused = true;
+    updateHud();
+    renderGardeners();
+  }
+
+  function closeGardeners() {
+    if (!gardenerOpen) return;
+    gardenerOpen = false;
+    els.overlay.innerHTML = '';
+    paused = gardenerWasPaused;
+    lastFrame = performance.now();
+    updateHud();
   }
 
   function showLevelFail() {
@@ -841,6 +1026,7 @@ export function mountMarble(root, ctx) {
   window.addEventListener('pointercancel', onPointerCancel);
   window.addEventListener('keydown', onKeyDown);
   els.restart.addEventListener('click', () => ctx.restart());
+  els.gardenersSide?.addEventListener('click', showGardeners);
 
   updateHud();
   draw();
@@ -874,6 +1060,9 @@ export function mountMarble(root, ctx) {
       bossLeft: bossLeft(),
       missStreak,
       tools: [...tools],
+      dew: meta.dew,
+      gardener: meta.active,
+      unlockedGardeners: [...meta.unlocked],
       theme: currentTheme().name,
       expedition: Math.floor(levelIndex / EXPEDITION_LAYERS) + 1,
       layer: (levelIndex % EXPEDITION_LAYERS) + 1,

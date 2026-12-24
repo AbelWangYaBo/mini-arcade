@@ -7,6 +7,7 @@ const KNOWN_KEYS = [
   'arcade-primal-codex',
   'arcade-sokoban-progress',
   'arcade-profile',
+  'arcade-marble-meta',
 ];
 
 function hostAdapter() {

@@ -80,7 +80,25 @@ test('a boss bud needs two collisions before it is cleared', () => {
   }
   assert.ok(secondHit);
   assert.equal(boss.hit, true);
-  assert.equal(boss.hp, 1);
+  assert.equal(boss.hp, 0);
+});
+
+test('a boss hunter config can remove both boss hit points in one collision', () => {
+  const config = { ...marbleModeConfig('standard'), bossDamage: 2 };
+  const boss = { id: 1, x: 400, y: 320, r: 20, kind: 'orange', hit: false, boss: true, hp: 2, maxHp: 2 };
+  const ball = { x: 400, y: 270, vx: 0, vy: 180, r: 12 };
+  let result = null;
+  for (let i = 0; i < 180; i += 1) {
+    const step = stepMarbleBall(ball, [boss], 1 / 120, config);
+    if (step.hits.length) {
+      result = step;
+      break;
+    }
+  }
+  assert.ok(result);
+  assert.equal(result.hits.length, 1);
+  assert.equal(boss.hp, 0);
+  assert.equal(boss.hit, true);
 });
 
 test('standard marble levels keep the orange target count beatable with the starting balls', () => {

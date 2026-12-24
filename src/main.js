@@ -652,6 +652,7 @@ function recordResult(score, won, { silent = false } = {}) {
     score: Math.max(previous.score || 0, rounded),
     won: Boolean(previous.won || won),
     plays: (previous.plays || 0) + 1,
+    wins: (previous.wins || 0) + (won ? 1 : 0),
   };
   persistBest();
   recordPlay(profile, gameId, { won: Boolean(won) });

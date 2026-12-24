@@ -463,6 +463,7 @@ export function mountSudoku(root, ctx) {
     });
     handle.debugSolve = () => {
       if (solved) return;
+      for (const set of notes) set.clear();
       for (let i = 0; i < SUDOKU_CELLS; i += 1) board[i] = solution[i];
       finish();
     };

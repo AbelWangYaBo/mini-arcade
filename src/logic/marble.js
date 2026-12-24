@@ -5,12 +5,12 @@ export const MARBLE_MODES = {
   easy: {
     name: '轻松', balls: 11, gravity: 400, speed: 560, rows: 5, orangeRatio: 0.18, targetCount: 8, green: 3, targetRows: 2,
     magnetTargets: 6, magnetFullTargets: 3, magnetRange: 300, magnetStrength: 2600, magnetHalfStrength: 0.75, magnetBonusRadius: 4, magnetHalfBonusRadius: 3,
-    ballRadius: 12, orangeRadiusBonus: 0, greenBonus: 0, assistMisses: 2, wallBounce: 0.96, splashRadius: 0,
+    ballRadius: 12, orangeRadiusBonus: 0, greenBonus: 0, assistMisses: 2, wallBounce: 0.96, splashRadius: 0, bossDamage: 1,
   },
   standard: {
     name: '挑战', balls: 10, gravity: 450, speed: 610, rows: 6, orangeRatio: 0.17, targetCount: 9, green: 3, targetRows: 2,
     magnetTargets: 6, magnetFullTargets: 3, magnetRange: 300, magnetStrength: 2600, magnetHalfStrength: 0.75, magnetBonusRadius: 4, magnetHalfBonusRadius: 3,
-    ballRadius: 12, orangeRadiusBonus: 0, greenBonus: 0, assistMisses: 2, wallBounce: 0.96, splashRadius: 0,
+    ballRadius: 12, orangeRadiusBonus: 0, greenBonus: 0, assistMisses: 2, wallBounce: 0.96, splashRadius: 0, bossDamage: 1,
   },
 };
 
@@ -166,10 +166,15 @@ export function stepMarbleBall(ball, pegs, dt, config = MARBLE_MODES.easy) {
     }
     ball.vx *= 0.985;
     ball.vy *= 0.985;
-    if (peg.boss && (peg.hp ?? 1) > 1) {
-      peg.hp -= 1;
+    if (peg.boss && (peg.hp ?? 1) > 0) {
+      const damage = Math.max(1, Math.floor(config.bossDamage ?? 1));
+      peg.hp = Math.max(0, (peg.hp ?? 1) - damage);
       peg.hitFlash = 1;
-      bossHits.push(peg);
+      if (peg.hp > 0) bossHits.push(peg);
+      else {
+        peg.hit = true;
+        hits.push(peg);
+      }
     } else {
       peg.hit = true;
       hits.push(peg);

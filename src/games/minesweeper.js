@@ -82,7 +82,9 @@ export function mountMinesweeper(root, ctx) {
   let paused = false;
   let destroyed = false;
   let finished = false;
-  let bestTime = Number(getItem('arcade-minesweeper-best-time')) || 0;
+  const storedBestTime = getItem('arcade-minesweeper-best-time');
+  let bestTime = storedBestTime === null ? null : Number(storedBestTime);
+  if (!Number.isFinite(bestTime)) bestTime = null;
   let timerId = 0;
 
   root.innerHTML = template();
@@ -137,7 +139,7 @@ export function mountMinesweeper(root, ctx) {
       const plays = Number(best?.plays) || 0;
       const wins = Number(best?.wins) || 0;
       const rate = plays ? `${Math.round((wins / plays) * 100)}%` : '—';
-      els.record.textContent = `战绩：${wins} 胜 / ${plays} 局 · 胜率 ${rate}${bestTime ? ` · 最佳时间 ${formatTime(bestTime)}` : ''}`;
+      els.record.textContent = `战绩：${wins} 胜 / ${plays} 局 · 胜率 ${rate}${bestTime !== null ? ` · 最佳时间 ${formatTime(bestTime)}` : ''}`;
     }
   }
 
@@ -170,7 +172,7 @@ export function mountMinesweeper(root, ctx) {
     finished = true;
     phase = won ? 'won' : 'lost';
     score = currentScore(won);
-    if (won && (!bestTime || elapsed < bestTime)) {
+    if (won && (bestTime === null || elapsed < bestTime)) {
       bestTime = elapsed;
       setItem('arcade-minesweeper-best-time', String(bestTime));
     }

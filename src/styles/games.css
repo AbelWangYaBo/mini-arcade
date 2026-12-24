@@ -4978,3 +4978,106 @@ kbd {
   color: var(--ink-muted) !important;
   font-size: 11px !important;
 }
+
+/* Marble gardener roster */
+.marble-gardener-panel {
+  width: min(780px, 100%);
+  max-height: min(90vh, 900px);
+  overflow: auto;
+}
+
+.marble-gardener-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.marble-gardener-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 12px 11px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(30, 74, 58, 0.045);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.18s var(--ease),
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.marble-gardener-card:hover:not(:disabled) {
+  border-color: var(--coral);
+  background: #fffaf0;
+  transform: translateY(-2px);
+}
+
+.marble-gardener-card.is-active {
+  border-color: var(--coral);
+  background: #fff3d7;
+  box-shadow: inset 0 0 0 1px rgba(216, 108, 69, 0.2);
+}
+
+.marble-gardener-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.marble-gardener-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.marble-gardener-card strong {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.marble-gardener-card small {
+  color: var(--coral-deep);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.marble-gardener-card > span:not(.marble-gardener-card__icon) {
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.marble-gardener-card em {
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.marble-gardener-card.is-active em {
+  color: var(--coral-deep);
+}
+
+@media (max-width: 700px) {
+  .marble-gardener-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 460px) {
+  .marble-gardener-grid {
+    grid-template-columns: 1fr;
+  }
+}
