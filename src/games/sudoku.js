@@ -207,7 +207,7 @@ export function mountSudoku(root, ctx) {
   }
 
   function pushHistory(index, previousValue) {
-    history.push({ index, value: previousValue, mistakes, hint: hinted.has(index) });
+    history.push({ index, value: previousValue, mistakes, hintsLeft, hint: hinted.has(index) });
   }
 
   function place(digit) {
@@ -250,6 +250,7 @@ export function mountSudoku(root, ctx) {
     const entry = history.pop();
     board[entry.index] = entry.value;
     mistakes = entry.mistakes;
+    hintsLeft = entry.hintsLeft;
     if (entry.hint) hinted.add(entry.index);
     else hinted.delete(entry.index);
     selected = entry.index;

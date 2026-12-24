@@ -23,6 +23,7 @@ export const GAME_PROGRESS = {
   marble: { name: '弹珠花园', milestones: [800, 2500, 6000] },
   rush: { name: '挪车逃生', milestones: [300, 1200, 3000] },
   sudoku: { name: '数独庭院', milestones: [300, 1000, 1800] },
+  minesweeper: { name: '扫雷花园', milestones: [300, 1000, 1800] },
 };
 
 export const TIER_NAMES = ['铜牌', '银牌', '金牌'];
@@ -132,6 +133,9 @@ export function getMilestoneInfo(gameId, best) {
   const score = Math.max(0, Number(best?.score) || 0);
   let tier = 0;
   while (tier < thresholds.length && score >= thresholds[tier]) tier += 1;
+  // Gold is also unlocked by clearing a game, so a win is shown as gold even
+  // when the raw score is below the gold threshold.
+  if (best?.won) tier = thresholds.length;
   const next = tier < thresholds.length ? thresholds[tier] : null;
   return {
     tier,

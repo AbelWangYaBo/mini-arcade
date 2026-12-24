@@ -16,14 +16,14 @@ import {
   recordPlay,
 } from '../src/lib/profile.js';
 
-test('the achievement wall defines five achievements for each of the 14 games', () => {
-  assert.equal(ACHIEVEMENT_TOTAL, 70);
-  assert.equal(ACHIEVEMENT_DEFS.length, 70);
-  assert.equal(Object.keys(GAME_PROGRESS).length, 14);
+test('the achievement wall defines five achievements for each of the 15 games', () => {
+  assert.equal(ACHIEVEMENT_TOTAL, 75);
+  assert.equal(ACHIEVEMENT_DEFS.length, 75);
+  assert.equal(Object.keys(GAME_PROGRESS).length, 15);
   for (const gameId of Object.keys(GAME_PROGRESS)) {
     assert.equal(ACHIEVEMENT_DEFS.filter((def) => def.gameId === gameId).length, 5);
   }
-  assert.equal(new Set(ACHIEVEMENT_DEFS.map((def) => def.id)).size, 70);
+  assert.equal(new Set(ACHIEVEMENT_DEFS.map((def) => def.id)).size, 75);
 });
 
 test('profile plays and score milestones unlock achievements without duplicates', () => {
@@ -52,6 +52,7 @@ test('milestone tiers expose the next tier and remaining score', () => {
   assert.equal(mid.nextLabel, '银牌');
   assert.equal(mid.remaining, 1500);
   assert.equal(getMilestoneInfo('marble', { score: 99999 }).currentLabel, '金牌');
+  assert.equal(getMilestoneInfo('marble', { score: 100, won: true }).currentLabel, '金牌');
 });
 
 test('daily records, completion count, and local streak are deterministic per date', () => {
