@@ -62,6 +62,7 @@ export function defaultProfile() {
     version: PROFILE_VERSION,
     achievements: {},
     daily: {},
+    activity: {},
     stats: { plays: 0, wins: 0, lastPlayedAt: null },
     games: {},
   };
@@ -75,6 +76,7 @@ export function normalizeProfile(raw) {
     ...raw,
     achievements: raw.achievements && typeof raw.achievements === 'object' ? raw.achievements : {},
     daily: raw.daily && typeof raw.daily === 'object' ? raw.daily : {},
+    activity: raw.activity && typeof raw.activity === 'object' ? raw.activity : {},
     stats: { ...base.stats, ...(raw.stats && typeof raw.stats === 'object' ? raw.stats : {}) },
     games: raw.games && typeof raw.games === 'object' ? raw.games : {},
   };
@@ -178,7 +180,7 @@ export function getUnlockedAchievementCount(profile) {
   return Object.keys(profile?.achievements || {}).length;
 }
 
-export function recordPlay(profile, gameId, { won = false } = {}) {
+export function recordPlay(profile, gameId, { won = false, dateKey = getLocalDateKey() } = {}) {
   profile.stats.plays = (Number(profile.stats.plays) || 0) + 1;
   if (won) profile.stats.wins = (Number(profile.stats.wins) || 0) + 1;
   profile.stats.lastPlayedAt = new Date().toISOString();
@@ -187,6 +189,9 @@ export function recordPlay(profile, gameId, { won = false } = {}) {
   if (won) gameStats.wins = (Number(gameStats.wins) || 0) + 1;
   gameStats.lastPlayedAt = profile.stats.lastPlayedAt;
   profile.games[gameId] = gameStats;
+  const day = profile.activity[dateKey] || (profile.activity[dateKey] = { plays: 0, games: {} });
+  day.plays = (Number(day.plays) || 0) + 1;
+  day.games[gameId] = (Number(day.games[gameId]) || 0) + 1;
   return profile;
 }
 
@@ -200,4 +205,94 @@ export function recordDaily(profile, gameId, { score = 0, won = false } = {}, da
     playedAt: new Date().toISOString(),
   };
   return day[gameId];
+}
+
+const DAILY_QUEST_POOL = [
+  {
+    id: 'two-games',
+    title: '换个口味',
+    desc: '今天玩 2 款不同游戏',
+    target: 2,
+    metric: (day) => Object.keys(day.games || {}).length,
+  },
+  {
+    id: 'three-rounds',
+    title: '手气正好',
+    desc: '今天完成 3 局 / 关',
+    target: 3,
+    metric: (day) => Number(day.plays) || 0,
+  },
+  {
+    id: 'daily-once',
+    title: '每日打卡',
+    desc: '完成 1 次每日挑战',
+    target: 1,
+    metric: (_day, daily) => Object.keys(daily || {}).length,
+  },
+  {
+    id: 'logic-once',
+    title: '逻辑时间',
+    desc: '今天玩 1 局数独 / 扫雷 / 水排序',
+    target: 1,
+    metric: (day) => ['sudoku', 'minesweeper', 'watersort'].some((id) => day.games?.[id] > 0) ? 1 : 0,
+  },
+  {
+    id: 'arcade-once',
+    title: '街机时间',
+    desc: '今天玩 1 局弹珠 / 原始超进化 / 动作游戏',
+    target: 1,
+    metric: (day) =>
+      ['marble', 'primal', 'squad', 'hero', 'rush', 'arrow', 'sokoban', 'tetris', 'gravity', 'jump', 'idiom', 'garden2048', 'spot'].some(
+        (id) => day.games?.[id] > 0,
+      )
+        ? 1
+        : 0,
+  },
+];
+
+function dateHash(dateKey) {
+  return [...String(dateKey)].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
+}
+
+export function getDailyQuests(profile, dateKey = getLocalDateKey()) {
+  const day = profile?.activity?.[dateKey] || { plays: 0, games: {} };
+  const daily = profile?.daily?.[dateKey] || {};
+  const pool = [...DAILY_QUEST_POOL];
+  const start = dateHash(dateKey) % pool.length;
+  const picked = [0, 1, 2].map((offset) => pool[(start + offset) % pool.length]);
+  return picked.map((quest) => {
+    const progress = Math.min(quest.target, quest.metric(day, daily));
+    return {
+      id: quest.id,
+      title: quest.title,
+      desc: quest.desc,
+      target: quest.target,
+      progress,
+      done: progress >= quest.target,
+    };
+  });
+}
+
+function parseLocalDateKey(dateKey) {
+  const [year, month, day] = String(dateKey).split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function getWeeklyProgress(profile, dateKey = getLocalDateKey()) {
+  const date = parseLocalDateKey(dateKey);
+  const day = date.getDay();
+  const mondayOffset = day === 0 ? -6 : 1 - day;
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate() + mondayOffset);
+  let days = 0;
+  let plays = 0;
+  for (let i = 0; i < 7; i += 1) {
+    const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const key = getLocalDateKey(cursor);
+    const activity = profile?.activity?.[key];
+    if (activity?.plays > 0) {
+      days += 1;
+      plays += Number(activity.plays) || 0;
+    }
+  }
+  return { days, plays, target: 5 };
 }

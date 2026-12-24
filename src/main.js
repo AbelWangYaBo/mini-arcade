@@ -11,11 +11,13 @@ import {
   dailySeed,
   evaluateAchievements,
   getDailyCount,
+  getDailyQuests,
   getDailyRecord,
   getDailyStreak,
   getLocalDateKey,
   getMilestoneInfo,
   getUnlockedAchievementCount,
+  getWeeklyProgress,
   loadProfile,
   recordDaily,
   recordPlay,
@@ -145,6 +147,124 @@ function profileStripMarkup() {
         <button class="btn btn--coral btn--small" id="daily-random" type="button">${icon('target', 16)} 今日随机挑战</button>
         <button class="btn btn--ghost btn--small" id="open-achievements" type="button">${icon('trophy', 16)} 成就墙</button>
       </div>
+    </section>
+  `;
+}
+
+function questTargetGame(questId) {
+  const today = getLocalDateKey();
+  const day = profile.activity?.[today] || { plays: 0, games: {} };
+  const played = day.games || {};
+  const undone = GAMES.filter((game) => !getDailyRecord(profile, game.id, today));
+  const notPlayed = GAMES.filter((game) => !played[game.id]);
+  if (questId === 'daily-once') return { game: undone[0] || GAMES[0], daily: true };
+  if (questId === 'logic-once') {
+    const logic = ['sudoku', 'minesweeper', 'watersort'];
+    return { game: gameById(logic.find((id) => !played[id]) || logic[0]) || GAMES[0], daily: false };
+  }
+  if (questId === 'arcade-once') {
+    const arcade = ['marble', 'primal', 'squad', 'hero', 'rush'];
+    return { game: gameById(arcade.find((id) => !played[id]) || arcade[0]) || GAMES[0], daily: false };
+  }
+  if (questId === 'three-rounds') {
+    const last = GAMES.map((game) => ({ game, at: profile.games?.[game.id]?.lastPlayedAt || '' })).sort(
+      (a, b) => b.at.localeCompare(a.at),
+    )[0]?.game;
+    return { game: last || GAMES[0], daily: false };
+  }
+  return { game: notPlayed[0] || GAMES[0], daily: false };
+}
+
+function guidanceMarkup() {
+  const today = getLocalDateKey();
+  const played = profile.activity?.[today]?.games || {};
+  const last = GAMES.map((game) => ({ game, at: profile.games?.[game.id]?.lastPlayedAt || '' }))
+    .filter((entry) => entry.at)
+    .sort((a, b) => b.at.localeCompare(a.at))[0]?.game;
+  let almost = null;
+  for (const game of GAMES) {
+    const best = bestAll[game.id];
+    if (!best) continue;
+    const info = getMilestoneInfo(game.id, best);
+    if (info.next === null || info.remaining <= 0) continue;
+    if (!almost || info.remaining < almost.remaining) almost = { game, info };
+  }
+  const recommend = GAMES.find((game) => !getDailyRecord(profile, game.id, today) && !played[game.id]) ||
+    GAMES.find((game) => !getDailyRecord(profile, game.id, today)) ||
+    GAMES[0];
+  const cards = [];
+  if (last) {
+    cards.push({
+      kicker: '继续上次',
+      game: last,
+      line: bestShort(bestAll[last.id]),
+      daily: false,
+    });
+  }
+  if (almost) {
+    cards.push({
+      kicker: '差一点成就',
+      game: almost.game,
+      line: `再拿 ${almost.info.remaining} 分到${almost.info.nextLabel}`,
+      daily: false,
+    });
+  }
+  cards.push({
+    kicker: '今日推荐',
+    game: recommend,
+    line: getDailyRecord(profile, recommend.id, today) ? '今天已打卡，去刷最佳' : '每日挑战 · 同题同种子',
+    daily: !getDailyRecord(profile, recommend.id, today),
+  });
+  return `
+    <div class="guidance-grid" aria-label="今日导流">
+      ${cards
+        .map(
+          (card) => `
+          <button class="guidance-card" type="button" data-game="${card.game.id}" ${card.daily ? `data-daily="${today}"` : ''}>
+            <small>${card.kicker}</small>
+            <strong>${card.game.title}</strong>
+            <span>${card.line}</span>
+          </button>
+        `,
+        )
+        .join('')}
+    </div>
+  `;
+}
+
+function questStripMarkup() {
+  const today = getLocalDateKey();
+  const quests = getDailyQuests(profile, today);
+  const done = quests.filter((quest) => quest.done).length;
+  const weekly = getWeeklyProgress(profile, today);
+  return `
+    <section class="quest-strip container" id="quest-strip" aria-labelledby="quest-title">
+      <div class="quest-strip__head">
+        <div>
+          <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> TODAY'S LITTLE GOALS · 今日任务</p>
+          <h2 id="quest-title">今天的小目标 <strong>${done} / 3</strong></h2>
+        </div>
+        <div class="quest-strip__week">
+          <span>本周已玩</span>
+          <strong>${weekly.days} / ${weekly.target} 天</strong>
+          <i aria-hidden="true"><b style="width:${Math.min(100, Math.round((weekly.days / weekly.target) * 100))}%"></b></i>
+        </div>
+      </div>
+      <div class="quest-grid">
+        ${quests
+          .map((quest) => {
+            const target = questTargetGame(quest.id);
+            return `
+              <button class="quest-card ${quest.done ? 'is-done' : ''}" type="button" data-game="${target.game.id}" ${target.daily ? `data-daily="${today}"` : ''}>
+                <span class="quest-card__mark">${quest.done ? icon('trophy', 16) : icon('target', 16)}</span>
+                <span class="quest-card__copy"><strong>${quest.title}</strong><small>${quest.desc}</small></span>
+                <em>${quest.progress} / ${quest.target}</em>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+      ${guidanceMarkup()}
     </section>
   `;
 }
@@ -353,6 +473,7 @@ function homeTemplate() {
         </section>
 
         ${profileStripMarkup()}
+        ${questStripMarkup()}
 
         ${newStripMarkup()}
         ${logicStripMarkup()}
@@ -687,7 +808,8 @@ function renderHome() {
     const card = event.target.closest('[data-game]');
     if (card) {
       const id = card.getAttribute('data-game');
-      if (id) window.location.hash = `#/play/${id}`;
+      const daily = card.getAttribute('data-daily');
+      if (id) window.location.hash = daily ? `#/play/${id}?daily=${daily}` : `#/play/${id}`;
       return;
     }
     const filter = event.target.closest('[data-filter]');

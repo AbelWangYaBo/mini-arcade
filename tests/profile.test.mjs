@@ -8,9 +8,11 @@ import {
   dailySeed,
   evaluateAchievements,
   getDailyCount,
+  getDailyQuests,
   getDailyStreak,
   getLocalDateKey,
   getMilestoneInfo,
+  getWeeklyProgress,
   normalizeProfile,
   recordDaily,
   recordPlay,
@@ -77,4 +79,37 @@ test('daily seeds differ by game and date and normalize old profile shapes', () 
   assert.deepEqual(normalizeProfile(null), defaultProfile());
   assert.equal(normalizeProfile({ stats: { plays: 4 } }).stats.plays, 4);
   assert.equal(getLocalDateKey(new Date(2026, 11, 24)), '2026-12-24');
+});
+
+test('recordPlay tracks per-day activity and daily quests rotate with the date', () => {
+  const profile = defaultProfile();
+  recordPlay(profile, 'sudoku', { dateKey: '2026-12-24' });
+  recordPlay(profile, 'marble', { dateKey: '2026-12-24' });
+  recordPlay(profile, 'marble', { dateKey: '2026-12-24' });
+  recordDaily(profile, 'sudoku', { score: 1200, won: true }, '2026-12-24');
+  assert.equal(profile.activity['2026-12-24'].plays, 3);
+  assert.equal(profile.activity['2026-12-24'].games.sudoku, 1);
+  assert.equal(profile.activity['2026-12-24'].games.marble, 2);
+  const quests = getDailyQuests(profile, '2026-12-24');
+  assert.equal(quests.length, 3);
+  assert.equal(new Set(quests.map((quest) => quest.id)).size, 3);
+  assert.ok(quests.every((quest) => quest.progress <= quest.target));
+  assert.deepEqual(quests.map((quest) => quest.id), ['daily-once', 'logic-once', 'arcade-once']);
+  assert.ok(quests.every((quest) => quest.done));
+  const fresh = getDailyQuests(defaultProfile(), '2026-12-24');
+  assert.ok(fresh.every((quest) => !quest.done));
+  assert.notDeepEqual(getDailyQuests(profile, '2026-12-25').map((q) => q.id), quests.map((q) => q.id));
+});
+
+test('weekly progress counts active days from Monday through Sunday', () => {
+  const profile = defaultProfile();
+  recordPlay(profile, 'sudoku', { dateKey: '2026-12-24' });
+  recordPlay(profile, 'sudoku', { dateKey: '2026-12-24' });
+  recordPlay(profile, 'marble', { dateKey: '2026-12-25' });
+  recordPlay(profile, 'marble', { dateKey: '2026-12-27' });
+  const weekly = getWeeklyProgress(profile, '2026-12-24');
+  assert.equal(weekly.days, 3);
+  assert.equal(weekly.plays, 4);
+  assert.equal(weekly.target, 5);
+  assert.equal(getWeeklyProgress(defaultProfile(), '2026-12-24').days, 0);
 });
