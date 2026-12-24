@@ -873,6 +873,13 @@ export function mountPrimal(root, ctx) {
       }
       return state.phase;
     };
+    handle.debugSkipToTrial = (index) => {
+      if (state.phase !== 'playing') return null;
+      const nextIndex = Math.max(0, Math.min(PRIMAL_TRIAL_TOTAL - 1, Math.floor(Number(index) || 0)));
+      state = createPrimalTrialState(ctx.mode, nextIndex, upgrades, Math.random);
+      renderAll();
+      return state.trial;
+    };
   }
 
   return handle;
