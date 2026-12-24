@@ -113,8 +113,9 @@ function milestoneText(gameId, best) {
 
 function dailyButtonLabel(gameId) {
   const today = getLocalDateKey();
-  if (state.dailyDate === today) return '每日挑战中';
-  if (getDailyRecord(profile, gameId, today)) return '今日已完成 · 重玩';
+  const done = Boolean(getDailyRecord(profile, gameId, today));
+  if (state.dailyDate === today) return done ? '今日已完成 · 重玩' : '每日挑战中';
+  if (done) return '今日已完成 · 重玩';
   return '每日挑战';
 }
 
