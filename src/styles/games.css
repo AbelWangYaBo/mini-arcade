@@ -5185,3 +5185,14 @@ kbd {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.minesweeper-noguess {
+  margin-top: 4px !important;
+  color: var(--ink-muted) !important;
+  font-size: 10.5px !important;
+}
+
+.minesweeper-noguess.is-good {
+  color: #4f7c5a !important;
+  font-weight: 700;
+}

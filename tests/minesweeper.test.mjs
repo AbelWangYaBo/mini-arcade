@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   chordMinesweeperCell,
   createMinesweeperBoard,
+  minesweeperBoardSolvable,
   minesweeperModeConfig,
   minesweeperScore,
   remainingMinesweeperMines,
@@ -112,4 +113,15 @@ test('minesweeper score rewards winning and faster clear', () => {
   assert.ok(fastWin > slowWin);
   assert.ok(fastWin > loss);
   assert.ok(minesweeperScore({ seconds: 99999, mode: 'standard', won: false }) >= 100);
+});
+
+test('generated minesweeper boards are no-guess solvable after the first click', () => {
+  for (const mode of ['easy', 'standard']) {
+    for (let seed = 1; seed <= 5; seed += 1) {
+      const board = createMinesweeperBoard(mode, seededRng(seed));
+      revealMinesweeperCell(board, mode === 'easy' ? 40 : 80);
+      assert.equal(board.noGuess, true);
+      assert.equal(minesweeperBoardSolvable(board, board.firstClick), true);
+    }
+  }
 });

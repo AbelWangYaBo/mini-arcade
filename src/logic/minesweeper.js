@@ -53,8 +53,61 @@ export function createMinesweeperBoard(mode = 'easy', rng = Math.random) {
     flags: 0,
     status: 'playing',
     exploded: -1,
+    noGuess: null,
     rng,
   };
+}
+
+export function minesweeperBoardSolvable(board, startIndex = board.firstClick) {
+  if (!board || !board.generated || board.status !== 'playing') return false;
+  if (startIndex < 0 || startIndex >= board.rows * board.cols) return false;
+  const sim = {
+    ...board,
+    cells: board.cells.map((cell) => ({ ...cell })),
+    revealedCount: board.cells.filter((cell) => cell.revealed).length,
+    flags: board.cells.filter((cell) => cell.flagged).length,
+    status: 'playing',
+    exploded: -1,
+  };
+  revealMinesweeperCell(sim, startIndex);
+  if (sim.status === 'won') return true;
+  for (let guard = 0; guard < 250 && sim.status === 'playing'; guard += 1) {
+    const safe = new Set();
+    const mines = new Set();
+    for (const cell of sim.cells) {
+      if (!cell.revealed || cell.adjacent <= 0) continue;
+      const neighbors = minesweeperNeighbors(board.rows, board.cols, cell.index).map(
+        (index) => sim.cells[index],
+      );
+      const flagged = neighbors.filter((item) => item.flagged).length;
+      const unknown = neighbors.filter((item) => !item.revealed && !item.flagged);
+      if (!unknown.length) continue;
+      if (flagged === cell.adjacent) {
+        for (const item of unknown) safe.add(item.index);
+      } else if (flagged + unknown.length === cell.adjacent) {
+        for (const item of unknown) mines.add(item.index);
+      }
+    }
+    let progressed = false;
+    for (const index of mines) {
+      if (sim.status !== 'playing') break;
+      const cell = sim.cells[index];
+      if (!cell.flagged && !cell.revealed) {
+        const result = toggleMinesweeperFlag(sim, index);
+        if (result.changed) progressed = true;
+      }
+    }
+    for (const index of safe) {
+      if (sim.status !== 'playing') break;
+      const cell = sim.cells[index];
+      if (!cell.revealed && !cell.flagged) {
+        const result = revealMinesweeperCell(sim, index);
+        if (result.changed) progressed = true;
+      }
+    }
+    if (!progressed) break;
+  }
+  return sim.status === 'won';
 }
 
 function generateMines(board, safeIndex) {
@@ -67,15 +120,34 @@ function generateMines(board, safeIndex) {
     pool = [];
     for (let i = 0; i < total; i += 1) if (i !== safeIndex) pool.push(i);
   }
-  const chosen = shuffle(pool, rng).slice(0, board.mineTotal);
-  for (const index of chosen) board.cells[index].mine = true;
-  for (const cell of board.cells) {
-    cell.adjacent = minesweeperNeighbors(board.rows, board.cols, cell.index).filter(
-      (index) => board.cells[index].mine,
-    ).length;
+  let solvable = false;
+  const maxAttempts = 80;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    for (const cell of board.cells) {
+      cell.mine = false;
+      cell.adjacent = 0;
+      cell.revealed = false;
+      cell.flagged = false;
+    }
+    board.revealedCount = 0;
+    board.flags = 0;
+    board.status = 'playing';
+    board.exploded = -1;
+    const chosen = shuffle(pool, rng).slice(0, board.mineTotal);
+    for (const index of chosen) board.cells[index].mine = true;
+    for (const cell of board.cells) {
+      cell.adjacent = minesweeperNeighbors(board.rows, board.cols, cell.index).filter(
+        (index) => board.cells[index].mine,
+      ).length;
+    }
+    board.generated = true;
+    board.firstClick = safeIndex;
+    if (minesweeperBoardSolvable(board, safeIndex)) {
+      solvable = true;
+      break;
+    }
   }
-  board.generated = true;
-  board.firstClick = safeIndex;
+  board.noGuess = solvable;
 }
 
 export function revealMinesweeperCell(board, index) {

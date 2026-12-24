@@ -47,6 +47,7 @@ function template() {
             </div>
             <p class="panel__text">第一次翻开的格子一定是安全的，并且会打开一片空白区域。把所有安全格都翻开就赢了；踩到雷就结束。</p>
             <p class="panel__text minesweeper-record" id="minesweeper-record"></p>
+            <p class="panel__text minesweeper-noguess" id="minesweeper-noguess"></p>
           </section>
           <section class="panel">
             <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
@@ -103,6 +104,7 @@ export function mountMinesweeper(root, ctx) {
     totalMines: root.querySelector('#minesweeper-total-mines'),
     progress: root.querySelector('#minesweeper-progress'),
     record: root.querySelector('#minesweeper-record'),
+    noGuess: root.querySelector('#minesweeper-noguess'),
   };
 
   function currentScore(won = false) {
@@ -140,6 +142,15 @@ export function mountMinesweeper(root, ctx) {
       const wins = Number(best?.wins) || 0;
       const rate = plays ? `${Math.round((wins / plays) * 100)}%` : '—';
       els.record.textContent = `战绩：${wins} 胜 / ${plays} 局 · 胜率 ${rate}${bestTime !== null ? ` · 最佳时间 ${formatTime(bestTime)}` : ''}`;
+    }
+    if (els.noGuess) {
+      els.noGuess.textContent =
+        board.noGuess === null
+          ? '无猜检测：首点后会验证本局能否纯逻辑解开。'
+          : board.noGuess
+            ? '无猜保证：本局首点后可纯逻辑解开。'
+            : '本局需要一点猜测，祝你好运。';
+      els.noGuess.classList.toggle('is-good', board.noGuess === true);
     }
   }
 
@@ -307,6 +318,7 @@ export function mountMinesweeper(root, ctx) {
       cols: board.cols,
       mineTotal: board.mineTotal,
       generated: board.generated,
+      noGuess: board.noGuess,
       firstClick: board.firstClick,
       revealedCount: board.revealedCount,
       flags: board.flags,
