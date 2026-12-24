@@ -38,6 +38,51 @@ test('later marble levels keep the same rows and standard mode gets fewer balls'
   assert.equal(level.pegs.length, createMarbleLevel('standard', 0, seededRng(8)).pegs.length);
 });
 
+test('every fifth marble level has three two-hit boss buds', () => {
+  const normal = createMarbleLevel('standard', 0, seededRng(11));
+  assert.equal(normal.pegs.filter((peg) => peg.boss).length, 0);
+  const bossLevel = createMarbleLevel('standard', 4, seededRng(11));
+  const bosses = bossLevel.pegs.filter((peg) => peg.boss);
+  assert.equal(bosses.length, 3);
+  for (const boss of bosses) {
+    assert.equal(boss.kind, 'orange');
+    assert.equal(boss.hp, 2);
+    assert.equal(boss.maxHp, 2);
+    assert.ok(boss.r >= 20);
+    assert.equal(boss.hit, false);
+  }
+});
+
+test('a boss bud needs two collisions before it is cleared', () => {
+  const config = marbleModeConfig('standard');
+  const boss = { id: 1, x: 400, y: 320, r: 20, kind: 'orange', hit: false, boss: true, hp: 2, maxHp: 2 };
+  const firstBall = { x: 400, y: 270, vx: 0, vy: 180, r: 12 };
+  let firstHit = null;
+  for (let i = 0; i < 180; i += 1) {
+    const result = stepMarbleBall(firstBall, [boss], 1 / 120, config);
+    if (result.bossHits.length) {
+      firstHit = result;
+      break;
+    }
+  }
+  assert.ok(firstHit);
+  assert.equal(firstHit.hits.length, 0);
+  assert.equal(boss.hit, false);
+  assert.equal(boss.hp, 1);
+  const secondBall = { x: 400, y: 270, vx: 0, vy: 180, r: 12 };
+  let secondHit = null;
+  for (let i = 0; i < 180; i += 1) {
+    const result = stepMarbleBall(secondBall, [boss], 1 / 120, config);
+    if (result.hits.length) {
+      secondHit = result;
+      break;
+    }
+  }
+  assert.ok(secondHit);
+  assert.equal(boss.hit, true);
+  assert.equal(boss.hp, 1);
+});
+
 test('standard marble levels keep the orange target count beatable with the starting balls', () => {
   const level = createMarbleLevel('standard', 0, seededRng(21));
   const targets = countMarbleTargets(level.pegs);

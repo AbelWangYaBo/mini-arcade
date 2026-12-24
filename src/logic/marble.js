@@ -60,6 +60,21 @@ export function createMarbleLevel(mode = 'easy', levelIndex = 0, rng = Math.rand
   for (let i = 0; i < Math.min(orangePool.length, orangeCount); i += 1) {
     orangePool[i].kind = 'orange';
   }
+  // Every fifth garden is a 花王 boss layer: three orange buds get a crown and
+  // need two hits each. They stay in the same lower rows as normal targets so
+  // the aim/feel of the board does not change.
+  if ((levelIndex + 1) % 5 === 0) {
+    const bossPegs = pegs
+      .filter((peg) => peg.kind === 'orange')
+      .sort((a, b) => b.y - a.y)
+      .slice(0, 3);
+    for (const peg of bossPegs) {
+      peg.boss = true;
+      peg.hp = 2;
+      peg.maxHp = 2;
+      peg.r = 20;
+    }
+  }
   return { levelIndex, rows, pegs, balls: config.balls };
 }
 
@@ -79,6 +94,7 @@ export function createMarbleBall(angle, config = MARBLE_MODES.easy) {
 
 export function stepMarbleBall(ball, pegs, dt, config = MARBLE_MODES.easy) {
   const hits = [];
+  const bossHits = [];
   let orangeLeft = 0;
   for (const peg of pegs) {
     if (peg.kind === 'orange' && !peg.hit) orangeLeft += 1;
@@ -150,11 +166,18 @@ export function stepMarbleBall(ball, pegs, dt, config = MARBLE_MODES.easy) {
     }
     ball.vx *= 0.985;
     ball.vy *= 0.985;
-    peg.hit = true;
-    hits.push(peg);
+    if (peg.boss && (peg.hp ?? 1) > 1) {
+      peg.hp -= 1;
+      peg.hitFlash = 1;
+      bossHits.push(peg);
+    } else {
+      peg.hit = true;
+      hits.push(peg);
+    }
   }
   return {
     hits,
+    bossHits,
     drained: ball.y - ball.r > MARBLE_WORLD.height + 24,
   };
 }

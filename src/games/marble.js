@@ -219,6 +219,10 @@ export function mountMarble(root, ctx) {
     return countMarbleTargets(level.pegs);
   }
 
+  function bossLeft() {
+    return level.pegs.filter((peg) => peg.boss && !peg.hit).length;
+  }
+
   function currentTheme() {
     return MARBLE_THEMES[Math.floor(levelIndex / 5) % MARBLE_THEMES.length];
   }
@@ -295,6 +299,7 @@ export function mountMarble(root, ctx) {
   function updateEffects(dt) {
     for (const peg of level.pegs) {
       if (peg.hit && (peg.fade ?? 1) > 0) peg.fade = Math.max(0, (peg.fade ?? 1) - dt * 4.8);
+      if (peg.hitFlash) peg.hitFlash = Math.max(0, peg.hitFlash - dt * 3.2);
     }
     for (let i = particles.length - 1; i >= 0; i -= 1) {
       const particle = particles[i];
@@ -320,7 +325,7 @@ export function mountMarble(root, ctx) {
       for (const peg of hits) {
         if (peg.kind !== 'orange') continue;
         for (const other of level.pegs) {
-          if (other.kind !== 'orange' || other.hit || allHits.includes(other)) continue;
+          if (other.kind !== 'orange' || other.hit || other.boss || allHits.includes(other)) continue;
           if (Math.hypot(other.x - peg.x, other.y - peg.y) <= config.splashRadius) {
             other.hit = true;
             other.fade = 1;
@@ -335,9 +340,10 @@ export function mountMarble(root, ctx) {
     }
     for (const peg of allHits) {
       peg.fade = 1;
-      score += marbleHitScore(peg.kind);
+      const points = peg.boss ? 200 : marbleHitScore(peg.kind);
+      score += points;
       spawnPegBurst(peg);
-      addFloat(peg.x, peg.y - 18, `+${marbleHitScore(peg.kind)}`, peg.kind === 'orange' ? '#ffe2a8' : '#dcf1df');
+      addFloat(peg.x, peg.y - 18, `+${points}`, peg.kind === 'orange' ? '#ffe2a8' : '#dcf1df');
       if (peg.kind === 'green') {
         const bonus = 1 + (config.greenBonus ?? 0);
         ballsLeft += bonus;
@@ -360,6 +366,13 @@ export function mountMarble(root, ctx) {
     updateHud();
   }
 
+  function applyBossHits(bossHits) {
+    for (const peg of bossHits) {
+      addFloat(peg.x, peg.y - 24, '花王 -1', '#ffe8a8');
+      ctx.playSfx('click');
+    }
+  }
+
   function launchBall() {
     if (phase !== 'playing' || activeBall || ballsLeft <= 0 || paused) return;
     activeBall = createMarbleBall(aimAngle, config);
@@ -379,7 +392,8 @@ export function mountMarble(root, ctx) {
     phase = 'level-clear';
     const finalLevel = levelIndex >= LEVEL_TOTAL - 1;
     const toolDue = !finalLevel && toolChoiceDue();
-    const bonus = 100 + levelIndex * 60;
+    const bossBonus = (levelIndex + 1) % 5 === 0 ? 200 : 0;
+    const bonus = 100 + levelIndex * 60 + bossBonus;
     score += bonus;
     ctx.playSfx(finalLevel ? 'win' : 'chain');
     updateHud();
@@ -512,7 +526,10 @@ export function mountMarble(root, ctx) {
     particles.length = 0;
     floats.length = 0;
     els.overlay.innerHTML = '';
-    els.hint.textContent = '按住画布拖动瞄准，松手发射。先清掉所有橙色花苞；绿色花苞会额外奖励一颗弹珠。';
+    els.hint.textContent =
+      (levelIndex + 1) % 5 === 0
+        ? '花王层：带皇冠的 3 个花王花苞各要打 2 次；清掉它们就能过关。'
+        : '按住画布拖动瞄准，松手发射。先清掉所有橙色花苞；绿色花苞会额外奖励一颗弹珠。';
     updateHud();
   }
 
@@ -576,6 +593,7 @@ export function mountMarble(root, ctx) {
     for (let i = 0; i < steps && activeBall; i += 1) {
       const result = stepMarbleBall(activeBall, level.pegs, dt / steps, config);
       if (result.hits.length) applyHits(result.hits);
+      if (result.bossHits?.length) applyBossHits(result.bossHits);
       activeBall.trail.push({ x: activeBall.x, y: activeBall.y });
       if (activeBall.trail.length > 18) activeBall.trail.shift();
       if (result.drained) {
@@ -661,6 +679,23 @@ export function mountMarble(root, ctx) {
         g.beginPath();
         g.arc(peg.x, peg.y, peg.r + 9 + pulse * 4, 0, Math.PI * 2);
         g.stroke();
+      }
+      if (peg.boss) {
+        g.strokeStyle = peg.hitFlash > 0 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 232, 168, 0.92)';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(peg.x, peg.y, peg.r + 7, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = '#ffe8a8';
+        g.font = '800 16px "Avenir Next", "PingFang SC", sans-serif';
+        g.textAlign = 'center';
+        g.fillText('♛', peg.x, peg.y - peg.r - 7);
+        g.fillStyle = '#fff5d7';
+        for (let i = 0; i < (peg.hp ?? 1); i += 1) {
+          g.beginPath();
+          g.arc(peg.x - 5 + i * 10, peg.y + peg.r + 4, 3, 0, Math.PI * 2);
+          g.fill();
+        }
       }
     } else if (peg.kind === 'green') {
       g.fillStyle = '#f5ffd7';
@@ -817,6 +852,7 @@ export function mountMarble(root, ctx) {
       score,
       ballsLeft,
       targetsLeft: targetsLeft(),
+      bossLeft: bossLeft(),
       missStreak,
       tools: [...tools],
       theme: currentTheme().name,
