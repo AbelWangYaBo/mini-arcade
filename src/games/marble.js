@@ -679,6 +679,7 @@ export function mountMarble(root, ctx) {
         meta.active = gardener.id;
         saveMarbleMeta(meta);
         config = buildRunConfig();
+        refreshBossHint();
         updateHud();
         renderGardeners();
       });
@@ -752,6 +753,12 @@ export function mountMarble(root, ctx) {
         ? `花王层：带皇冠的 3 个花王花苞各要打 ${bossHitsNeeded} 次；清掉它们就能过关。`
         : '按住画布拖动瞄准，松手发射。先清掉所有橙色花苞；绿色花苞会额外奖励一颗弹珠。';
     updateHud();
+  }
+
+  function refreshBossHint() {
+    if (phase !== 'playing' || (levelIndex + 1) % 5 !== 0) return;
+    const bossHitsNeeded = Math.max(1, Math.ceil(2 / Math.max(1, Math.floor(config.bossDamage ?? 1))));
+    els.hint.textContent = `花王层：带皇冠的 3 个花王花苞各要打 ${bossHitsNeeded} 次；清掉它们就能过关。`;
   }
 
   function pointerToWorld(event) {
