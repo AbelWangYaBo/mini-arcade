@@ -14,6 +14,7 @@ import { clamp, formatScore } from '../lib/utils.js';
 const W = MARBLE_WORLD.width;
 const H = MARBLE_WORLD.height;
 const LEVEL_TOTAL = 999;
+const EXPEDITION_LAYERS = 30;
 
 const PEG_COLORS = {
   orange: ['#ffbe72', '#d96a3d'],
@@ -103,6 +104,7 @@ function template() {
                 <span class="hud-pill">${icon('target', 15)} 橙色 <strong id="marble-targets">0</strong></span>
                 <span class="hud-pill">${icon('sparkles', 15)} 弹珠 <strong id="marble-balls">7</strong></span>
                 <span class="hud-pill">${icon('layers', 15)} 关卡 <strong id="marble-level">1</strong> / ${LEVEL_TOTAL}</span>
+                <span class="hud-pill">${icon('trophy', 15)} 远征 <strong id="marble-expedition">1</strong> · 层 <strong id="marble-layer">1</strong> / ${EXPEDITION_LAYERS}</span>
                 <span class="hud-pill">${icon('leaf', 15)} <span id="marble-theme">春芽</span></span>
                 <span class="hud-pill">${icon('sparkles', 15)} 工具 <strong id="marble-tools">0</strong></span>
               </div>
@@ -132,7 +134,7 @@ function template() {
           <section class="panel">
             <p class="panel__eyebrow">${icon('sparkles', 15)} 花庭远征</p>
             <p class="panel__title">每 2 层，选一件园丁工具</p>
-            <p class="panel__text" id="marble-tools-list">还没有工具。清掉第 2 层后，从三件工具里选一件，效果保留到本局结束。</p>
+            <p class="panel__text" id="marble-tools-list">还没有工具。清掉第 2 层后，从三件工具里选一件，效果保留到本轮远征结束（30 层）。</p>
           </section>
           <section class="panel">
             <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
@@ -142,7 +144,7 @@ function template() {
               <li><span>03</span><p>橙色花苞集中在靠下的两排，是目标；蓝色是普通花苞，绿色会额外 +1 弹珠。只剩最后 6 颗橙色时，它们会发出光晕并轻轻吸引弹珠，越少越强。</p></li>
               <li><span>04</span><p>连续两发都没碰到橙色、或只剩最后 2 颗时，下一发会获得追踪保底：弹珠会主动追向最近的橙色花苞。</p></li>
               <li><span>05</span><p>弹珠掉出底部就算一次机会用完；用完前清掉所有橙色。</p></li>
-              <li><span>06</span><p>每清掉 2 层，从三件园丁工具里选一件；工具效果保留到本局结束，每 5 层换一座主题花园。</p></li>
+              <li><span>06</span><p>每 30 层为一轮远征：每清掉 2 层从三件园丁工具里选一件，每 5 层换一座主题花园；完成 30 层后工具重置，开始下一轮远征。</p></li>
             </ul>
           </section>
           <section class="panel panel--flat">
@@ -200,6 +202,8 @@ export function mountMarble(root, ctx) {
     targets: root.querySelector('#marble-targets'),
     balls: root.querySelector('#marble-balls'),
     level: root.querySelector('#marble-level'),
+    expedition: root.querySelector('#marble-expedition'),
+    layer: root.querySelector('#marble-layer'),
     theme: root.querySelector('#marble-theme'),
     toolsCount: root.querySelector('#marble-tools'),
     toolsList: root.querySelector('#marble-tools-list'),
@@ -224,7 +228,8 @@ export function mountMarble(root, ctx) {
   }
 
   function currentTheme() {
-    return MARBLE_THEMES[Math.floor(levelIndex / 5) % MARBLE_THEMES.length];
+    const layer = levelIndex % EXPEDITION_LAYERS;
+    return MARBLE_THEMES[Math.floor(layer / 5) % MARBLE_THEMES.length];
   }
 
   function buildRunConfig() {
@@ -241,7 +246,7 @@ export function mountMarble(root, ctx) {
   }
 
   function toolChoiceDue() {
-    return (levelIndex + 1) % 2 === 0 && toolPickedForLevel !== levelIndex;
+    return (levelIndex % EXPEDITION_LAYERS + 1) % 2 === 0 && toolPickedForLevel !== levelIndex;
   }
 
   function updateHud() {
@@ -250,12 +255,14 @@ export function mountMarble(root, ctx) {
     els.targets.textContent = left;
     els.balls.textContent = ballsLeft;
     els.level.textContent = levelIndex + 1;
+    if (els.expedition) els.expedition.textContent = String(Math.floor(levelIndex / EXPEDITION_LAYERS) + 1);
+    if (els.layer) els.layer.textContent = String((levelIndex % EXPEDITION_LAYERS) + 1);
     if (els.theme) els.theme.textContent = currentTheme().name;
     if (els.toolsCount) els.toolsCount.textContent = String(tools.length);
     if (els.toolsList) {
       els.toolsList.textContent = tools.length
         ? `本局工具：${tools.map((id) => MARBLE_TOOLS.find((tool) => tool.id === id)?.name || id).join('、')}`
-        : '还没有工具。清掉第 2 层后，从三件工具里选一件，效果保留到本局结束。';
+        : '还没有工具。清掉第 2 层后，从三件工具里选一件，效果保留到本轮远征结束（30 层）。';
     }
     els.targetsSide.textContent = left;
     els.ballsSide.textContent = ballsLeft;
@@ -391,9 +398,11 @@ export function mountMarble(root, ctx) {
   function showLevelClear() {
     phase = 'level-clear';
     const finalLevel = levelIndex >= LEVEL_TOTAL - 1;
-    const toolDue = !finalLevel && toolChoiceDue();
+    const expeditionEnd = !finalLevel && (levelIndex + 1) % EXPEDITION_LAYERS === 0;
+    const toolDue = !finalLevel && !expeditionEnd && toolChoiceDue();
     const bossBonus = (levelIndex + 1) % 5 === 0 ? 200 : 0;
-    const bonus = 100 + levelIndex * 60 + bossBonus;
+    const expeditionBonus = expeditionEnd ? 500 : 0;
+    const bonus = 100 + levelIndex * 60 + bossBonus + expeditionBonus;
     score += bonus;
     ctx.playSfx(finalLevel ? 'win' : 'chain');
     updateHud();
@@ -405,9 +414,9 @@ export function mountMarble(root, ctx) {
     els.overlay.innerHTML = `
       <div class="result-overlay">
         <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="marble-result-title">
-          <span class="result-card__icon ${finalLevel ? 'is-win' : ''}">${icon(finalLevel ? 'trophy' : 'sparkles', 28)}</span>
-          <h2 id="marble-result-title">${finalLevel ? '弹珠花园通关！' : '这一关的花苞清空了'}</h2>
-          <p class="result-card__desc">${finalLevel ? '999 座随机花园都被你清空了。下一轮会生成新的花苞阵型。' : '下一关会生成新的随机阵型。先看橙色花苞的位置，再决定角度。'}</p>
+          <span class="result-card__icon ${finalLevel || expeditionEnd ? 'is-win' : ''}">${icon(finalLevel || expeditionEnd ? 'trophy' : 'sparkles', 28)}</span>
+          <h2 id="marble-result-title">${finalLevel ? '弹珠花园通关！' : expeditionEnd ? `第 ${Math.floor(levelIndex / EXPEDITION_LAYERS) + 1} 轮远征完成！` : '这一关的花苞清空了'}</h2>
+          <p class="result-card__desc">${finalLevel ? '999 座随机花园都被你清空了。下一轮会生成新的花苞阵型。' : expeditionEnd ? '30 层花庭已经走完。下一轮远征会重置园丁工具，带着新的三选一开始。' : '下一关会生成新的随机阵型。先看橙色花苞的位置，再决定角度。'}</p>
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${formatScore(score)}</strong><span>本局得分</span></div>
             <div class="result-card__stat"><strong>${ballsLeft}</strong><span>剩余弹珠</span></div>
@@ -419,7 +428,7 @@ export function mountMarble(root, ctx) {
               finalLevel
                 ? `<button class="btn btn--coral" type="button" id="marble-again">再来一局 ${icon('restart', 16)}</button>
                    <button class="btn btn--ghost" type="button" id="marble-exit">回到游乐场</button>`
-                : `<button class="btn btn--coral" type="button" id="marble-next">${toolDue ? '选择园丁工具' : '下一关'} ${icon('arrow-right', 16)}</button>
+                : `<button class="btn btn--coral" type="button" id="marble-next">${expeditionEnd ? '开始下一轮远征' : toolDue ? '选择园丁工具' : '下一关'} ${icon('arrow-right', 16)}</button>
                    <button class="btn btn--ghost" type="button" id="marble-exit">回到游乐场</button>`
             }
           </div>
@@ -429,7 +438,8 @@ export function mountMarble(root, ctx) {
     els.overlay.querySelector('#marble-again')?.addEventListener('click', () => ctx.restart());
     els.overlay.querySelector('#marble-exit')?.addEventListener('click', () => ctx.exit());
     els.overlay.querySelector('#marble-next')?.addEventListener('click', () => {
-      if (toolDue) showToolChoice();
+      if (expeditionEnd) startNextExpedition();
+      else if (toolDue) showToolChoice();
       else loadLevel(levelIndex + 1);
     });
     (els.overlay.querySelector('#marble-next') || els.overlay.querySelector('#marble-again'))?.focus();
@@ -444,13 +454,15 @@ export function mountMarble(root, ctx) {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     toolChoices = pool.slice(0, 3);
+    const nextLayer = (levelIndex + 1) % EXPEDITION_LAYERS;
+    const nextTheme = MARBLE_THEMES[Math.floor(nextLayer / 5) % MARBLE_THEMES.length].name;
     updateHud();
     els.overlay.innerHTML = `
       <div class="result-overlay">
         <div class="result-card marble-tool-panel" role="dialog" aria-modal="true" aria-labelledby="marble-tool-title">
           <span class="result-card__icon">${icon('sparkles', 28)}</span>
           <h2 id="marble-tool-title">选一件园丁工具</h2>
-          <p class="result-card__desc">工具会保留到本局结束。选一件，带着它进入第 ${levelIndex + 2} 层 · ${MARBLE_THEMES[Math.floor((levelIndex + 1) / 5) % MARBLE_THEMES.length].name}。</p>
+          <p class="result-card__desc">工具会保留到本轮远征结束。选一件，带着它进入第 ${nextLayer + 1} 层 · ${nextTheme}。</p>
           <div class="upgrade-cards">
             ${toolChoices
               .map(
@@ -481,6 +493,13 @@ export function mountMarble(root, ctx) {
     config = buildRunConfig();
     toolPickedForLevel = levelIndex;
     ctx.playSfx('select');
+    loadLevel(levelIndex + 1);
+  }
+
+  function startNextExpedition() {
+    tools = [];
+    config = buildRunConfig();
+    toolPickedForLevel = -1;
     loadLevel(levelIndex + 1);
   }
 
@@ -856,6 +875,8 @@ export function mountMarble(root, ctx) {
       missStreak,
       tools: [...tools],
       theme: currentTheme().name,
+      expedition: Math.floor(levelIndex / EXPEDITION_LAYERS) + 1,
+      layer: (levelIndex % EXPEDITION_LAYERS) + 1,
       phase,
       paused,
       activeBall: activeBall ? { ...activeBall, trail: undefined } : null,
