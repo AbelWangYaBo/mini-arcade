@@ -4227,3 +4227,44 @@ kbd {
   color: var(--coral-deep);
   font-weight: 800;
 }
+
+/* Marble garden expedition tools */
+.marble-tool-panel {
+  width: min(760px, 100%);
+}
+
+.marble-tool-panel .upgrade-cards {
+  margin-top: 14px;
+}
+
+.marble-tool-panel .upgrade-card {
+  min-height: 132px;
+}
+
+.marble-tool-panel .upgrade-card__icon {
+  background: #f3d58c;
+}
+
+@media (max-width: 640px) {
+  .marble-tool-panel {
+    width: 100%;
+    padding: 20px 16px;
+  }
+
+  .marble-tool-panel .upgrade-cards {
+    grid-template-columns: 1fr;
+    max-height: 48vh;
+    overflow: auto;
+  }
+
+  .marble-tool-panel .upgrade-card {
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+  }
+
+  .marble-tool-panel .upgrade-card > span:not([class]) {
+    margin-left: 4px;
+  }
+}

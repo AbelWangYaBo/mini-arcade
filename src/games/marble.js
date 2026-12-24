@@ -21,6 +21,76 @@ const PEG_COLORS = {
   blue: ['#9bd8d0', '#3c8589'],
 };
 
+const MARBLE_THEMES = [
+  { name: '春芽', top: '#143c35', mid: '#1f5143', bottom: '#17372f' },
+  { name: '雨林', top: '#113b36', mid: '#1e5b49', bottom: '#15342d' },
+  { name: '夜光', top: '#1b2e3d', mid: '#274c5e', bottom: '#162a37' },
+  { name: '霜庭', top: '#1d3a43', mid: '#2d5b67', bottom: '#19333c' },
+  { name: '沙庭', top: '#3b3320', mid: '#5a4a2a', bottom: '#322b1b' },
+];
+
+const MARBLE_TOOLS = [
+  {
+    id: 'extra-ball',
+    name: '露珠弹夹',
+    desc: '每关初始弹珠 +1',
+    icon: 'sparkles',
+    apply(cfg) { cfg.balls += 1; },
+  },
+  {
+    id: 'big-ball',
+    name: '圆润弹珠',
+    desc: '弹珠半径 +2，更容易碰到花苞',
+    icon: 'target',
+    apply(cfg) { cfg.ballRadius = (cfg.ballRadius ?? 12) + 2; },
+  },
+  {
+    id: 'orange-size',
+    name: '饱满花苞',
+    desc: '橙色花苞碰撞范围 +2px',
+    icon: 'leaf',
+    apply(cfg) { cfg.orangeRadiusBonus = (cfg.orangeRadiusBonus ?? 0) + 2; },
+  },
+  {
+    id: 'magnet',
+    name: '花香引力',
+    desc: '吸附范围与强度 +15%',
+    icon: 'sparkles',
+    apply(cfg) {
+      cfg.magnetRange *= 1.15;
+      cfg.magnetStrength *= 1.15;
+    },
+  },
+  {
+    id: 'green-double',
+    name: '双生露珠',
+    desc: '绿色花苞额外多补 1 颗弹珠',
+    icon: 'leaf',
+    apply(cfg) { cfg.greenBonus = (cfg.greenBonus ?? 0) + 1; },
+  },
+  {
+    id: 'early-assist',
+    name: '早来的风',
+    desc: '连续 1 发未中即触发追踪保底',
+    icon: 'bolt',
+    apply(cfg) { cfg.assistMisses = Math.max(1, (cfg.assistMisses ?? 2) - 1); },
+  },
+  {
+    id: 'splash',
+    name: '花露飞溅',
+    desc: '击中橙色时，溅射 70px 内的其他橙色',
+    icon: 'flame',
+    apply(cfg) { cfg.splashRadius = (cfg.splashRadius ?? 0) + 70; },
+  },
+  {
+    id: 'wall-grip',
+    name: '苔藓护墙',
+    desc: '墙面反弹更稳，损耗更低',
+    icon: 'shield',
+    apply(cfg) { cfg.wallBounce = Math.min(1, (cfg.wallBounce ?? 0.96) + 0.02); },
+  },
+];
+
 function template() {
   return `
     <div class="marble-game">
@@ -33,6 +103,8 @@ function template() {
                 <span class="hud-pill">${icon('target', 15)} 橙色 <strong id="marble-targets">0</strong></span>
                 <span class="hud-pill">${icon('sparkles', 15)} 弹珠 <strong id="marble-balls">7</strong></span>
                 <span class="hud-pill">${icon('layers', 15)} 关卡 <strong id="marble-level">1</strong> / ${LEVEL_TOTAL}</span>
+                <span class="hud-pill">${icon('leaf', 15)} <span id="marble-theme">春芽</span></span>
+                <span class="hud-pill">${icon('sparkles', 15)} 工具 <strong id="marble-tools">0</strong></span>
               </div>
               <span class="hud-spacer"></span>
               <span class="marble-status" id="marble-status">拖动瞄准 · 松手发射</span>
@@ -58,13 +130,19 @@ function template() {
             <p class="panel__text">每颗弹珠都会弹来弹去。把橙色花苞全部清掉就能进入下一关；关卡会一直随机生成，能走多远看你的手感。</p>
           </section>
           <section class="panel">
+            <p class="panel__eyebrow">${icon('sparkles', 15)} 花庭远征</p>
+            <p class="panel__title">每 2 层，选一件园丁工具</p>
+            <p class="panel__text" id="marble-tools-list">还没有工具。清掉第 2 层后，从三件工具里选一件，效果保留到本局结束。</p>
+          </section>
+          <section class="panel">
             <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
             <ul class="marble-steps">
               <li><span>01</span><p>按住画布拖动，虚线会指示发射方向。</p></li>
               <li><span>02</span><p>松手发射弹珠；弹珠会撞上花苞和墙壁反弹。</p></li>
               <li><span>03</span><p>橙色花苞集中在靠下的两排，是目标；蓝色是普通花苞，绿色会额外 +1 弹珠。只剩最后 6 颗橙色时，它们会发出光晕并轻轻吸引弹珠，越少越强。</p></li>
-              <li><span>04</span><p>连续两发都没碰到橙色时，下一发会获得追踪保底，别再让随机阵型把你晾在开局。</p></li>
+              <li><span>04</span><p>连续两发都没碰到橙色、或只剩最后 2 颗时，下一发会获得追踪保底：弹珠会主动追向最近的橙色花苞。</p></li>
               <li><span>05</span><p>弹珠掉出底部就算一次机会用完；用完前清掉所有橙色。</p></li>
+              <li><span>06</span><p>每清掉 2 层，从三件园丁工具里选一件；工具效果保留到本局结束，每 5 层换一座主题花园。</p></li>
             </ul>
           </section>
           <section class="panel panel--flat">
@@ -89,7 +167,9 @@ function roundRect(g, x, y, width, height, radius) {
 }
 
 export function mountMarble(root, ctx) {
-  const config = marbleModeConfig(ctx.mode);
+  const baseConfig = marbleModeConfig(ctx.mode);
+  let tools = [];
+  let config = baseConfig;
   let levelIndex = 0;
   let level = createMarbleLevel(ctx.mode, levelIndex, Math.random);
   let score = 0;
@@ -100,6 +180,8 @@ export function mountMarble(root, ctx) {
   let levelCleared = false;
   let missStreak = 0;
   let activeBallHitOrange = false;
+  let toolPickedForLevel = -1;
+  let toolChoices = [];
   let phase = 'playing';
   let paused = false;
   let destroyed = false;
@@ -118,6 +200,9 @@ export function mountMarble(root, ctx) {
     targets: root.querySelector('#marble-targets'),
     balls: root.querySelector('#marble-balls'),
     level: root.querySelector('#marble-level'),
+    theme: root.querySelector('#marble-theme'),
+    toolsCount: root.querySelector('#marble-tools'),
+    toolsList: root.querySelector('#marble-tools-list'),
     targetsSide: root.querySelector('#marble-target-side'),
     ballsSide: root.querySelector('#marble-balls-side'),
     status: root.querySelector('#marble-status'),
@@ -134,23 +219,53 @@ export function mountMarble(root, ctx) {
     return countMarbleTargets(level.pegs);
   }
 
+  function currentTheme() {
+    return MARBLE_THEMES[Math.floor(levelIndex / 5) % MARBLE_THEMES.length];
+  }
+
+  function buildRunConfig() {
+    const next = { ...baseConfig };
+    for (const id of tools) {
+      const tool = MARBLE_TOOLS.find((item) => item.id === id);
+      if (tool) tool.apply(next);
+    }
+    return next;
+  }
+
+  function assistReady() {
+    return missStreak >= (config.assistMisses ?? 2) || targetsLeft() <= 2;
+  }
+
+  function toolChoiceDue() {
+    return (levelIndex + 1) % 2 === 0 && toolPickedForLevel !== levelIndex;
+  }
+
   function updateHud() {
     const left = targetsLeft();
     els.score.textContent = formatScore(score);
     els.targets.textContent = left;
     els.balls.textContent = ballsLeft;
     els.level.textContent = levelIndex + 1;
+    if (els.theme) els.theme.textContent = currentTheme().name;
+    if (els.toolsCount) els.toolsCount.textContent = String(tools.length);
+    if (els.toolsList) {
+      els.toolsList.textContent = tools.length
+        ? `本局工具：${tools.map((id) => MARBLE_TOOLS.find((tool) => tool.id === id)?.name || id).join('、')}`
+        : '还没有工具。清掉第 2 层后，从三件工具里选一件，效果保留到本局结束。';
+    }
     els.targetsSide.textContent = left;
     els.ballsSide.textContent = ballsLeft;
     els.status.textContent = paused
       ? '已暂停'
       : phase === 'level-clear'
         ? '花苞清空'
+        : phase === 'tool-choice'
+          ? '选择园丁工具'
         : activeBall
           ? '弹珠在飞'
           : ballsLeft <= 0
             ? '弹珠用完了'
-            : missStreak >= 2
+            : assistReady()
               ? '追踪保底就绪 · 松手发射'
               : '拖动瞄准 · 松手发射';
   }
@@ -200,18 +315,33 @@ export function mountMarble(root, ctx) {
   }
 
   function applyHits(hits) {
-    if (hits.some((peg) => peg.kind === 'orange')) {
+    const allHits = [...hits];
+    if ((config.splashRadius ?? 0) > 0) {
+      for (const peg of hits) {
+        if (peg.kind !== 'orange') continue;
+        for (const other of level.pegs) {
+          if (other.kind !== 'orange' || other.hit || allHits.includes(other)) continue;
+          if (Math.hypot(other.x - peg.x, other.y - peg.y) <= config.splashRadius) {
+            other.hit = true;
+            other.fade = 1;
+            allHits.push(other);
+          }
+        }
+      }
+    }
+    if (allHits.some((peg) => peg.kind === 'orange')) {
       activeBallHitOrange = true;
       missStreak = 0;
     }
-    for (const peg of hits) {
+    for (const peg of allHits) {
       peg.fade = 1;
       score += marbleHitScore(peg.kind);
       spawnPegBurst(peg);
       addFloat(peg.x, peg.y - 18, `+${marbleHitScore(peg.kind)}`, peg.kind === 'orange' ? '#ffe2a8' : '#dcf1df');
       if (peg.kind === 'green') {
-        ballsLeft += 1;
-        addFloat(peg.x, peg.y - 42, '+1 弹珠', '#d9f2a0');
+        const bonus = 1 + (config.greenBonus ?? 0);
+        ballsLeft += bonus;
+        addFloat(peg.x, peg.y - 42, `+${bonus} 弹珠`, '#d9f2a0');
         ctx.playSfx('sparkle');
       } else if (peg.kind === 'orange') {
         ctx.playSfx('pop');
@@ -219,7 +349,7 @@ export function mountMarble(root, ctx) {
         ctx.playSfx('click');
       }
     }
-    if (hits.length) {
+    if (allHits.length) {
       const left = targetsLeft();
       if (left === 0 && !levelCleared) {
         levelCleared = true;
@@ -233,7 +363,7 @@ export function mountMarble(root, ctx) {
   function launchBall() {
     if (phase !== 'playing' || activeBall || ballsLeft <= 0 || paused) return;
     activeBall = createMarbleBall(aimAngle, config);
-    activeBall.assist = missStreak >= 2;
+    activeBall.assist = assistReady();
     activeBallHitOrange = false;
     activeBall.trail = [];
     ballsLeft -= 1;
@@ -248,6 +378,7 @@ export function mountMarble(root, ctx) {
   function showLevelClear() {
     phase = 'level-clear';
     const finalLevel = levelIndex >= LEVEL_TOTAL - 1;
+    const toolDue = !finalLevel && toolChoiceDue();
     const bonus = 100 + levelIndex * 60;
     score += bonus;
     ctx.playSfx(finalLevel ? 'win' : 'chain');
@@ -272,7 +403,7 @@ export function mountMarble(root, ctx) {
               finalLevel
                 ? `<button class="btn btn--coral" type="button" id="marble-again">再来一局 ${icon('restart', 16)}</button>
                    <button class="btn btn--ghost" type="button" id="marble-exit">回到游乐场</button>`
-                : `<button class="btn btn--coral" type="button" id="marble-next">下一关 ${icon('arrow-right', 16)}</button>
+                : `<button class="btn btn--coral" type="button" id="marble-next">${toolDue ? '选择园丁工具' : '下一关'} ${icon('arrow-right', 16)}</button>
                    <button class="btn btn--ghost" type="button" id="marble-exit">回到游乐场</button>`
             }
           </div>
@@ -281,8 +412,60 @@ export function mountMarble(root, ctx) {
     `;
     els.overlay.querySelector('#marble-again')?.addEventListener('click', () => ctx.restart());
     els.overlay.querySelector('#marble-exit')?.addEventListener('click', () => ctx.exit());
-    els.overlay.querySelector('#marble-next')?.addEventListener('click', () => loadLevel(levelIndex + 1));
+    els.overlay.querySelector('#marble-next')?.addEventListener('click', () => {
+      if (toolDue) showToolChoice();
+      else loadLevel(levelIndex + 1);
+    });
     (els.overlay.querySelector('#marble-next') || els.overlay.querySelector('#marble-again'))?.focus();
+  }
+
+  function showToolChoice() {
+    if (phase !== 'level-clear') return;
+    phase = 'tool-choice';
+    const pool = [...MARBLE_TOOLS];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    toolChoices = pool.slice(0, 3);
+    updateHud();
+    els.overlay.innerHTML = `
+      <div class="result-overlay">
+        <div class="result-card marble-tool-panel" role="dialog" aria-modal="true" aria-labelledby="marble-tool-title">
+          <span class="result-card__icon">${icon('sparkles', 28)}</span>
+          <h2 id="marble-tool-title">选一件园丁工具</h2>
+          <p class="result-card__desc">工具会保留到本局结束。选一件，带着它进入第 ${levelIndex + 2} 层 · ${MARBLE_THEMES[Math.floor((levelIndex + 1) / 5) % MARBLE_THEMES.length].name}。</p>
+          <div class="upgrade-cards">
+            ${toolChoices
+              .map(
+                (tool, index) => `
+                <button class="upgrade-card" type="button" data-tool="${tool.id}">
+                  <span class="upgrade-card__key">${index + 1}</span>
+                  <span class="upgrade-card__icon">${icon(tool.icon, 24)}</span>
+                  <strong>${tool.name}</strong>
+                  <span>${tool.desc}</span>
+                </button>
+              `,
+              )
+              .join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    els.overlay.querySelectorAll('[data-tool]').forEach((button) => {
+      button.addEventListener('click', () => chooseTool(button.dataset.tool));
+    });
+    els.overlay.querySelector('[data-tool]')?.focus();
+  }
+
+  function chooseTool(id) {
+    if (phase !== 'tool-choice') return;
+    if (!MARBLE_TOOLS.some((tool) => tool.id === id)) return;
+    tools.push(id);
+    config = buildRunConfig();
+    toolPickedForLevel = levelIndex;
+    ctx.playSfx('select');
+    loadLevel(levelIndex + 1);
   }
 
   function showLevelFail() {
@@ -401,8 +584,8 @@ export function mountMarble(root, ctx) {
         } else if (ballsLeft <= 0) {
           showLevelFail();
         } else {
-          els.hint.textContent = missStreak >= 2
-            ? '连续两发没碰到橙色：下一发会获得追踪保底。'
+          els.hint.textContent = assistReady()
+            ? '追踪保底已就绪：下一发会主动追向最近的橙色花苞。'
             : '弹珠落到底部了。还有机会，重新瞄准再发射。';
           ctx.playSfx('click');
         }
@@ -413,10 +596,11 @@ export function mountMarble(root, ctx) {
   }
 
   function drawBackground() {
+    const theme = currentTheme();
     const gradient = g.createLinearGradient(0, 0, 0, H);
-    gradient.addColorStop(0, '#143c35');
-    gradient.addColorStop(0.55, '#1f5143');
-    gradient.addColorStop(1, '#17372f');
+    gradient.addColorStop(0, theme.top);
+    gradient.addColorStop(0.55, theme.mid);
+    gradient.addColorStop(1, theme.bottom);
     g.fillStyle = gradient;
     g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(255, 236, 173, 0.06)';
@@ -632,6 +816,8 @@ export function mountMarble(root, ctx) {
       ballsLeft,
       targetsLeft: targetsLeft(),
       missStreak,
+      tools: [...tools],
+      theme: currentTheme().name,
       phase,
       paused,
       activeBall: activeBall ? { ...activeBall, trail: undefined } : null,

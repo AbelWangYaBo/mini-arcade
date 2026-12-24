@@ -3,7 +3,24 @@ import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
 import { icon } from './lib/icons.js';
 import { createAudio } from './lib/audio.js';
 import { formatScore } from './lib/utils.js';
-import { installQaSeed, isQaMode } from './lib/qa.js';
+import { installQaSeed, isQaMode, setGameRandomSeed } from './lib/qa.js';
+import {
+  ACHIEVEMENT_DEFS,
+  ACHIEVEMENT_TOTAL,
+  achievementDefsForGame,
+  dailySeed,
+  evaluateAchievements,
+  getDailyCount,
+  getDailyRecord,
+  getDailyStreak,
+  getLocalDateKey,
+  getMilestoneInfo,
+  getUnlockedAchievementCount,
+  loadProfile,
+  recordDaily,
+  recordPlay,
+  saveProfile,
+} from './lib/profile.js';
 import {
   exportSaveData,
   exportSaveFile,
@@ -52,9 +69,11 @@ const state = {
   homeScroll: 0,
   lastFocus: null,
   genreFilter: 'all',
+  dailyDate: null,
 };
 
 let bestAll = loadBest();
+let profile = loadProfile();
 audio.setMuted(state.muted);
 
 function loadBest() {
@@ -82,6 +101,48 @@ function bestText(best) {
 function bestShort(best) {
   if (!best) return '还没玩过';
   return `${best.won ? '已通关 · ' : ''}最佳 ${formatScore(best.score)}`;
+}
+
+function milestoneText(gameId, best) {
+  if (!best) return '还没有最佳记录，先开一局。';
+  const info = getMilestoneInfo(gameId, best);
+  const base = best.won ? `已通关 · 最佳 ${formatScore(best.score)}` : `最佳 ${formatScore(best.score)}`;
+  if (info.tier >= info.thresholds.length) return `${base} · ${info.currentLabel}`;
+  return `${base} · 距${info.nextLabel}还差 ${formatScore(info.remaining)} 分`;
+}
+
+function dailyButtonLabel(gameId) {
+  const today = getLocalDateKey();
+  if (state.dailyDate === today) return '每日挑战中';
+  if (getDailyRecord(profile, gameId, today)) return '今日已完成 · 重玩';
+  return '每日挑战';
+}
+
+function profileStripMarkup() {
+  const today = getLocalDateKey();
+  const dailyCount = getDailyCount(profile, today);
+  const streak = getDailyStreak(profile, today);
+  const unlocked = getUnlockedAchievementCount(profile);
+  const percent = Math.round((dailyCount / Math.max(1, GAMES.length)) * 100);
+  return `
+    <section class="profile-strip container" id="profile-strip" aria-labelledby="profile-title">
+      <div class="profile-strip__copy">
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> YOUR PLAYROOM · 本地档案</p>
+        <h2 id="profile-title">今日挑战 <strong>${dailyCount} / ${GAMES.length}</strong></h2>
+        <div class="profile-strip__bar" aria-hidden="true"><i style="width:${percent}%"></i></div>
+        <p>每天每款一次同题挑战；完成即计入连续天数。所有进度只保存在这台设备，可导入导出。</p>
+      </div>
+      <div class="profile-strip__stats">
+        <div><strong>${streak}</strong><span>连续天数</span></div>
+        <div><strong>${unlocked} / ${ACHIEVEMENT_TOTAL}</strong><span>成就</span></div>
+        <div><strong>${profile.stats.plays || 0}</strong><span>累计局数</span></div>
+      </div>
+      <div class="profile-strip__actions">
+        <button class="btn btn--coral btn--small" id="daily-random" type="button">${icon('target', 16)} 今日随机挑战</button>
+        <button class="btn btn--ghost btn--small" id="open-achievements" type="button">${icon('trophy', 16)} 成就墙</button>
+      </div>
+    </section>
+  `;
 }
 
 function showToast(message, tone = 'info') {
@@ -260,6 +321,8 @@ function homeTemplate() {
           <div class="hero__art">${collageMarkup()}</div>
         </section>
 
+        ${profileStripMarkup()}
+
         ${newStripMarkup()}
 
         <section class="section container" id="games" aria-labelledby="games-title">
@@ -374,13 +437,14 @@ function gameShellTemplate(game) {
               <p class="eyebrow">${game.number} — ${game.category}</p>
               <h1 id="game-title" tabindex="-1">${game.title}</h1>
               <p class="game-heading__tagline">${game.tagline}</p>
-              <p class="game-heading__best" id="game-best">${best ? icon('trophy', 15) + ' ' + bestText(best) : '还没有最佳记录，先开一局。'}</p>
+              <p class="game-heading__best" id="game-best">${best ? icon('trophy', 15) + ' ' + milestoneText(game.id, best) : '还没有最佳记录，先开一局。'}</p>
             </div>
             <div class="game-heading__controls">
               <div class="segmented" role="group" aria-label="难度">
                 <button class="segmented__btn ${state.mode === 'easy' ? 'is-active' : ''}" data-mode="easy" type="button" aria-pressed="${state.mode === 'easy'}">轻松</button>
                 <button class="segmented__btn ${state.mode === 'standard' ? 'is-active' : ''}" data-mode="standard" type="button" aria-pressed="${state.mode === 'standard'}">挑战</button>
               </div>
+              <button class="btn btn--ghost btn--small game-daily-btn" id="daily-challenge" type="button" title="每天同一款游戏同一随机种子，记录连续天数">${icon('target', 16)} <span id="daily-challenge-label">${dailyButtonLabel(game.id)}</span></button>
               <button class="icon-btn" id="restart-game" type="button" aria-label="重新开始这一局" title="重新开始">${icon('restart', 19)}</button>
             </div>
           </div>
@@ -416,26 +480,41 @@ function updateBestLabel() {
   if (!el || !state.currentId) return;
   const best = bestAll[state.currentId];
   el.innerHTML = best
-    ? `${icon('trophy', 15)} ${bestText(best)}`
+    ? `${icon('trophy', 15)} ${milestoneText(state.currentId, best)}`
     : '还没有最佳记录，先开一局。';
+}
+
+function updateDailyButton() {
+  const label = document.getElementById('daily-challenge-label');
+  if (!label || !state.currentId) return;
+  label.textContent = dailyButtonLabel(state.currentId);
 }
 
 function handleFinish(score, won) {
   if (!state.currentId) return;
   const rounded = Math.round(score || 0);
-  if (!bestAll[state.currentId] && rounded <= 0 && !won) {
-    audio.play('fail');
-    updateBestLabel();
-    return;
-  }
-  const previous = bestAll[state.currentId] || { score: 0, won: false, plays: 0 };
-  bestAll[state.currentId] = {
+  const gameId = state.currentId;
+  const previous = bestAll[gameId] || { score: 0, won: false, plays: 0 };
+  bestAll[gameId] = {
     score: Math.max(previous.score || 0, rounded),
     won: Boolean(previous.won || won),
     plays: (previous.plays || 0) + 1,
   };
   persistBest();
+  recordPlay(profile, gameId, { won: Boolean(won) });
+  if (state.dailyDate) {
+    recordDaily(profile, gameId, { score: rounded, won: Boolean(won) }, state.dailyDate);
+  }
+  const unlocked = evaluateAchievements(profile, gameId, bestAll[gameId]);
+  saveProfile(profile);
   updateBestLabel();
+  updateDailyButton();
+  if (unlocked.length) {
+    showToast(
+      `成就解锁：${unlocked[0].title}${unlocked.length > 1 ? ` 等 ${unlocked.length} 项` : ''}`,
+      'info',
+    );
+  }
   audio.play(won ? 'win' : 'fail');
 }
 
@@ -468,6 +547,7 @@ async function mountGameRoot() {
   const gameId = state.currentId;
   const load = mounters[gameId];
   if (!load) return;
+  setGameRandomSeed(state.dailyDate ? dailySeed(gameId, state.dailyDate) : null);
   root.innerHTML = '<div class="game-loading" role="status">正在打开游戏…</div>';
   try {
     const mounter = await load();
@@ -497,7 +577,7 @@ async function mountGameRoot() {
   }
 }
 
-function openGame(id) {
+function openGame(id, dailyDate = null) {
   const game = gameById(id);
   if (!game) {
     showHome();
@@ -513,6 +593,7 @@ function openGame(id) {
   }
   state.view = 'game';
   state.currentId = id;
+  state.dailyDate = dailyDate || null;
   document.body.dataset.game = id;
   app.innerHTML = gameShellTemplate(game);
   window.scrollTo(0, 0);
@@ -523,6 +604,12 @@ function openGame(id) {
   });
   document.getElementById('help-btn')?.addEventListener('click', () => openHelp(game));
   document.getElementById('sound-toggle')?.addEventListener('click', toggleSound);
+  document.getElementById('daily-challenge')?.addEventListener('click', () => {
+    const today = getLocalDateKey();
+    const nextHash = `#/play/${id}?daily=${today}`;
+    if (window.location.hash === nextHash) mountGameRoot();
+    else window.location.hash = nextHash;
+  });
   document.getElementById('restart-game')?.addEventListener('click', () => {
     mountGameRoot();
     showToast('已重新开局');
@@ -543,6 +630,8 @@ function showHome() {
   }
   state.view = 'home';
   state.currentId = null;
+  state.dailyDate = null;
+  setGameRandomSeed(null);
   delete document.body.dataset.game;
   renderHome();
   const target = state.homeScroll || 0;
@@ -575,6 +664,14 @@ function renderHome() {
     }
   });
   document.getElementById('open-save')?.addEventListener('click', openSaveModal);
+  document.getElementById('open-achievements')?.addEventListener('click', openAchievementsModal);
+  document.getElementById('daily-random')?.addEventListener('click', () => {
+    const today = getLocalDateKey();
+    const undone = GAMES.filter((game) => !getDailyRecord(profile, game.id, today));
+    const pool = undone.length ? undone : GAMES;
+    const pick = pool[Math.floor(Math.random() * pool.length)] || GAMES[0];
+    window.location.hash = `#/play/${pick.id}?daily=${today}`;
+  });
   applyLibraryFilter();
 }
 
@@ -668,6 +765,62 @@ function openHelp(game) {
   modalRoot.querySelector('.help-modal [data-close]')?.focus();
 }
 
+function openAchievementsModal() {
+  state.lastFocus = document.activeElement;
+  state.modalOpen = true;
+  state.handle?.pause?.();
+  document.body.classList.add('modal-open');
+  const unlocked = getUnlockedAchievementCount(profile);
+  modalRoot.innerHTML = `
+    <div class="modal-backdrop" data-close="true">
+      <section class="help-modal achievement-modal" role="dialog" aria-modal="true" aria-labelledby="achievements-title" tabindex="-1">
+        <div class="help-modal__top">
+          <div>
+            <p class="eyebrow">ACHIEVEMENT WALL</p>
+            <h2 id="achievements-title">成就墙 · ${unlocked} / ${ACHIEVEMENT_TOTAL}</h2>
+          </div>
+          <button class="icon-btn" type="button" data-close="true" aria-label="关闭成就墙">${icon('close', 20)}</button>
+        </div>
+        <p class="achievement-modal__lead">每款 5 个成就：完成 1 局、累计 5 局，以及铜 / 银 / 金三档最佳分。所有记录保存在本机，可随存档一起导出。</p>
+        <div class="achievement-grid">
+          ${GAMES.map((game) => {
+            const defs = achievementDefsForGame(game.id);
+            const doneCount = defs.filter((def) => profile.achievements[def.id]).length;
+            return `
+              <article class="achievement-game">
+                <div class="achievement-game__head">
+                  <span class="achievement-game__no">${game.number}</span>
+                  <h3>${game.title}</h3>
+                  <span>${doneCount} / ${defs.length}</span>
+                </div>
+                <ul>
+                  ${defs
+                    .map((def) => {
+                      const done = Boolean(profile.achievements[def.id]);
+                      return `<li class="${done ? 'is-unlocked' : ''}">${icon(done ? 'trophy' : 'star', 15)}<span><strong>${def.title}</strong><small>${def.desc}</small></span></li>`;
+                    })
+                    .join('')}
+                </ul>
+              </article>
+            `;
+          }).join('')}
+        </div>
+        <div class="help-modal__bottom">
+          <span>${icon('trophy', 16)} 已解锁 ${unlocked} 项 · 共 ${ACHIEVEMENT_TOTAL} 项</span>
+          <button class="btn btn--coral" type="button" data-close="true">知道了</button>
+        </div>
+      </section>
+    </div>
+  `;
+  modalRoot.querySelectorAll('[data-close]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      if (el.classList.contains('modal-backdrop') && event.target !== el) return;
+      closeModal();
+    });
+  });
+  modalRoot.querySelector('.achievement-modal [data-close]')?.focus();
+}
+
 function openSaveModal() {
   state.lastFocus = document.activeElement;
   state.modalOpen = true;
@@ -690,7 +843,7 @@ function openSaveModal() {
           <div><strong>${backend.label}</strong><small>${backend.detail}</small></div>
         </div>
         <p class="save-modal__lead">
-          成绩、设置和原始超进化图鉴会保存在本机。换设备、换浏览器或想留个底时，把下面的存档文字带走就行。
+          成绩、成就、每日挑战、连续天数、设置和原始超进化图鉴会保存在本机。换设备、换浏览器或想留个底时，把下面的存档文字带走就行。
           在微信 / 抖音小游戏环境里，会自动改用 wx / tt 的存储接口。
         </p>
         <label class="save-field">
@@ -781,11 +934,14 @@ function closeModal(silent = false) {
 }
 
 function syncRoute() {
-  const match = window.location.hash.match(/^#\/play\/([a-z0-9-]+)$/);
+  const match = window.location.hash.match(/^#\/play\/([a-z0-9-]+)(?:\?daily=(\d{4}-\d{2}-\d{2}))?$/);
   if (match) {
     const game = gameById(match[1]);
+    const dailyDate = match[2] || null;
     if (game) {
-      if (state.view !== 'game' || state.currentId !== game.id) openGame(game.id);
+      if (state.view !== 'game' || state.currentId !== game.id || state.dailyDate !== dailyDate) {
+        openGame(game.id, dailyDate);
+      }
       return;
     }
   }

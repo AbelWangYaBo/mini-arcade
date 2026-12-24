@@ -5,10 +5,12 @@ export const MARBLE_MODES = {
   easy: {
     name: '轻松', balls: 11, gravity: 400, speed: 560, rows: 5, orangeRatio: 0.18, targetCount: 8, green: 3, targetRows: 2,
     magnetTargets: 6, magnetFullTargets: 3, magnetRange: 300, magnetStrength: 2600, magnetHalfStrength: 0.75, magnetBonusRadius: 4, magnetHalfBonusRadius: 3,
+    ballRadius: 12, orangeRadiusBonus: 0, greenBonus: 0, assistMisses: 2, wallBounce: 0.96, splashRadius: 0,
   },
   standard: {
     name: '挑战', balls: 10, gravity: 450, speed: 610, rows: 6, orangeRatio: 0.17, targetCount: 9, green: 3, targetRows: 2,
     magnetTargets: 6, magnetFullTargets: 3, magnetRange: 300, magnetStrength: 2600, magnetHalfStrength: 0.75, magnetBonusRadius: 4, magnetHalfBonusRadius: 3,
+    ballRadius: 12, orangeRadiusBonus: 0, greenBonus: 0, assistMisses: 2, wallBounce: 0.96, splashRadius: 0,
   },
 };
 
@@ -71,7 +73,7 @@ export function createMarbleBall(angle, config = MARBLE_MODES.easy) {
     y: MARBLE_LAUNCHER.y - 22,
     vx: Math.cos(angle) * config.speed,
     vy: Math.sin(angle) * config.speed,
-    r: 12,
+    r: config.ballRadius ?? 12,
   };
 }
 
@@ -97,9 +99,9 @@ export function stepMarbleBall(ball, pegs, dt, config = MARBLE_MODES.easy) {
         nearest = peg;
       }
     }
-    const range = assist ? config.magnetRange * 1.5 : config.magnetRange;
+    const range = assist ? config.magnetRange * 2.5 : config.magnetRange;
     if (nearest && nearestDistance > 0.001 && nearestDistance < range) {
-      const baseStrength = assist ? config.magnetStrength * 1.25 : config.magnetStrength;
+      const baseStrength = assist ? config.magnetStrength * 2.5 : config.magnetStrength;
       const strength = magnetFull ? baseStrength : baseStrength * (config.magnetHalfStrength ?? 0.55);
       const pull = strength * (1 - nearestDistance / range);
       ball.vx += ((nearest.x - ball.x) / nearestDistance) * pull * dt;
@@ -111,10 +113,10 @@ export function stepMarbleBall(ball, pegs, dt, config = MARBLE_MODES.easy) {
   ball.y += ball.vy * dt;
   if (ball.x < ball.r) {
     ball.x = ball.r;
-    ball.vx = Math.abs(ball.vx) * 0.96;
+    ball.vx = Math.abs(ball.vx) * (config.wallBounce ?? 0.96);
   } else if (ball.x > MARBLE_WORLD.width - ball.r) {
     ball.x = MARBLE_WORLD.width - ball.r;
-    ball.vx = -Math.abs(ball.vx) * 0.96;
+    ball.vx = -Math.abs(ball.vx) * (config.wallBounce ?? 0.96);
   }
   if (ball.y < ball.r) {
     ball.y = ball.r;
@@ -125,7 +127,17 @@ export function stepMarbleBall(ball, pegs, dt, config = MARBLE_MODES.easy) {
     const dx = ball.x - peg.x;
     const dy = ball.y - peg.y;
     const distance = Math.hypot(dx, dy);
-    const minDistance = ball.r + peg.r + (magnetActive && peg.kind === 'orange' ? (magnetFull ? config.magnetBonusRadius : (config.magnetHalfBonusRadius ?? config.magnetBonusRadius * 0.5)) : 0);
+    const minDistance =
+      ball.r +
+      peg.r +
+      (peg.kind === 'orange' ? (config.orangeRadiusBonus ?? 0) : 0) +
+      (magnetActive && peg.kind === 'orange'
+        ? assist
+          ? config.magnetBonusRadius * 3
+          : magnetFull
+            ? config.magnetBonusRadius
+            : (config.magnetHalfBonusRadius ?? config.magnetBonusRadius * 0.5)
+        : 0);
     if (distance >= minDistance) continue;
     const nx = distance > 0.001 ? dx / distance : 0;
     const ny = distance > 0.001 ? dy / distance : -1;

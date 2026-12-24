@@ -45,14 +45,39 @@ export function mulberry32(seed) {
   };
 }
 
+const nativeRandom = Math.random;
+let qaSeed = null;
+
 /** `?seed=anything` makes random game levels reproducible for QA and replay. */
 export function installQaSeed() {
   if (typeof window === 'undefined') return null;
   const seed = parseQaSeed(window.location.search);
   if (!seed) return null;
+  qaSeed = seed;
   Math.random = mulberry32(hashQaSeed(seed));
   window.__arcadeQA = { ...(window.__arcadeQA || {}), seed };
   return seed;
+}
+
+/**
+ * Per-route seed. Daily challenges set a deterministic seed for one game
+ * without changing the URL query used by QA; normal routes restore the base
+ * random (or the `?seed=` QA seed when present).
+ */
+export function setGameRandomSeed(seed) {
+  if (typeof window === 'undefined') return null;
+  if (seed) {
+    Math.random = mulberry32(hashQaSeed(String(seed)));
+    window.__arcadeQA = { ...(window.__arcadeQA || {}), gameSeed: String(seed) };
+    return String(seed);
+  }
+  Math.random = qaSeed ? mulberry32(hashQaSeed(qaSeed)) : nativeRandom;
+  if (window.__arcadeQA) {
+    const next = { ...window.__arcadeQA };
+    delete next.gameSeed;
+    window.__arcadeQA = next;
+  }
+  return null;
 }
 
 export function isQaMode(search = '') {

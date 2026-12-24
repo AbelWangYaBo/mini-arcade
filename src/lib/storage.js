@@ -6,6 +6,7 @@ const KNOWN_KEYS = [
   'arcade-muted',
   'arcade-primal-codex',
   'arcade-sokoban-progress',
+  'arcade-profile',
 ];
 
 function hostAdapter() {

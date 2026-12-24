@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ACHIEVEMENT_DEFS,
+  ACHIEVEMENT_TOTAL,
+  GAME_PROGRESS,
+  defaultProfile,
+  dailySeed,
+  evaluateAchievements,
+  getDailyCount,
+  getDailyStreak,
+  getLocalDateKey,
+  getMilestoneInfo,
+  normalizeProfile,
+  recordDaily,
+  recordPlay,
+} from '../src/lib/profile.js';
+
+test('the achievement wall defines five achievements for each of the 13 games', () => {
+  assert.equal(ACHIEVEMENT_TOTAL, 65);
+  assert.equal(ACHIEVEMENT_DEFS.length, 65);
+  assert.equal(Object.keys(GAME_PROGRESS).length, 13);
+  for (const gameId of Object.keys(GAME_PROGRESS)) {
+    assert.equal(ACHIEVEMENT_DEFS.filter((def) => def.gameId === gameId).length, 5);
+  }
+  assert.equal(new Set(ACHIEVEMENT_DEFS.map((def) => def.id)).size, 65);
+});
+
+test('profile plays and score milestones unlock achievements without duplicates', () => {
+  const profile = defaultProfile();
+  recordPlay(profile, 'marble');
+  let unlocked = evaluateAchievements(profile, 'marble', { plays: 1, score: 0, won: false });
+  assert.deepEqual(unlocked.map((def) => def.key), ['first']);
+  unlocked = evaluateAchievements(profile, 'marble', { plays: 5, score: 800, won: false });
+  assert.deepEqual(unlocked.map((def) => def.key), ['regular', 'bronze']);
+  assert.deepEqual(evaluateAchievements(profile, 'marble', { plays: 5, score: 800, won: false }), []);
+  assert.equal(profile.achievements['marble:first'] !== undefined, true);
+  assert.equal(profile.achievements['marble:gold'], undefined);
+});
+
+test('winning a game unlocks the gold achievement even below its score threshold', () => {
+  const profile = defaultProfile();
+  const unlocked = evaluateAchievements(profile, 'primal', { plays: 1, score: 10, won: true });
+  assert.ok(unlocked.some((def) => def.key === 'gold'));
+});
+
+test('milestone tiers expose the next tier and remaining score', () => {
+  assert.equal(getMilestoneInfo('marble', null).tier, 0);
+  assert.equal(getMilestoneInfo('marble', { score: 800 }).currentLabel, '铜牌');
+  const mid = getMilestoneInfo('marble', { score: 1000 });
+  assert.equal(mid.tier, 1);
+  assert.equal(mid.nextLabel, '银牌');
+  assert.equal(mid.remaining, 1500);
+  assert.equal(getMilestoneInfo('marble', { score: 99999 }).currentLabel, '金牌');
+});
+
+test('daily records, completion count, and local streak are deterministic per date', () => {
+  const profile = defaultProfile();
+  const today = '2026-12-24';
+  recordDaily(profile, 'marble', { score: 1200, won: false }, today);
+  recordDaily(profile, 'marble', { score: 900, won: false }, today);
+  assert.equal(getDailyCount(profile, today), 1);
+  assert.equal(profile.daily[today].marble.score, 1200);
+  assert.equal(profile.daily[today].marble.attempts, 2);
+  recordDaily(profile, 'arrow', { score: 300, won: true }, '2026-12-23');
+  recordDaily(profile, 'arrow', { score: 300, won: true }, '2026-12-22');
+  assert.equal(getDailyStreak(profile, today), 3);
+  assert.equal(getDailyStreak(profile, '2026-12-25'), 3);
+  assert.equal(getDailyStreak(profile, '2026-12-27'), 0);
+});
+
+test('daily seeds differ by game and date and normalize old profile shapes', () => {
+  assert.notEqual(dailySeed('marble', '2026-12-24'), dailySeed('arrow', '2026-12-24'));
+  assert.notEqual(dailySeed('marble', '2026-12-24'), dailySeed('marble', '2026-12-25'));
+  assert.match(dailySeed('marble', '2026-12-24'), /^daily:2026-12-24:marble:v1$/);
+  assert.deepEqual(normalizeProfile(null), defaultProfile());
+  assert.equal(normalizeProfile({ stats: { plays: 4 } }).stats.plays, 4);
+  assert.equal(getLocalDateKey(new Date(2026, 11, 24)), '2026-12-24');
+});
+
