@@ -1430,3 +1430,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+.new-strip--logic {
+  background:
+    radial-gradient(circle at 8% 0, rgba(120, 163, 143, 0.24), transparent 36%),
+    linear-gradient(135deg, #e8ecdc, #f7f0df);
+}
+
+.new-strip--logic .new-chip img {
+  object-fit: cover;
+}

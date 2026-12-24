@@ -620,7 +620,7 @@ export const GAMES = [
     tint: '#e9e2c7',
     ink: '#1f2f28',
     dark: false,
-    tags: ['999 盘', '可解生成', '三色提示'],
+    tags: ['999 盘', '可解生成', '三次提示'],
     duration: '约 3–8 分钟',
     controls: '点选试管 / 倒水',
     help: {

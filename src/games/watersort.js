@@ -78,6 +78,7 @@ function formatTime(totalSeconds) {
 export function mountWaterSort(root, ctx) {
   let levelIndex = 0;
   let level = createWaterSortLevel(ctx.mode, levelIndex, Math.random);
+  let initialLevel = level;
   let state = cloneWaterSortState(level);
   let selected = -1;
   let hintTarget = -1;
@@ -275,7 +276,24 @@ export function mountWaterSort(root, ctx) {
   function loadLevel(index) {
     levelIndex = Math.max(0, Math.min(LEVEL_TOTAL - 1, index));
     level = createWaterSortLevel(ctx.mode, levelIndex, Math.random);
+    initialLevel = level;
     state = cloneWaterSortState(level);
+    selected = -1;
+    hintTarget = -1;
+    hintsLeft = HINTS_PER_LEVEL;
+    levelMoves = 0;
+    elapsed = 0;
+    history.length = 0;
+    phase = 'playing';
+    els.overlay.innerHTML = '';
+    els.hintText.textContent = '点一根试管选中，再点另一根倒水。只能倒到空管或同色管，且每次倒出顶部连续的同色水。';
+    renderBoard();
+    updateHud();
+  }
+
+  function restartLevel() {
+    if (paused || destroyed) return;
+    state = cloneWaterSortState(initialLevel);
     selected = -1;
     hintTarget = -1;
     hintsLeft = HINTS_PER_LEVEL;
@@ -305,7 +323,7 @@ export function mountWaterSort(root, ctx) {
   window.addEventListener('keydown', onKeyDown);
   els.hint.addEventListener('click', hint);
   els.undo.addEventListener('click', undo);
-  els.restart.addEventListener('click', () => loadLevel(levelIndex));
+  els.restart.addEventListener('click', restartLevel);
 
   timerId = window.setInterval(() => {
     if (destroyed || paused || phase !== 'playing') return;

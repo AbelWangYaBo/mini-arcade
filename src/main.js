@@ -283,6 +283,32 @@ function newStripMarkup() {
   `;
 }
 
+function logicStripMarkup() {
+  const logicGames = GAMES.filter((game) => game.season === 4);
+  return `
+    <section class="new-strip new-strip--logic container" id="logic" aria-labelledby="logic-title">
+      <div class="new-strip__copy">
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> LOGIC PICKS · 第四季</p>
+        <h2 id="logic-title">三款逻辑新作，<br />把脑子慢下来。</h2>
+        <p>数独的唯一解推理、扫雷的数字排除、水排序的颜色腾挪。没有倒计时焦虑，慢慢想也能玩；每天同一题，和昨天的手感接上。</p>
+      </div>
+      <div class="new-strip__list">
+        ${logicGames
+          .map(
+            (game) => `
+            <button class="new-chip" type="button" data-game="${game.id}" aria-label="开始${game.title}">
+              <img src="${game.cover}" alt="" loading="lazy" />
+              <span><small>${game.number} · ${game.genre}</small><strong>${game.title}</strong></span>
+              ${icon('arrow-up-right', 16)}
+            </button>
+          `,
+          )
+          .join('')}
+      </div>
+    </section>
+  `;
+}
+
 function homeTemplate() {
   return `
     <div class="home-view" id="home-view">
@@ -292,6 +318,7 @@ function homeTemplate() {
           <nav class="site-nav" aria-label="主导航">
             <a href="#games">全部游戏</a>
             <a href="#new">新玩法</a>
+            <a href="#logic">逻辑新作</a>
             <a href="#notes">设计手记</a>
             <a href="#about">关于</a>
           </nav>
@@ -328,6 +355,7 @@ function homeTemplate() {
         ${profileStripMarkup()}
 
         ${newStripMarkup()}
+        ${logicStripMarkup()}
 
         <section class="section container" id="games" aria-labelledby="games-title">
           <div class="section-head">
