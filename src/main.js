@@ -12,34 +12,23 @@ import {
   importSaveData,
   setItem,
 } from './lib/storage.js';
-import { mountPrimal } from './games/primal.js';
-import { mountSquad } from './games/squad.js';
-import { mountGravity } from './games/gravity.js';
-import { mountHero } from './games/hero.js';
-import { mountJump } from './games/jump.js';
-import { mountIdiom } from './games/idiom.js';
-import { mountGarden2048 } from './games/garden2048.js';
-import { mountArrow } from './games/arrow.js';
-import { mountSokoban } from './games/sokoban.js';
-import { mountSpot } from './games/spot.js';
-import { mountTetris } from './games/tetris.js';
-import { mountMarble } from './games/marble.js';
-import { mountRush } from './games/rush.js';
-
+// Route-level code splitting: the home shell stays small and each game is
+// fetched only when it is opened. This is the first step toward standalone
+// per-game pages without changing the existing hash-router URLs.
 const mounters = {
-  primal: mountPrimal,
-  squad: mountSquad,
-  gravity: mountGravity,
-  hero: mountHero,
-  jump: mountJump,
-  idiom: mountIdiom,
-  garden2048: mountGarden2048,
-  arrow: mountArrow,
-  sokoban: mountSokoban,
-  spot: mountSpot,
-  tetris: mountTetris,
-  marble: mountMarble,
-  rush: mountRush,
+  primal: () => import('./games/primal.js').then((module) => module.mountPrimal),
+  squad: () => import('./games/squad.js').then((module) => module.mountSquad),
+  gravity: () => import('./games/gravity.js').then((module) => module.mountGravity),
+  hero: () => import('./games/hero.js').then((module) => module.mountHero),
+  jump: () => import('./games/jump.js').then((module) => module.mountJump),
+  idiom: () => import('./games/idiom.js').then((module) => module.mountIdiom),
+  garden2048: () => import('./games/garden2048.js').then((module) => module.mountGarden2048),
+  arrow: () => import('./games/arrow.js').then((module) => module.mountArrow),
+  sokoban: () => import('./games/sokoban.js').then((module) => module.mountSokoban),
+  spot: () => import('./games/spot.js').then((module) => module.mountSpot),
+  tetris: () => import('./games/tetris.js').then((module) => module.mountTetris),
+  marble: () => import('./games/marble.js').then((module) => module.mountMarble),
+  rush: () => import('./games/rush.js').then((module) => module.mountRush),
 };
 
 installQaSeed();
@@ -466,16 +455,25 @@ function currentContext() {
   };
 }
 
-function mountGameRoot() {
+let mountRequest = 0;
+
+async function mountGameRoot() {
   if (state.handle) {
     state.handle.destroy();
     state.handle = null;
   }
   const root = document.getElementById('game-root');
   if (!root || !state.currentId) return;
-  root.innerHTML = '';
+  const request = ++mountRequest;
+  const gameId = state.currentId;
+  const load = mounters[gameId];
+  if (!load) return;
+  root.innerHTML = '<div class="game-loading" role="status">正在打开游戏…</div>';
   try {
-    state.handle = mounters[state.currentId](root, currentContext());
+    const mounter = await load();
+    if (request !== mountRequest || state.view !== 'game' || state.currentId !== gameId) return;
+    root.innerHTML = '';
+    state.handle = mounter(root, currentContext());
     if (import.meta.env.DEV || window.__arcadeQaDebug) {
       window.__arcadeDebug = {
         get handle() {
@@ -487,6 +485,7 @@ function mountGameRoot() {
       };
     }
   } catch (error) {
+    if (request !== mountRequest) return;
     console.error(error);
     root.innerHTML = `
       <div class="game-error">
