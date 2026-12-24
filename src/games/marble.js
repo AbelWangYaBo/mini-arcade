@@ -100,6 +100,20 @@ function saveMarbleMeta(meta) {
   }
 }
 
+function shuffledThemes(expeditionIndex) {
+  const order = [...MARBLE_THEMES];
+  let seed = (Math.imul(expeditionIndex + 1, 2654435761) + 0x9e3779b9) >>> 0;
+  const rng = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
 const PEG_COLORS = {
   orange: ['#ffbe72', '#d96a3d'],
   green: ['#c8e993', '#5e9b58'],
@@ -267,6 +281,7 @@ export function mountMarble(root, ctx) {
   let tools = [];
   let config = baseConfig;
   let levelIndex = 0;
+  let themeOrder = shuffledThemes(0);
   let level = createMarbleLevel(ctx.mode, levelIndex, Math.random);
   let score = 0;
   let ballsLeft = config.balls;
@@ -330,7 +345,7 @@ export function mountMarble(root, ctx) {
 
   function currentTheme() {
     const layer = levelIndex % EXPEDITION_LAYERS;
-    return MARBLE_THEMES[Math.floor(layer / 5) % MARBLE_THEMES.length];
+    return themeOrder[Math.floor(layer / 5) % themeOrder.length];
   }
 
   function buildRunConfig() {
@@ -571,7 +586,7 @@ export function mountMarble(root, ctx) {
     }
     toolChoices = pool.slice(0, 3);
     const nextLayer = (levelIndex + 1) % EXPEDITION_LAYERS;
-    const nextTheme = MARBLE_THEMES[Math.floor(nextLayer / 5) % MARBLE_THEMES.length].name;
+    const nextTheme = themeOrder[Math.floor(nextLayer / 5) % themeOrder.length].name;
     updateHud();
     els.overlay.innerHTML = `
       <div class="result-overlay">
@@ -616,6 +631,7 @@ export function mountMarble(root, ctx) {
     tools = [];
     config = buildRunConfig();
     toolPickedForLevel = -1;
+    themeOrder = shuffledThemes(Math.floor((levelIndex + 1) / EXPEDITION_LAYERS));
     loadLevel(levelIndex + 1);
   }
 
@@ -730,9 +746,10 @@ export function mountMarble(root, ctx) {
     particles.length = 0;
     floats.length = 0;
     els.overlay.innerHTML = '';
+    const bossHitsNeeded = Math.max(1, Math.ceil(2 / Math.max(1, Math.floor(config.bossDamage ?? 1))));
     els.hint.textContent =
       (levelIndex + 1) % 5 === 0
-        ? '花王层：带皇冠的 3 个花王花苞各要打 2 次；清掉它们就能过关。'
+        ? `花王层：带皇冠的 3 个花王花苞各要打 ${bossHitsNeeded} 次；清掉它们就能过关。`
         : '按住画布拖动瞄准，松手发射。先清掉所有橙色花苞；绿色花苞会额外奖励一颗弹珠。';
     updateHud();
   }
@@ -1064,6 +1081,7 @@ export function mountMarble(root, ctx) {
       gardener: meta.active,
       unlockedGardeners: [...meta.unlocked],
       theme: currentTheme().name,
+      themeOrder: themeOrder.map((theme) => theme.name),
       expedition: Math.floor(levelIndex / EXPEDITION_LAYERS) + 1,
       layer: (levelIndex % EXPEDITION_LAYERS) + 1,
       phase,
