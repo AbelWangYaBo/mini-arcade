@@ -106,7 +106,10 @@ export function mountMinesweeper(root, ctx) {
   function updateHud() {
     const total = board.rows * board.cols;
     const safeTotal = total - board.mineTotal;
-    score = currentScore(false);
+    // Once the round is finished, keep the final score (which includes the
+    // win bonus) in sync with the best/daily record instead of recalculating
+    // the live score without the bonus.
+    if (!finished) score = currentScore(false);
     els.score.textContent = formatScore(score);
     els.mines.textContent = String(remainingMinesweeperMines(board));
     els.time.textContent = formatTime(elapsed);
