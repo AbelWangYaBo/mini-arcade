@@ -91,8 +91,8 @@ export const SOKOBAN_LEVELS = [
 ];
 
 export const SOKOBAN_MODES = {
-  easy: { levelCount: 6, undoLimit: 999, name: '轻松' },
-  standard: { levelCount: 10, undoLimit: 30, name: '挑战' },
+  easy: { levelCount: 999, undoLimit: 999, name: '轻松' },
+  standard: { levelCount: 999, undoLimit: 30, name: '挑战' },
 };
 
 export const SOKOBAN_DELTAS = {
@@ -206,7 +206,112 @@ export function sokobanModeConfig(mode) {
 export function sokobanLevelForMode(mode, levelIndex) {
   const config = sokobanModeConfig(mode);
   const index = Math.max(0, Math.min(config.levelCount - 1, levelIndex));
-  return parseSokobanLevel(SOKOBAN_LEVELS[index]);
+  return parseSokobanLevel(index < SOKOBAN_LEVELS.length ? SOKOBAN_LEVELS[index] : generateSokobanRows(index));
+}
+
+/**
+ * Endless Sokoban levels after the ten handcrafted rooms.
+ *
+ * Start from a solved state (every box on a goal) and apply random reverse
+ * moves: a player step backwards, or a "pull" which is the exact inverse of a
+ * forward push. Reversing the recorded walk therefore always yields a valid
+ * solution. We verify with the BFS solver and retry if a walk accidentally
+ * leaves the room solved or produces a trivial puzzle.
+ */
+export function generateSokobanRows(levelIndex = SOKOBAN_LEVELS.length, rng = Math.random) {
+  const index = Math.max(0, Math.floor(levelIndex));
+  const width = 9;
+  const height = 8;
+  const dirs = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+  const key = (r, c) => `${r},${c}`;
+  const shuffle = (list) => {
+    for (let i = list.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  };
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const wall = Array.from({ length: height }, () => Array(width).fill(false));
+    for (let r = 0; r < height; r += 1) {
+      for (let c = 0; c < width; c += 1) {
+        if (r === 0 || c === 0 || r === height - 1 || c === width - 1) wall[r][c] = true;
+      }
+    }
+    const interior = [];
+    for (let r = 1; r < height - 1; r += 1) {
+      for (let c = 1; c < width - 1; c += 1) interior.push([r, c]);
+    }
+    const wallCount = 1 + Math.floor(rng() * 3);
+    for (let i = 0; i < wallCount; i += 1) {
+      const [r, c] = interior.splice(Math.floor(rng() * interior.length), 1)[0];
+      wall[r][c] = true;
+    }
+    const floors = [];
+    for (let r = 1; r < height - 1; r += 1) {
+      for (let c = 1; c < width - 1; c += 1) {
+        if (!wall[r][c]) floors.push([r, c]);
+      }
+    }
+    const goalCount = 2 + Math.floor(rng() * (index >= 80 ? 3 : 2));
+    const goals = shuffle([...floors]).slice(0, goalCount);
+    const boxes = new Set(goals.map(([r, c]) => key(r, c)));
+    let player = floors[Math.floor(rng() * floors.length)];
+    while (boxes.has(key(player[0], player[1]))) player = floors[Math.floor(rng() * floors.length)];
+    const floor = (r, c) => r > 0 && r < height - 1 && c > 0 && c < width - 1 && !wall[r][c];
+    const steps = 25 + Math.min(60, Math.floor(index / 3));
+    for (let step = 0; step < steps; step += 1) {
+      const options = [];
+      for (const [dr, dc] of dirs) {
+        const nr = player[0] + dr;
+        const nc = player[1] + dc;
+        if (floor(nr, nc) && !boxes.has(key(nr, nc))) options.push({ type: 'move', dr, dc });
+      }
+      for (const box of boxes) {
+        const [br, bc] = box.split(',').map(Number);
+        for (const [dr, dc] of dirs) {
+          const pr = br - dr;
+          const pc = bc - dc;
+          const tr = br - 2 * dr;
+          const tc = bc - 2 * dc;
+          if (player[0] === pr && player[1] === pc && floor(tr, tc) && !boxes.has(key(tr, tc))) {
+            options.push({ type: 'pull', box, dr, dc });
+          }
+        }
+      }
+      if (!options.length) break;
+      const option = options[Math.floor(rng() * options.length)];
+      if (option.type === 'move') {
+        player = [player[0] + option.dr, player[1] + option.dc];
+      } else {
+        const [br, bc] = option.box.split(',').map(Number);
+        const pr = br - option.dr;
+        const pc = bc - option.dc;
+        boxes.delete(option.box);
+        boxes.add(key(pr, pc));
+        player = [br - 2 * option.dr, bc - 2 * option.dc];
+      }
+    }
+    const rows = [];
+    for (let r = 0; r < height; r += 1) {
+      let row = '';
+      for (let c = 0; c < width; c += 1) {
+        const goal = goals.some(([gr, gc]) => gr === r && gc === c);
+        const box = boxes.has(key(r, c));
+        const atPlayer = player[0] === r && player[1] === c;
+        if (wall[r][c]) row += '#';
+        else if (atPlayer) row += goal ? '+' : '@';
+        else if (box) row += goal ? '*' : '$';
+        else row += goal ? '.' : ' ';
+      }
+      rows.push(row);
+    }
+    const start = parseSokobanLevel(rows);
+    if (isSokobanSolved(start)) continue;
+    const solved = solveSokoban(rows, 120000);
+    if (solved.solved && solved.moves >= 4) return rows;
+  }
+  return SOKOBAN_LEVELS[Math.min(SOKOBAN_LEVELS.length - 1, index % SOKOBAN_LEVELS.length)];
 }
 
 export function solveSokoban(rows, maxVisited = 200000) {

@@ -4,16 +4,26 @@ import {
   SOKOBAN_LEVELS,
   SOKOBAN_MODES,
   cloneSokobanState,
+  generateSokobanRows,
   isSokobanSolved,
   moveSokoban,
   parseSokobanLevel,
   sokobanCellKind,
+  sokobanLevelForMode,
   sokobanModeConfig,
   solveSokoban,
 } from '../src/logic/sokoban.js';
 
+function seededRng(seed = 424242) {
+  let value = seed >>> 0;
+  return () => {
+    value = (value * 1664525 + 1013904223) >>> 0;
+    return value / 0x100000000;
+  };
+}
+
 test('every level is rectangular, has one player, and equal boxes and goals', () => {
-  assert.ok(SOKOBAN_LEVELS.length >= SOKOBAN_MODES.standard.levelCount);
+  assert.equal(SOKOBAN_LEVELS.length, 10);
   for (const rows of SOKOBAN_LEVELS) {
     const widths = new Set(rows.map((row) => row.length));
     assert.equal(widths.size, 1);
@@ -104,6 +114,22 @@ test('cloning a state makes independent sets and player coordinates', () => {
   copy.player.c = 99;
   assert.equal(state.boxes.has('2,2'), false);
   assert.equal(state.player.c, 1);
-  assert.equal(sokobanModeConfig('easy').levelCount, 6);
-  assert.equal(sokobanModeConfig('standard').levelCount, 10);
+  assert.equal(sokobanModeConfig('easy').levelCount, 999);
+  assert.equal(sokobanModeConfig('standard').levelCount, 999);
+});
+
+test('sokoban generates verified endless rooms after the ten handcrafted levels', () => {
+  for (const index of [10, 50, 200]) {
+    const rows = generateSokobanRows(index, seededRng(index * 13 + 7));
+    const state = parseSokobanLevel(rows);
+    assert.ok(state.player);
+    assert.equal(state.boxes.size, state.goals.size);
+    assert.equal(isSokobanSolved(state), false);
+    const result = solveSokoban(rows, 150000);
+    assert.equal(result.solved, true, `generated level ${index + 1} should be solvable`);
+    assert.ok(result.moves >= 4);
+  }
+  const state = sokobanLevelForMode('standard', 25);
+  assert.ok(state.player);
+  assert.equal(state.boxes.size, state.goals.size);
 });
