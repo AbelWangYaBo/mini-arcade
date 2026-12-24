@@ -146,9 +146,50 @@ function profileStripMarkup() {
       <div class="profile-strip__actions">
         <button class="btn btn--coral btn--small" id="daily-random" type="button">${icon('target', 16)} 今日随机挑战</button>
         <button class="btn btn--ghost btn--small" id="open-achievements" type="button">${icon('trophy', 16)} 成就墙</button>
+        <button class="btn btn--ghost btn--small" id="share-card" type="button">${icon('download', 16)} 复制成绩卡</button>
       </div>
     </section>
   `;
+}
+
+function buildShareCardText() {
+  const today = getLocalDateKey();
+  const dailyCount = getDailyCount(profile, today);
+  const streak = getDailyStreak(profile, today);
+  const unlocked = getUnlockedAchievementCount(profile);
+  const quests = getDailyQuests(profile, today);
+  const done = quests.filter((quest) => quest.done).length;
+  const weekly = getWeeklyProgress(profile, today);
+  return [
+    '四两游乐场 · 今日成绩卡',
+    today,
+    `今日挑战 ${dailyCount} / ${GAMES.length} · 连续 ${streak} 天`,
+    `今日任务 ${done} / 3 · 本周已玩 ${weekly.days} / ${weekly.target} 天`,
+    `成就 ${unlocked} / ${ACHIEVEMENT_TOTAL} · 累计 ${profile.stats.plays || 0} 局`,
+    '来玩一局：https://abelwangyabo.github.io/mini-arcade/',
+  ].join('\n');
+}
+
+async function copyShareCard() {
+  const text = buildShareCardText();
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    showToast('成绩卡已复制，去分享吧');
+  } catch {
+    showToast('复制失败，请手动截图分享');
+  }
 }
 
 function questTargetGame(questId) {
@@ -829,6 +870,7 @@ function renderHome() {
   });
   document.getElementById('open-save')?.addEventListener('click', openSaveModal);
   document.getElementById('open-achievements')?.addEventListener('click', openAchievementsModal);
+  document.getElementById('share-card')?.addEventListener('click', copyShareCard);
   document.getElementById('daily-random')?.addEventListener('click', () => {
     const today = getLocalDateKey();
     const undone = GAMES.filter((game) => !getDailyRecord(profile, game.id, today));
