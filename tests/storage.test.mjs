@@ -37,3 +37,11 @@ test('invalid save text and unrelated keys are rejected', () => {
   assert.equal(importSaveData(JSON.stringify({ data: { other: 'x' } })).ok, false);
   assert.equal(importSaveData(JSON.stringify({ data: { 'arcade-best': 5 } })).ok, false);
 });
+
+test('save export includes the marble meta key used by dew and gardeners', () => {
+  setItem('arcade-marble-meta', JSON.stringify({ dew: 80, unlocked: ['gardener', 'dew'], active: 'dew' }));
+  const parsed = JSON.parse(exportSaveData());
+  assert.ok(parsed.data['arcade-marble-meta']);
+  assert.match(parsed.data['arcade-marble-meta'], /"active":"dew"/);
+  removeItem('arcade-marble-meta');
+});
