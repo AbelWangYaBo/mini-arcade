@@ -5211,3 +5211,28 @@ kbd {
     padding: 16px;
   }
 }
+
+/* 320px 窄屏：顶栏紧凑，避免音效按钮溢出视口 */
+@media (max-width: 360px) {
+  .game-topbar__inner {
+    gap: 8px;
+  }
+
+  .game-topbar__actions {
+    gap: 6px;
+  }
+
+  .game-topbar .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .game-topbar .pill-btn {
+    padding: 8px 11px;
+  }
+
+  .game-topbar .text-btn {
+    gap: 4px;
+    font-size: 12px;
+  }
+}
