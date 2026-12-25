@@ -88,6 +88,35 @@ function tileMarkup(item, submitted) {
   return `<div class="handle-tile is-${item.state}" role="gridcell" aria-label="${item.char}，${STATE_LABEL[item.state]}；拼音 ${item.text}，${STATE_LABEL[pinyinState]}"><strong>${item.char}</strong><small class="handle-pinyin is-${pinyinState}">${item.text}</small></div>`;
 }
 
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fall through to the legacy copy path (also covers denied clipboard permissions)
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } finally {
+      area.remove();
+    }
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
 export function mountHandle(root, ctx) {
   const limit = handleGuessLimit(ctx.mode);
   let answer = null;
@@ -209,12 +238,10 @@ export function mountHandle(root, ctx) {
       </div>
     `;
     els.overlay.querySelector('#handle-again')?.addEventListener('click', () => ctx.restart());
-    els.overlay.querySelector('#handle-share')?.addEventListener('click', () => {
+    els.overlay.querySelector('#handle-share')?.addEventListener('click', async () => {
       const text = handleShareText({ results, guesses: guesses.length, limit, daily: Boolean(ctx.dailyDate) });
-      const done = () => ctx.toast?.('已复制汉兜战绩，去分享吧');
-      const fail = () => ctx.toast?.('复制失败，可以截图分享');
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done).catch(fail);
-      else fail();
+      const copied = await copyText(text);
+      ctx.toast?.(copied ? '已复制汉兜战绩，去分享吧' : '复制失败，可以截图分享');
     });
     els.overlay.querySelector('#handle-exit')?.addEventListener('click', () => ctx.exit());
     els.overlay.querySelector('#handle-again')?.focus();
