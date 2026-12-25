@@ -5196,3 +5196,11 @@ kbd {
   color: #4f7c5a !important;
   font-weight: 700;
 }
+
+/* 弹珠花园：小屏结果卡顶对齐，避免居中溢出时顶部被裁 */
+@media (max-width: 780px) {
+  .marble-game .result-overlay {
+    align-items: flex-start;
+    padding: 16px;
+  }
+}

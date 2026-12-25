@@ -69,8 +69,8 @@ function template() {
                 </g>
               </svg>
               <div class="watersort-board" id="watersort-board" role="group" aria-label="水排序花园玻璃试管区"></div>
-              <div id="watersort-overlay"></div>
             </div>
+            <div id="watersort-overlay"></div>
             <div class="watersort-actions">
               <button class="btn btn--ghost btn--small" id="watersort-hint" type="button">${icon('sparkles', 15)} 提示 <span id="watersort-hints-left"></span></button>
               <button class="btn btn--ghost btn--small" id="watersort-undo" type="button">${icon('undo', 15)} 撤销</button>
