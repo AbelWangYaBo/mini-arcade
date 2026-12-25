@@ -809,6 +809,7 @@ function currentContext() {
   return {
     mode: state.mode,
     variant: state.variant,
+    dailyDate: state.dailyDate,
     playSfx: (name) => audio.play(name),
     toast: showToast,
     onFinish: handleFinish,

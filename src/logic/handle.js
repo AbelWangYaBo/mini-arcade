@@ -81,3 +81,11 @@ export function handleScore({ guesses, limit, won }) {
   const max = Math.max(1, Number(limit) || 6);
   return Math.max(100, (max - used + 1) * 100);
 }
+
+export function handleShareText({ results, guesses, limit, daily = false }) {
+  const toEmoji = (states) => states.map((state) => (state === 'green' ? '🟩' : state === 'yellow' ? '🟨' : '⬜')).join('');
+  const rows = (results || [])
+    .map((result) => `${toEmoji(result.chars.map((item) => item.state))} ${toEmoji(result.pinyin.map((item) => item.state))}`)
+    .join('\n');
+  return `四两游乐场 · 汉兜 ${guesses}/${limit}${daily ? ' · 每日' : ''}\n字 拼音\n${rows}\n🟩 位置对 · 🟨 有但位置不对 · ⬜ 没有`;
+}

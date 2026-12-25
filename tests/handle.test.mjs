@@ -5,6 +5,7 @@ import {
   getHandlePinyin,
   handleGuessLimit,
   handleScore,
+  handleShareText,
   handleWordPool,
   isHandleWord,
   pickHandleAnswer,
@@ -90,4 +91,20 @@ test('pinyin lookup covers the full merged bank', () => {
   assert.equal(getHandlePinyin('not-a-word').length, 4);
   const invalid = scoreHandleGuess('画龙点睛', '画龙');
   assert.equal(invalid, null);
+});
+
+test('handle share text turns char and pinyin states into emoji rows', () => {
+  const text = handleShareText({
+    guesses: 2,
+    limit: 6,
+    daily: true,
+    results: [
+      { chars: [{ state: 'gray' }, { state: 'gray' }, { state: 'gray' }, { state: 'yellow' }], pinyin: [{ state: 'gray' }, { state: 'gray' }, { state: 'gray' }, { state: 'green' }] },
+      { chars: [{ state: 'green' }, { state: 'green' }, { state: 'green' }, { state: 'green' }], pinyin: [{ state: 'green' }, { state: 'green' }, { state: 'green' }, { state: 'green' }] },
+    ],
+  });
+  assert.match(text, /四两游乐场 · 汉兜 2\/6 · 每日/);
+  assert.match(text, /⬜⬜⬜🟨 ⬜⬜⬜🟩/);
+  assert.match(text, /🟩🟩🟩🟩 🟩🟩🟩🟩/);
+  assert.match(text, /🟩 位置对/);
 });

@@ -2,6 +2,7 @@ import {
   getHandlePinyin,
   handleGuessLimit,
   handleScore,
+  handleShareText,
   isHandleWord,
   normalizeHandleWord,
   pickHandleAnswer,
@@ -200,6 +201,7 @@ export function mountHandle(root, ctx) {
           </div>
           <div class="result-card__actions">
             <button class="btn btn--coral" type="button" id="handle-again">再来一局 ${icon('restart', 16)}</button>
+            <button class="btn btn--ghost" type="button" id="handle-share">${icon('sparkles', 16)} 复制战绩</button>
             <a class="btn btn--ghost" href="#/play/idiom">换回限时拼字</a>
             <button class="btn btn--ghost" type="button" id="handle-exit">回到游乐场</button>
           </div>
@@ -207,6 +209,13 @@ export function mountHandle(root, ctx) {
       </div>
     `;
     els.overlay.querySelector('#handle-again')?.addEventListener('click', () => ctx.restart());
+    els.overlay.querySelector('#handle-share')?.addEventListener('click', () => {
+      const text = handleShareText({ results, guesses: guesses.length, limit, daily: Boolean(ctx.dailyDate) });
+      const done = () => ctx.toast?.('已复制汉兜战绩，去分享吧');
+      const fail = () => ctx.toast?.('复制失败，可以截图分享');
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done).catch(fail);
+      else fail();
+    });
     els.overlay.querySelector('#handle-exit')?.addEventListener('click', () => ctx.exit());
     els.overlay.querySelector('#handle-again')?.focus();
   }
