@@ -15,7 +15,7 @@ for (let i = 0; i < COUNT; i += 1) {
   const line = poem.lines[Math.floor(poem.lines.length / 2)];
   if (seen.has(line)) continue;
   seen.add(line);
-  picks.push({ line, title: poem.title, author: poem.author });
+  picks.push({ line, title: poem.title, author: poem.author, lines: [...poem.lines] });
 }
 if (picks.length !== COUNT) throw new Error(`daily poem picks: ${picks.length}`);
 fs.writeFileSync(

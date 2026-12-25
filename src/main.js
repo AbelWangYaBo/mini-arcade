@@ -538,6 +538,10 @@ function dailyPoemMarkup() {
         <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> TODAY'S LINE · 今日诗签</p>
         <h2 id="daily-poem-title">「${poem.line}」</h2>
         <p>《${poem.title}》 · ${poem.author} · 每天一句，和今天的小片刻对上。</p>
+        <details class="poem-strip__full">
+          <summary>展开全诗</summary>
+          <div class="poem-strip__lines">${poem.lines.map((line) => `<span>${line}</span>`).join('')}</div>
+        </details>
       </div>
       <a class="btn btn--ghost poem-strip__link" href="#/play/idiom?mode=feihua">去飞花令连诗 ${icon('arrow-right', 16)}</a>
     </section>

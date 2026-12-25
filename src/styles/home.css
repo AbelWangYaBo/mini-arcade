@@ -1790,6 +1790,30 @@
   white-space: nowrap;
 }
 
+.poem-strip__full {
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.poem-strip__full summary {
+  width: fit-content;
+  cursor: pointer;
+  color: #4f7c5a;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.poem-strip__lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
 @media (max-width: 780px) {
   .poem-strip {
     align-items: flex-start;

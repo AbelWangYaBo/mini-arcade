@@ -9,6 +9,8 @@ test('daily poem bank has 31 unique valid lines with title and author', () => {
     assert.ok([5, 7].includes([...item.line].length), item.line);
     assert.ok(item.title.length >= 2);
     assert.ok(item.author.length >= 2);
+    assert.ok(Array.isArray(item.lines) && item.lines.length >= 2, item.title);
+    assert.ok(item.lines.includes(item.line), item.title);
   }
 });
 
