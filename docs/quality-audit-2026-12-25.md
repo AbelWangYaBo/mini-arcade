@@ -154,3 +154,8 @@
 
 - 新增 `src/games/idiom-modes.js` + `src/styles/idiom-modes.css`：限时拼字 / 汉兜 / 飞花令 三 tab，当前项 `is-active` + `aria-current="page"`；quiz/handle/feihua 三页共用，daily 路由 active 仍正确。
 - 独立 Chrome（5180 / index-VDU1uyFn.js）：6 连真实点击切换全成功；1440 nav 单行、390 三 tab 各 107×33 等分无换行无溢出、命中；quiz/handle/feihua 原有流程回归通过；0 console error / 0 失败请求。证据 `.artifacts/v2119-modes/`。
+
+## v21.20 / v21.21：原始超进化 · 相邻同阶合并预览
+
+- 选中一只神兽后，相邻同阶（会自动合体）的格子加 `.is-merge-preview` + 绿色高亮 + 右上「可合体」标签；aria-label 追加说明。
+- QA v21.20 发现 390 下标签遮住神兽名字（overlapName 116px²）；v21.21 挪到右上、移动端 8px 字；复测 overlapName=0 / overlapBadge=0 / 不遮邻格、不裁切；1440 不回归；点预览格/取消/滑入后预览清除，滑动/连锁/提示原逻辑通过；0 console error。证据 `.artifacts/v2121-primal/`。
