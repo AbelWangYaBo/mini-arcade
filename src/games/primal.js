@@ -960,7 +960,13 @@ export function mountPrimal(root, ctx) {
     const cell = event.target.closest('.primal-cell');
     if (!cell) return;
     const from = Number(cell.dataset.index);
-    if (!state.cells[from] && selected === null) return;
+    if (!state.cells[from] && selected === null) {
+      if (hintMove) {
+        hintMove = null;
+        renderAll();
+      }
+      return;
+    }
     drag = {
       pointerId: event.pointerId,
       from,
