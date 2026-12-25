@@ -47,6 +47,7 @@ function template(limit) {
           </section>
           <div class="handle-actions">
             <button class="btn btn--ghost" id="handle-restart" type="button">${icon('restart', 16)} 重新开局</button>
+            <button class="btn btn--ghost" id="handle-hint-btn" type="button">${icon('sparkles', 16)} 提示一个字</button>
             <a class="btn btn--ghost" href="#/play/idiom?mode=handle&daily=${getLocalDateKey()}">${icon('clock', 16)} 每日汉兜</a>
             <a class="btn btn--ghost" href="#/play/idiom">${icon('book', 16)} 换回限时拼字</a>
             <p>每局一个四字成语，最多 ${limit} 次机会；绿色表示字和位置都对。</p>
@@ -99,6 +100,8 @@ export function mountHandle(root, ctx) {
   let destroyed = false;
   let usedWords = new Set();
   let pending = null;
+  let hintUsed = false;
+  let hintPos = -1;
 
   root.innerHTML = template(limit);
   const els = {
@@ -111,6 +114,7 @@ export function mountHandle(root, ctx) {
     score: root.querySelector('#handle-score'),
     round: root.querySelector('#handle-round'),
     restart: root.querySelector('#handle-restart'),
+    hintBtn: root.querySelector('#handle-hint-btn'),
     limit: root.querySelector('#handle-limit'),
   };
   els.limit.textContent = String(limit);
@@ -149,6 +153,7 @@ export function mountHandle(root, ctx) {
     els.round.textContent = `第 ${roundCount} 局`;
     els.submit.disabled = finished || paused;
     els.input.disabled = finished || paused;
+    els.hintBtn.disabled = finished || paused || hintUsed;
     els.restart.disabled = paused && false;
   }
 
@@ -163,6 +168,8 @@ export function mountHandle(root, ctx) {
     finished = false;
     won = false;
     paused = false;
+    hintUsed = false;
+    hintPos = -1;
     els.input.value = '';
     els.overlay.innerHTML = '';
     els.hint.textContent = '输入一个四字成语；每个字和它的拼音都会给出绿 / 黄 / 灰提示。';
@@ -202,6 +209,23 @@ export function mountHandle(root, ctx) {
     els.overlay.querySelector('#handle-again')?.addEventListener('click', () => ctx.restart());
     els.overlay.querySelector('#handle-exit')?.addEventListener('click', () => ctx.exit());
     els.overlay.querySelector('#handle-again')?.focus();
+  }
+
+  function revealHint() {
+    if (finished || paused || hintUsed) return;
+    const greenPositions = new Set();
+    for (const result of results) {
+      result.chars.forEach((item, index) => {
+        if (item.state === 'green') greenPositions.add(index);
+      });
+    }
+    const candidates = [...answer.word].map((_, index) => index).filter((index) => !greenPositions.has(index));
+    const pool = candidates.length ? candidates : [...answer.word].map((_, index) => index);
+    hintPos = pool[Math.floor(Math.random() * pool.length)];
+    hintUsed = true;
+    els.hint.textContent = `提示：第 ${hintPos + 1} 位是「${answer.word[hintPos]}」，读作 ${answer.pinyin[hintPos]}。`;
+    ctx.playSfx('sparkle');
+    updateHud();
   }
 
   function finishRound(isWin) {
@@ -263,6 +287,7 @@ export function mountHandle(root, ctx) {
     els.input.focus({ preventScroll: true });
   });
   els.restart.addEventListener('click', () => ctx.restart());
+  els.hintBtn.addEventListener('click', revealHint);
 
   startRound();
 
@@ -299,6 +324,8 @@ export function mountHandle(root, ctx) {
       finished,
       won,
       paused,
+      hintUsed,
+      hintPos,
     });
     handle.debugGuess = (word) => submitGuess(word, { silent: true });
     handle.debugAnswer = () => answer?.word;
