@@ -106,6 +106,17 @@ test('the poetry bank is large, unique, and every line is five or seven characte
   assert.equal(keys.size, POEMS.reduce((sum, poem) => sum + poem.lines.length, 0));
 });
 
+test('expanded bank has no dirty punctuation and no duplicate poem bodies', () => {
+  for (const item of IDIOMS) {
+    assert.ok(!/[◇×‖[\]<>]/.test(item.meaning), `${item.word}: ${item.meaning}`);
+  }
+  const signatures = new Set(POEMS.map((poem) => poem.lines.join('|')));
+  assert.equal(signatures.size, POEMS.length);
+  for (const poem of POEMS) {
+    for (const line of poem.lines) assert.ok(!/[\[\]<>]/.test(line), `${poem.title}: ${line}`);
+  }
+});
+
 test('poetry picks never ask for the first line and avoid used lines until exhausted', () => {
   const rng = seededRng(13);
   const all = POEMS.flatMap((poem) =>

@@ -258,10 +258,10 @@ export const IDIOMS = [
   ...GENERATED_IDIOMS.filter((item) => !baseWords.has(item.word)),
 ];
 
-const basePoemKeys = new Set(BASE_POEMS.map((poem) => `${poem.title}::${poem.author}`));
+const basePoemSignatures = new Set(BASE_POEMS.map((poem) => poem.lines.join('|')));
 export const POEMS = [
   ...BASE_POEMS,
-  ...GENERATED_POEMS.filter((poem) => !basePoemKeys.has(`${poem.title}::${poem.author}`)),
+  ...GENERATED_POEMS.filter((poem) => !basePoemSignatures.has(poem.lines.join('|'))),
 ];
 
 export const IDIOM_CHARACTER_POOL = [
@@ -320,7 +320,7 @@ export function pickIdiomEntry(usedWords, rng = Math.random) {
 }
 
 export function poemLineKey(poem, lineIndex) {
-  return `${poem.title}::${poem.author}::${lineIndex}`;
+  return `${poem.title}::${poem.author}::${poem.lines.join('|')}::${lineIndex}`;
 }
 
 export function pickPoetryLine(usedKeys, rng = Math.random) {

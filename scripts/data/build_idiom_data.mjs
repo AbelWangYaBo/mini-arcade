@@ -27,8 +27,12 @@ function readJson(name) {
 function cleanMeaning(text, word) {
   let value = String(text || '')
     .replaceAll('～', word)
+    .replace(/[◇×‖]/g, '；')
+    .replace(/[①②③④⑤⑥⑦⑧⑨⑩]/g, '')
     .replace(/\s+/g, '')
     .replace(/^["“”'‘’]+|["“”'‘’]+$/g, '')
+    .replace(/；+/g, '；')
+    .replace(/^；|；$/g, '')
     .trim();
   const sentence = value.match(/^(.{8,90}?[。！？])/);
   if (sentence) value = sentence[1];
@@ -64,16 +68,20 @@ function buildPoems() {
   const toSimplified = Converter({ from: 't', to: 'cn' });
   const raw = readJson('tangshi300.json');
   const seen = new Set();
+  const seenLines = new Set();
+  // A handful of Tang-300 entries are duplicate copies / clearly wrong attributions.
+  const skip = new Set(['赤壁::李商隐', '访羊尊师::孙革', '故行宫::王建', '春宫怨::周朴', '寄人::张佖']);
   const poems = [];
   for (const entry of raw) {
     const title = toSimplified(String(entry.title || '').trim()).replace(/\s+/g, '');
     const author = toSimplified(String(entry.author || '').trim()).replace(/\s+/g, '');
     if (title.length < 2 || author.length < 2) continue;
+    if (skip.has(`${title}::${author}`)) continue;
     const lines = [];
     for (const paragraph of entry.paragraphs || []) {
       const simplified = toSimplified(String(paragraph || ''));
       for (const clause of simplified.split(/[，。！？；、\s]+/)) {
-        const line = clause.trim();
+        const line = clause.replace(/[\[\]【】]/g, '').trim();
         if (line) lines.push(line);
       }
     }
@@ -82,6 +90,9 @@ function buildPoems() {
     const key = `${title}::${author}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    const signature = lines.join('|');
+    if (seenLines.has(signature)) continue;
+    seenLines.add(signature);
     poems.push({ title, author, lines });
   }
   return poems;
