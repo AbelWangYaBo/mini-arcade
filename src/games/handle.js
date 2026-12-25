@@ -11,6 +11,7 @@ import {
 import { icon } from '../lib/icons.js';
 import { formatScore, clamp } from '../lib/utils.js';
 import { getLocalDateKey } from '../lib/profile.js';
+import { idiomModeNavMarkup } from './idiom-modes.js';
 
 const STATE_LABEL = { green: '位置正确', yellow: '存在但位置不对', gray: '不在答案中' };
 let globalRound = 0;
@@ -20,6 +21,7 @@ function template(limit) {
     <div class="handle-game">
       <div class="play-layout">
         <div class="play-main">
+          ${idiomModeNavMarkup('handle')}
           <section class="stage-wrap handle-stage">
             <div class="stage-bar">
               <div class="hud-row">

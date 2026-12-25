@@ -12,12 +12,14 @@ import { icon } from '../lib/icons.js';
 import { formatScore, clamp } from '../lib/utils.js';
 import { mountHandle } from './handle.js';
 import { mountFeihua } from './feihua.js';
+import { idiomModeNavMarkup } from './idiom-modes.js';
 
 function template() {
   return `
     <div class="idiom-game">
       <div class="play-layout">
         <div class="play-main">
+          ${idiomModeNavMarkup('quiz')}
           <section class="stage-wrap idiom-stage">
             <div class="stage-bar">
               <div class="hud-row">

@@ -9,12 +9,14 @@ import {
 import { icon } from '../lib/icons.js';
 import { formatScore } from '../lib/utils.js';
 import { getLocalDateKey } from '../lib/profile.js';
+import { idiomModeNavMarkup } from './idiom-modes.js';
 
 function template() {
   return `
     <div class="feihua-game">
       <div class="play-layout">
         <div class="play-main">
+          ${idiomModeNavMarkup('feihua')}
           <section class="stage-wrap feihua-stage">
             <div class="stage-bar">
               <div class="hud-row">

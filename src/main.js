@@ -8,6 +8,7 @@ import './styles/rush-v2.css';
 import './styles/matchpark-v2.css';
 import './styles/handle-v2.css';
 import './styles/feihua-v2.css';
+import './styles/idiom-modes.css';
 import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
 import { icon } from './lib/icons.js';
 import { createAudio } from './lib/audio.js';
