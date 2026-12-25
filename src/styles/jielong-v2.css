@@ -319,6 +319,44 @@
   margin: 6px 0 2px;
 }
 
+.jielong-result-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 5px;
+  margin: 2px 0 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(63, 110, 91, 0.08);
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.jielong-result-chain b {
+  margin-right: 2px;
+  color: var(--jl-sage);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.jielong-result-chain span {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 252, 243, 0.9);
+  color: var(--jl-sage);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.jielong-result-chain i {
+  color: #b5ad9c;
+  font-style: normal;
+  font-size: 10px;
+}
+
 @media (max-width: 780px) {
   .jielong-word {
     gap: 5px;

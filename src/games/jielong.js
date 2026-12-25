@@ -205,6 +205,7 @@ export function mountJielong(root, ctx) {
           <p class="eyebrow">JIELONG · ${correctCount} / ${JIELONG_ROUNDS}</p>
           <h2 id="jielong-result-title">${won ? '成语接龙，六棒连成！' : '时间到，接龙停在半路'}</h2>
           <p class="result-card__desc">${won ? '首尾相接，一棒不落。再来一局，试试更短的用时和更高的连对。' : '先看当前成语的末字，再扫选项的第一个字；下一局会换一组成语。'}</p>
+          ${trail.length ? `<div class="jielong-result-chain" aria-label="本局已接成语"><b>已接</b>${trail.map((word, index) => `${index ? '<i>→</i>' : ''}<span>${word}</span>`).join('')}</div>` : ''}
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${formatScore(score)}</strong><span>本局得分</span></div>
             <div class="result-card__stat"><strong>${correctCount} / ${JIELONG_ROUNDS}</strong><span>接对棒数</span></div>
