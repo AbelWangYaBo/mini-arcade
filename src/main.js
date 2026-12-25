@@ -229,11 +229,21 @@ function guidanceMarkup() {
     .sort((a, b) => b.at.localeCompare(a.at))[0]?.game;
   let almost = null;
   for (const game of GAMES) {
+    if (game.id === last?.id) continue;
     const best = bestAll[game.id];
     if (!best) continue;
     const info = getMilestoneInfo(game.id, best);
     if (info.next === null || info.remaining <= 0) continue;
     if (!almost || info.remaining < almost.remaining) almost = { game, info };
+  }
+  let almostIsSameAsLast = false;
+  if (!almost && last) {
+    const best = bestAll[last.id];
+    const info = best ? getMilestoneInfo(last.id, best) : null;
+    if (info && info.next !== null && info.remaining > 0) {
+      almost = { game: last, info };
+      almostIsSameAsLast = true;
+    }
   }
   const recommend = GAMES.find((game) => !getDailyRecord(profile, game.id, today) && !played[game.id]) ||
     GAMES.find((game) => !getDailyRecord(profile, game.id, today)) ||
@@ -249,7 +259,7 @@ function guidanceMarkup() {
   }
   if (almost) {
     cards.push({
-      kicker: '差一点成就',
+      kicker: almostIsSameAsLast ? '继续冲分' : '差一点成就',
       game: almost.game,
       line: `再拿 ${almost.info.remaining} 分到${almost.info.nextLabel}`,
       daily: false,
