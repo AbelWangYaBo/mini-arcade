@@ -1,0 +1,46 @@
+# mini-arcade · 持续运行状态（2026-12-25 21:00）
+
+> 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
+
+## 当前版本
+
+- 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
+- 最新代码 commit：`f330906`（docs 记录 v21.35–37）；代码 commit `3b909ec`。
+- 主包：`index-B2vznJnY.js`；**253 tests pass**；19 款 / 95 成就。
+- 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
+- 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`（都服务 `dist`；不要重启/HMR）。
+- A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）。
+- 定时自动续作：`schedule-68a19996-81cd-44a8-953b-fe66a2420f59`，每小时（21:00 起）向本 session 发继续指令。
+- 持续 goal 已跑满 20 轮（round-limit blocked，非任务完成）；scheduled task 负责接续。
+
+## 字字成章（当前旗舰候选）
+
+- 题库：**1,315 成语 / 313 首古诗词**（MIT 公开数据 + 手写；`docs/data-sources.md`；清洗 `◇×‖[]`、按诗句签名去重）。
+- 4 个模式（顶部 4 tab）：
+  1. **限时拼字**：`#/play/idiom`（原玩法，看释义拼四字成语 / 挑战含诗词）
+  2. **汉兜**：`#/play/idiom?mode=handle`（Wordle；6/8 次；字+拼音绿黄灰；提示一个字；每日；结算释义；复制战绩含 LAN http 回退）
+  3. **飞花令**：`#/play/idiom?mode=feihua`（5×5 字阵连五言诗；5 句；提示下一步；每日）
+  4. **成语接龙**：`#/play/idiom?mode=jielong`（4 选 1 首尾相接；6 棒；挑战 60s/轻松 70s；累计连对分；每日）
+- 首页：编辑精选（marble/primal/watersort）→ FRESH MODES 3 卡（汉兜/飞花令/接龙）→ 后续区块。
+- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；sw v4；19 张封面离线缓存。
+
+## 最近质量修复（320 窄屏）
+
+- 移动端结果 overlay 顶对齐（handle/jielong/feihua/marble）；结果按钮 `focus({preventScroll:true})`。
+- 水排序 `#watersort-overlay` 移出 `board-wrap` 的 `isolation:isolate` stacking context，避免顶栏盖住结算卡。
+- 320 汉兜/接龙/飞花令/弹珠/水排序/限时拼字均已 robot-dev 复测；390/1440 不回归。
+
+## 其他已做
+
+- 弹珠：一球多橙连击、最后一颗慢镜头 +150。
+- 水排序：999 关颜色曲线、9 色 11 管。
+- 原始超进化：相邻同阶自动合并/连锁；合并预览（v21.20/21）；提示一步（v21.29/30）。
+- 三张 Blender 新封面（matchpark/robot/parking）；编辑精选；首页 3 卡。
+
+## 待做 / 可继续
+
+- **320 全游戏结算卡扫雷**：robot-dev 正在扫其余 16 款；有结果后修。
+- 原始超进化：连锁反馈/目标进度还可再打磨。
+- 音频：`mmx` 1.0.31 CLI 无 `music` 子命令，BGM 暂缓；现有 WebAudio SFX 保留（见 `docs/requirements.md`）。
+- 旧弱项游戏：无敌消除/进化小兵/小人大作战/火眼金睛等，按质量优先不平均投入。
+- 每次改完：`pnpm test` → `pnpm build` → commit/push → `gh run watch` → curl 确认新 bundle → robot-dev 独立 Chrome QA → 记录 `docs/quality-audit-2026-12-25.md`。
