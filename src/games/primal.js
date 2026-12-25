@@ -305,6 +305,7 @@ function template() {
             <div id="primal-overlay"></div>
           </section>
           <div class="primal-actions">
+            <button class="btn btn--ghost" id="primal-hint-btn" type="button">${icon('sparkles', 16)} 提示一步</button>
             <button class="btn btn--ghost" id="primal-retry-trial" type="button">${icon('restart', 16)} 重来本试炼</button>
             <p>只有<strong>上下左右相邻的同阶神兽</strong>会自动合体，并连锁到稳定。你只需把神兽滑进相邻空格（点选 + 点空格，或拖拽）。棋盘被填满且没有相邻同阶可合体，本试炼就失败。</p>
           </div>
@@ -347,6 +348,7 @@ export function mountPrimal(root, ctx) {
   let runBaseElapsed = 0;
   let paused = false;
   let selected = null;
+  let hintMove = null;
   let drag = null;
   let ghost = null;
   let lastMerged = new Map();
@@ -380,6 +382,7 @@ export function mountPrimal(root, ctx) {
     spawnCost: root.querySelector('#primal-spawn-cost'),
     spawnNote: root.querySelector('#primal-spawn-note'),
     retry: root.querySelector('#primal-retry-trial'),
+    hintBtn: root.querySelector('#primal-hint-btn'),
     trialCard: root.querySelector('#primal-trial-card'),
     trialProgress: root.querySelector('#primal-trial-progress'),
     trialDesc: root.querySelector('#primal-trial-desc'),
@@ -423,6 +426,7 @@ export function mountPrimal(root, ctx) {
 
   function resetTransient() {
     selected = null;
+    hintMove = null;
     state.selected = null;
     lastMerged = new Map();
     lastSpawned = new Set();
@@ -479,16 +483,20 @@ export function mountPrimal(root, ctx) {
             originCell.level === cell.level &&
             arePrimalAdjacent(origin, index),
         );
+        const isHintFrom = hintMove?.from === index;
+        const isHintTo = hintMove?.to === index;
         if (goalMatch) classes.push('is-goal');
         if (cell.level >= PRIMAL_CREATURES.length) classes.push('is-max');
         if (selected === index) classes.push('is-selected');
         if (mergePreview) classes.push('is-merge-preview');
+        if (isHintFrom) classes.push('is-hint-from');
+        if (isHintTo) classes.push('is-hint-to');
         if (mergedInfo) classes.push('is-merged');
         if (lastSpawned.has(index)) classes.push('is-spawned');
         if (lastSlid === index) classes.push('is-slid');
         const style = mergedInfo ? ` style="--merge-step:${Math.max(0, mergedInfo.wave - 1)}"` : '';
         return `
-          <button class="${classes.join(' ')}" data-index="${index}" type="button" aria-label="${cellLabel(index)}${mergePreview ? '，与选中的神兽相邻且同阶，滑入旁边空格会自动合体' : ''}" aria-pressed="${selected === index}"${style}>
+          <button class="${classes.join(' ')}" data-index="${index}" type="button" aria-label="${cellLabel(index)}${mergePreview ? '，与选中的神兽相邻且同阶，滑入旁边空格会自动合体' : ''}${isHintFrom ? '，提示：从这里出发' : ''}${isHintTo ? '，提示：滑到这里' : ''}" aria-pressed="${selected === index}"${style}>
             <span class="primal-cell__badge">Lv.${cell.level}</span>
             <span class="primal-cell__art">${creatureArt(cell.level)}</span>
             <span class="primal-cell__name">${creatureName(cell.level)}</span>
@@ -777,6 +785,7 @@ export function mountPrimal(root, ctx) {
     }
 
     selected = null;
+    hintMove = null;
     state.selected = null;
     for (const level of result.codexLevels || []) updateCodex(level);
 
@@ -877,6 +886,7 @@ export function mountPrimal(root, ctx) {
 
   function handleTap(index) {
     if (state.phase !== 'playing') return;
+    hintMove = null;
     if (selected === null) {
       if (!state.cells[index]) return;
       selected = index;
@@ -910,6 +920,7 @@ export function mountPrimal(root, ctx) {
 
   function handleSpawn() {
     if (state.phase !== 'playing') return;
+    hintMove = null;
     const result = spawnPrimalWithUpgrades(state, Math.random);
     if (!result.ok) {
       if (result.reason === 'energy') ctx.toast('露珠还不够，等神兽们再产出一点');
@@ -1098,6 +1109,19 @@ export function mountPrimal(root, ctx) {
   }
 
   els.spawn.addEventListener('click', handleSpawn);
+  els.hintBtn.addEventListener('click', () => {
+    if (state.phase !== 'playing' || paused) return;
+    const move = findPrimalMergeMove(state.cells, { trial: state.trial });
+    if (!move) {
+      els.hint.textContent = '现在没有可合体的走法了：先重来本试炼，换个摆法。';
+      return;
+    }
+    hintMove = { from: move.from, to: move.to };
+    selected = null;
+    state.selected = null;
+    ctx.playSfx('sparkle');
+    renderAll();
+  });
   els.retry.addEventListener('click', retryTrial);
   els.board.addEventListener('pointerdown', onPointerDown);
   els.board.addEventListener('click', onBoardClick);
@@ -1154,6 +1178,7 @@ export function mountPrimal(root, ctx) {
         paused,
         finished: state.phase === 'complete',
         selected,
+        hintMove: hintMove ? { ...hintMove } : null,
         failReason,
         outcome,
         hasMerge: primalHasMerge(state.cells),

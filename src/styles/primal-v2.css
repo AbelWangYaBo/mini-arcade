@@ -360,6 +360,50 @@
   }
 }
 
+/* 「提示一步」：高亮建议的起点与落点 */
+.primal-game--v2 .primal-cell.is-hint-from {
+  z-index: 2;
+  border-color: var(--coral);
+  box-shadow:
+    0 0 0 3px rgba(214, 110, 73, 0.3),
+    0 8px 18px rgba(140, 72, 39, 0.16);
+}
+
+.primal-game--v2 .primal-cell.is-hint-to {
+  z-index: 2;
+  border-color: #4f9178;
+  background: linear-gradient(160deg, #fffdf4, #e6f1e9);
+  box-shadow:
+    0 0 0 3px rgba(79, 145, 120, 0.28),
+    0 8px 18px rgba(63, 110, 87, 0.16);
+}
+
+.primal-game--v2 .primal-cell.is-hint-from::after,
+.primal-game--v2 .primal-cell.is-hint-to::after {
+  position: absolute;
+  top: -7px;
+  left: 4px;
+  z-index: 4;
+  padding: 1px 5px;
+  border-radius: 999px;
+  color: #fbf6e9;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.primal-game--v2 .primal-cell.is-hint-from::after {
+  content: '起点';
+  background: var(--coral);
+}
+
+.primal-game--v2 .primal-cell.is-hint-to::after {
+  content: '落点';
+  background: #3f6e5b;
+}
+
 @media (max-width: 620px) {
   .primal-rule {
     align-items: center;
