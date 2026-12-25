@@ -114,3 +114,10 @@
 - 数据：chinese-xinhua 31k 成语按 jieba 词频取 1,200 条；唐诗三百首转简体、5/7 字句、按诗句签名去重并去掉误署名，生成 285 首；与手写 189 成语 / 35 诗合并后 **1,315 成语 / 313 诗**。数据管线 `scripts/data/build_idiom_data.mjs`，来源/许可 `docs/data-sources.md`。
 - QA v21.10 发现源数据脏字符 `◇×‖[]` 与 14 组重复诗；v21.11 清洗并补回归测试：释义脏字符 0、诗句方括号 0、诗签名重复 0；234 项测试。
 - 实机（独立 Chrome，5180 / index-D-DeTgEY.js）：真实玩 10 题（6 诗 4 成语）无脏字符、无重复诗；关山月 `[戍]` 已清洗；390 长释义/长诗展开无横向溢出；0 console error / 0 失败请求。证据 `.artifacts/v2111-idiom/`。
+
+## v21.12 / v21.13：字字成章 · 汉兜模式
+
+- 新增 `src/logic/handle.js` + `src/games/handle.js` + `src/styles/handle-v2.css`：4 字成语 Wordle，挑战 6 次 / 轻松 8 次；字与拼音（声母/韵母/声调整体）都按绿/黄/灰反馈；输入校验（长度/词库/重复）；胜负 overlay、得分、再来一局、换回限时拼字。
+- 路由支持 `#/play/idiom?mode=handle`；`idiom` 页加「玩汉兜」入口。
+- QA 首轮发现拼音状态算对但未渲染；v21.13 加独立拼音胶囊（绿/黄/灰，任意字色可读）、hint 分字/拼音计数、局号递增。
+- 实机（独立 Chrome，5180 / index-tQZXsu2C.js）：`焕然一新` vs `忠心耿耿` 的 xīn 黄胶囊、vs `深入人心` 的 xīn 绿胶囊，DOM 与 debug/离线复算一致；hint 计数正确；局号 1→2→3→4；390 胶囊都在 tile 内、无溢出；0 console error / 0 失败请求。241 项测试。证据 `.artifacts/v2113-handle/`。
