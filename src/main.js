@@ -234,7 +234,7 @@ function guidanceMarkup() {
     if (!best) continue;
     const info = getMilestoneInfo(game.id, best);
     if (info.next === null || info.remaining <= 0) continue;
-    if (!almost || info.remaining < almost.remaining) almost = { game, info };
+    if (!almost || info.remaining < almost.info.remaining) almost = { game, info };
   }
   let almostIsSameAsLast = false;
   if (!almost && last) {
