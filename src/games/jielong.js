@@ -3,8 +3,10 @@ import {
   buildJielongGame,
   jielongGain,
   jielongScore,
+  jielongShareText,
 } from '../logic/jielong.js';
 import { icon } from '../lib/icons.js';
+import { copyText } from '../lib/clipboard.js';
 import { formatScore } from '../lib/utils.js';
 import { getLocalDateKey } from '../lib/profile.js';
 import { idiomModeNavMarkup } from './idiom-modes.js';
@@ -214,6 +216,7 @@ export function mountJielong(root, ctx) {
           </div>
           <div class="result-card__actions">
             <button class="btn btn--coral" type="button" id="jielong-again">再来一局 ${icon('restart', 16)}</button>
+            <button class="btn btn--ghost" type="button" id="jielong-share">${icon('sparkles', 16)} 复制战绩</button>
             <a class="btn btn--ghost" href="#/play/idiom">换回限时拼字</a>
             <button class="btn btn--ghost" type="button" id="jielong-exit">回到游乐场</button>
           </div>
@@ -221,6 +224,11 @@ export function mountJielong(root, ctx) {
       </div>
     `;
     els.overlay.querySelector('#jielong-again')?.addEventListener('click', () => ctx.restart());
+    els.overlay.querySelector('#jielong-share')?.addEventListener('click', async () => {
+      const text = jielongShareText({ trail, correct: correctCount, wrong: wrongCount, score, daily: Boolean(ctx.dailyDate) });
+      const copied = await copyText(text);
+      ctx.toast?.(copied ? '已复制接龙战绩，去分享吧' : '复制失败，可以截图分享');
+    });
     els.overlay.querySelector('#jielong-exit')?.addEventListener('click', () => ctx.exit());
     els.overlay.querySelector('#jielong-again')?.focus({ preventScroll: true });
   }

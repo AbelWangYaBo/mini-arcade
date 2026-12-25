@@ -91,3 +91,8 @@ export function feihuaScore({ rounds, hints = 0 }) {
   const usedHints = Math.max(0, Number(hints) || 0);
   return Math.max(0, solved * 100 - usedHints * 15);
 }
+
+export function feihuaShareText({ lines = [], solved = 0, score = 0, hints = 0, daily = false } = {}) {
+  const body = lines.length ? `已连：${lines.join(' / ')}` : '还没连出第一句';
+  return `四两游乐场 · 飞花令 ${solved}/${FEIHUA_ROUNDS} · ${score} 分${daily ? ' · 每日' : ''}\n${body}${hints ? `\n用了 ${hints} 次提示` : ''}`;
+}

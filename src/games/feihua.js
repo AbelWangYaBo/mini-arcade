@@ -5,8 +5,10 @@ import {
   feihuaNeighbors,
   feihuaPathMatches,
   feihuaScore,
+  feihuaShareText,
 } from '../logic/feihua.js';
 import { icon } from '../lib/icons.js';
+import { copyText } from '../lib/clipboard.js';
 import { formatScore } from '../lib/utils.js';
 import { getLocalDateKey } from '../lib/profile.js';
 import { idiomModeNavMarkup } from './idiom-modes.js';
@@ -81,6 +83,7 @@ export function mountFeihua(root, ctx) {
   let puzzle = null;
   let selected = [];
   let solvedRounds = 0;
+  let solvedLines = [];
   let hintsUsed = 0;
   let score = 0;
   let phase = 'playing';
@@ -182,6 +185,7 @@ export function mountFeihua(root, ctx) {
   let destroyed = false;
   function revealPoem() {
     phase = 'reveal';
+    solvedLines = [...solvedLines, puzzle.line];
     score = feihuaScore({ rounds: solvedRounds, hints: hintsUsed });
     els.reveal.hidden = false;
     els.reveal.innerHTML = `
@@ -237,6 +241,7 @@ export function mountFeihua(root, ctx) {
           </div>
           <div class="result-card__actions">
             <button class="btn btn--coral" type="button" id="feihua-again">再来一局 ${icon('restart', 16)}</button>
+            <button class="btn btn--ghost" type="button" id="feihua-share">${icon('sparkles', 16)} 复制战绩</button>
             <a class="btn btn--ghost" href="#/play/idiom">换回限时拼字</a>
             <button class="btn btn--ghost" type="button" id="feihua-exit">回到游乐场</button>
           </div>
@@ -244,6 +249,11 @@ export function mountFeihua(root, ctx) {
       </div>
     `;
     els.overlay.querySelector('#feihua-again')?.addEventListener('click', () => ctx.restart());
+    els.overlay.querySelector('#feihua-share')?.addEventListener('click', async () => {
+      const text = feihuaShareText({ lines: solvedLines, solved: solvedRounds, score, hints: hintsUsed, daily: Boolean(ctx.dailyDate) });
+      const copied = await copyText(text);
+      ctx.toast?.(copied ? '已复制飞花令战绩，去分享吧' : '复制失败，可以截图分享');
+    });
     els.overlay.querySelector('#feihua-exit')?.addEventListener('click', () => ctx.exit());
     els.overlay.querySelector('#feihua-again')?.focus({ preventScroll: true });
   }

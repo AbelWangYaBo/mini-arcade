@@ -13,6 +13,7 @@ import { formatScore, clamp } from '../lib/utils.js';
 import { getLocalDateKey } from '../lib/profile.js';
 import { idiomModeNavMarkup } from './idiom-modes.js';
 import { IDIOMS } from '../logic/idiom.js';
+import { copyText } from '../lib/clipboard.js';
 
 const STATE_LABEL = { green: '位置正确', yellow: '存在但位置不对', gray: '不在答案中' };
 let globalRound = 0;
@@ -89,35 +90,6 @@ function tileMarkup(item, submitted) {
   if (!submitted) return '<span class="handle-tile is-empty" aria-hidden="true"></span>';
   const pinyinState = item.pinyinState || 'gray';
   return `<div class="handle-tile is-${item.state}" role="gridcell" aria-label="${item.char}，${STATE_LABEL[item.state]}；拼音 ${item.text}，${STATE_LABEL[pinyinState]}"><strong>${item.char}</strong><small class="handle-pinyin is-${pinyinState}">${item.text}</small></div>`;
-}
-
-async function copyText(text) {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // fall through to the legacy copy path (also covers denied clipboard permissions)
-  }
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    let copied = false;
-    try {
-      copied = document.execCommand('copy');
-    } finally {
-      area.remove();
-    }
-    return copied;
-  } catch {
-    return false;
-  }
 }
 
 export function mountHandle(root, ctx) {

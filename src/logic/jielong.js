@@ -118,3 +118,8 @@ export function jielongGain(combo) {
 export function jielongScore({ gains = [] } = {}) {
   return (Array.isArray(gains) ? gains : []).reduce((sum, gain) => sum + Math.max(0, Number(gain) || 0), 0);
 }
+
+export function jielongShareText({ trail = [], correct = 0, wrong = 0, score = 0, daily = false } = {}) {
+  const chain = trail.length ? `已接：${trail.join(' → ')}` : '还没接上第一棒';
+  return `四两游乐场 · 成语接龙 ${correct}/${JIELONG_ROUNDS} · ${score} 分${daily ? ' · 每日' : ''}\n${chain}${wrong ? `\n接错 ${wrong} 次` : ''}`;
+}

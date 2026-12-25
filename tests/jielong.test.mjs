@@ -8,6 +8,7 @@ import {
   jielongCandidates,
   jielongGain,
   jielongScore,
+  jielongShareText,
 } from '../src/logic/jielong.js';
 
 function seededRng(seed = 12345) {
@@ -81,4 +82,18 @@ test('jielong never loops a self-tail idiom or repeats a word in the chain', () 
       assert.equal(step.options.filter((word) => [...word][0] === step.tail).length, 1, `seed ${seed} multiple valid`);
     }
   }
+});
+
+test('jielong share text includes chain, score and daily marker', () => {
+  const text = jielongShareText({
+    trail: ['落花流水', '水深火热'],
+    correct: 2,
+    wrong: 1,
+    score: 220,
+    daily: true,
+  });
+  assert.match(text, /成语接龙 2\/6 · 220 分 · 每日/);
+  assert.match(text, /已接：落花流水 → 水深火热/);
+  assert.match(text, /接错 1 次/);
+  assert.match(jielongShareText({ trail: [], correct: 0, wrong: 0, score: 0 }), /还没接上第一棒/);
 });

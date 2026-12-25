@@ -9,6 +9,7 @@ import {
   feihuaNeighbors,
   feihuaPathMatches,
   feihuaScore,
+  feihuaShareText,
 } from '../src/logic/feihua.js';
 
 function seededRng(seed = 12345) {
@@ -80,4 +81,18 @@ test('feihua score rewards solved lines and subtracts hints', () => {
   assert.equal(feihuaScore({ rounds: 0, hints: 0 }), 0);
   assert.equal(feihuaScore({ rounds: 99, hints: 0 }), 500);
   assert.ok(feihuaScore({ rounds: 3, hints: 0 }) > feihuaScore({ rounds: 2, hints: 0 }));
+});
+
+test('feihua share text includes lines, score, hints and daily marker', () => {
+  const text = feihuaShareText({
+    lines: ['床前明月光', '疑是地上霜'],
+    solved: 2,
+    score: 170,
+    hints: 2,
+    daily: true,
+  });
+  assert.match(text, /飞花令 2\/5 · 170 分 · 每日/);
+  assert.match(text, /已连：床前明月光 \/ 疑是地上霜/);
+  assert.match(text, /用了 2 次提示/);
+  assert.match(feihuaShareText({ lines: [], solved: 0, score: 0 }), /还没连出第一句/);
 });
