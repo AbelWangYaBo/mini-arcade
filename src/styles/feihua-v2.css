@@ -321,6 +321,11 @@
 }
 
 @media (max-width: 780px) {
+  .feihua-result-overlay {
+    align-items: flex-start;
+    padding: 16px;
+  }
+
   .feihua-board-wrap {
     padding: 8px 0 4px;
   }
