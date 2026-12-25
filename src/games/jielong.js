@@ -1,6 +1,7 @@
 import {
   JIELONG_ROUNDS,
   buildJielongGame,
+  jielongGain,
   jielongScore,
 } from '../logic/jielong.js';
 import { icon } from '../lib/icons.js';
@@ -80,6 +81,7 @@ export function mountJielong(root, ctx) {
   let wrongCount = 0;
   let combo = 0;
   let score = 0;
+  let gains = [];
   let timeLeft = seconds;
   let started = false;
   let paused = false;
@@ -191,7 +193,7 @@ export function mountJielong(root, ctx) {
       window.clearInterval(tickId);
       tickId = null;
     }
-    score = jielongScore({ correct: correctCount, combo });
+    score = jielongScore({ gains });
     ctx.onFinish(score, won);
     ctx.playSfx(won ? 'win' : 'fail');
     updateHud();
@@ -231,7 +233,9 @@ export function mountJielong(root, ctx) {
       checking = true;
       correctCount += 1;
       combo += 1;
-      score = jielongScore({ correct: correctCount, combo });
+      const gain = jielongGain(combo);
+      gains.push(gain);
+      score = jielongScore({ gains });
       trail = [...trail, step.word];
       wrongIndices = new Set();
       ctx.playSfx('merge');
@@ -270,6 +274,7 @@ export function mountJielong(root, ctx) {
     wrongCount = 0;
     combo = 0;
     score = 0;
+    gains = [];
     timeLeft = seconds;
     started = false;
     paused = false;
@@ -329,6 +334,7 @@ export function mountJielong(root, ctx) {
       correctCount,
       wrongCount,
       combo,
+      gains: [...gains],
       score,
       timeLeft,
       started,

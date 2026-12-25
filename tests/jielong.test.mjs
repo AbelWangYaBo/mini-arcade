@@ -6,6 +6,7 @@ import {
   buildJielongGame,
   buildJielongStep,
   jielongCandidates,
+  jielongGain,
   jielongScore,
 } from '../src/logic/jielong.js';
 
@@ -55,11 +56,29 @@ test('jielong is deterministic for a seeded rng and avoids used words', () => {
   assert.equal([...step.answer][0], '足');
 });
 
-test('jielong score rewards correct answers and a longer combo', () => {
-  assert.equal(jielongScore({ correct: 0, combo: 0 }), 0);
-  assert.equal(jielongScore({ correct: 6, combo: 6 }), 700);
-  assert.equal(jielongScore({ correct: 6, combo: 0 }), 600);
-  assert.equal(jielongScore({ correct: 2, combo: 2 }), 220);
-  assert.ok(jielongScore({ correct: 3, combo: 3 }) > jielongScore({ correct: 3, combo: 1 }));
-  assert.equal(jielongScore({ correct: -2, combo: -1 }), 0);
+test('jielong score accumulates combo gains and never drops after a miss', () => {
+  assert.equal(jielongGain(1), 100);
+  assert.equal(jielongGain(2), 120);
+  assert.equal(jielongGain(6), 200);
+  assert.equal(jielongScore({ gains: [] }), 0);
+  assert.equal(jielongScore({ gains: [100, 120] }), 220);
+  assert.equal(jielongScore({ gains: [100, 120, 100] }), 320);
+  assert.equal(jielongScore({ gains: [100, 120, 140, 160, 180, 200] }), 900);
+  assert.equal(jielongScore({ gains: [-2, 100] }), 100);
+});
+
+test('jielong never loops a self-tail idiom or repeats a word in the chain', () => {
+  assert.equal(buildJielongStep('为所欲为', seededRng(3), new Set(['为所欲为'])), null);
+  for (let seed = 1; seed <= 400; seed += 1) {
+    const game = buildJielongGame(seededRng(seed));
+    assert.equal(game.steps.length, JIELONG_ROUNDS, `seed ${seed}`);
+    const words = game.steps.map((step) => step.word);
+    assert.equal(new Set(words).size, JIELONG_ROUNDS, `seed ${seed} repeated trail`);
+    for (const step of game.steps) {
+      assert.notEqual(step.answer, step.word, `seed ${seed} self-loop`);
+      assert.equal([...step.answer][0], step.tail, `seed ${seed} head mismatch`);
+      assert.equal(new Set(step.options).size, JIELONG_OPTIONS, `seed ${seed} duplicate option`);
+      assert.equal(step.options.filter((word) => [...word][0] === step.tail).length, 1, `seed ${seed} multiple valid`);
+    }
+  }
 });
