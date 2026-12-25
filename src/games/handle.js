@@ -9,6 +9,7 @@ import {
 } from '../logic/handle.js';
 import { icon } from '../lib/icons.js';
 import { formatScore, clamp } from '../lib/utils.js';
+import { getLocalDateKey } from '../lib/profile.js';
 
 const STATE_LABEL = { green: '位置正确', yellow: '存在但位置不对', gray: '不在答案中' };
 let globalRound = 0;
@@ -46,6 +47,7 @@ function template(limit) {
           </section>
           <div class="handle-actions">
             <button class="btn btn--ghost" id="handle-restart" type="button">${icon('restart', 16)} 重新开局</button>
+            <a class="btn btn--ghost" href="#/play/idiom?mode=handle&daily=${getLocalDateKey()}">${icon('clock', 16)} 每日汉兜</a>
             <a class="btn btn--ghost" href="#/play/idiom">${icon('book', 16)} 换回限时拼字</a>
             <p>每局一个四字成语，最多 ${limit} 次机会；绿色表示字和位置都对。</p>
           </div>
