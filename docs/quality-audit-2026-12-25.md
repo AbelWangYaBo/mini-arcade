@@ -226,3 +226,8 @@
 ### v21.43：320 首页顶栏/导航检查
 
 - 320×568：header brand 18–134、保存 36×36@173–209、CTA 218–302（≤305 clientWidth）；`.site-nav` ≤780 隐藏；无元素 >320；docSW 320=innerW；保存弹窗 274×490 可开可关；滚动/CTA/3 卡/4 tab 全通过；0 console error。证据 `.artifacts/v2143-home320/`。
+
+### v21.44：首页「今日诗签」
+
+- 新增 `scripts/data/build_daily_poem.mjs` → `src/logic/daily-poem-data.js`（31 条日签，来自 313 首诗词库）+ `src/logic/daily-poem.js`（日期 hash 稳定选签）+ `tests/daily-poem.test.mjs`；首页 `#daily-poem` 条显示 line/《title》/author +「去飞花令连诗」链接。
+- 复测（index-CV-E9knx.js）：2026-12-26 = 江静潮初落 / 题大庾岭北驿 / 宋之问；Date override 12-25 / 2027-02-04 一致；1440/390/320 的 5 字/7 字/最长标题均不溢出、按钮可点、间距一致；真实点击进入飞花令；0 console error。255 tests。证据 `.artifacts/v2144-daily-poem/`。
