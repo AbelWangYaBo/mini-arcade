@@ -278,3 +278,5 @@ mini-arcade/
 公开页面只用于了解玩法与玩家反馈，没有使用原版图片、代码或音频。
 
 > 质量优先自评与高口碑参考见 [docs/quality-audit-2026-12-25.md](docs/quality-audit-2026-12-25.md)。
+
+> 服务清单与需求/待办见 [docs/requirements.md](docs/requirements.md)（不在任何设备部署模型；缺的服务先列清单）。
