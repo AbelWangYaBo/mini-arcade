@@ -222,3 +222,7 @@
 
 - v21.30 可选观察：提示显示时直接点空位（未选中神兽）无反应、hint 仍留；v21.42 `onPointerDown` 空位且 selected=null 时清 hintMove + renderAll。
 - 复测：H1 提示后点空位 1 或落点 5 → hintMove null、class/aria 清除、hint 恢复；再点提示一步恢复 {4,5} 双高亮；点起点/其它神兽/滑入不回归；320/1440 一致；0 console error。253 tests。证据 `.artifacts/v2142-primal-hint/`。
+
+### v21.43：320 首页顶栏/导航检查
+
+- 320×568：header brand 18–134、保存 36×36@173–209、CTA 218–302（≤305 clientWidth）；`.site-nav` ≤780 隐藏；无元素 >320；docSW 320=innerW；保存弹窗 274×490 可开可关；滚动/CTA/3 卡/4 tab 全通过；0 console error。证据 `.artifacts/v2143-home320/`。
