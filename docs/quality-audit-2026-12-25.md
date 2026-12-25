@@ -176,3 +176,8 @@
 - 新增 `src/logic/jielong.js` + `src/games/jielong.js` + `src/styles/jielong-v2.css` + `tests/jielong.test.mjs`：当前成语末字 → 4 选 1 以它开头的成语；6 棒 / 挑战 60s / 轻松 70s；首下开始计时；对 +100、连对每棒 +20；错 -5s 清连对；时间到/6 棒结算。入口：`#/play/idiom?mode=jielong`、顶部第 4 tab、首页第 3 卡。
 - QA v21.26 发现生成器高发自环（8 个首尾同字成语：为所欲为/日复一日… 52.8% 局中招）与 0.06% 空局；v21.27 修复：answer 禁止 === 当前词/已用词，无候选返回 null；起手只选有出边词 + 随机回溯 DFS 保证 6 棒不重复；连对计分改累计（接错不倒扣已得分）。
 - 复测：旧种子 v2126-1 / v2126x-13 均 6 棒、无自环/重复/空局；5000 局模拟 self=0/empty=0/dup=0/坏选项=0；2 对 220 → 错后仍 220 → 再对 320；6 连对 900；超时/再来一局/390（4 tab 等宽、overlay z220）均通过；0 console error。253 项测试。证据 `.artifacts/v2126-jielong/`、`.artifacts/v2127-jielong/`。
+
+### v21.28：接龙文案对齐 / PWA 第 4 shortcut / 多设备复测
+
+- 接龙 HUD/说明改为「挑战 60 秒 / 轻松 70 秒」与 `seconds` 一致；`fresh-modes` 文案改「限时内」；manifest 加第 4 个 shortcut「成语接龙」；requirements 记录 mmx CLI 1.0.31 无 music 子命令（音频暂缓）。
+- WorkBuddy 第二十五轮（v21.27 / 实际包 index-DO-DwXO6.js）：成语接龙真实试玩（首下计时、对 +100、错 -5s 清连对、800 分 / 6/6 / 错 1）、40 局生成器批量校验 self=0/empty=0/dup=0/坏链=0、4 tab/3 卡 390 无溢出、汉兜 LAN 回退、飞花令、合并预览、PWA 4 shortcuts、首页回归全项通过；0 console error。2 条观察仅为通知包名/捷径数滞后，实际最新包已对齐。
