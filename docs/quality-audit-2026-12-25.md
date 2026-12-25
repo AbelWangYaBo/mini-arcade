@@ -241,3 +241,9 @@
 
 - v21.46：抽出 `src/lib/clipboard.js`（LAN http 回退），汉兜改走共享 copyText；飞花令/接龙结算新增「复制战绩」按钮。飞花令 5/5（含每日/提示）、接龙 6/6/3/6（含每日/接错）剪贴板文本与纯函数 exact 一致；320 4 按钮可滚到底可点；汉兜复制回归；0 console error。257 tests。
 - v21.47/48：QA 发现 320 每日完成后「今日已完成 · 重玩」变长使 restart 溢出 6px；改 `.game-heading__controls.is-daily-done` 仅在长文案时换行（≤360）；320 fresh 恢复单行（284×58 与修复前一致）、daily done 2 行 docSW 320、restart 可点；390/1440 不回归。证据 `.artifacts/v2146-share/`、`.artifacts/v2147-heading-wrap/`、`.artifacts/v2148-heading-done/`。
+
+### v21.49：WorkBuddy 第二十七轮（v21.48）轻量 sanity
+
+- 强刷 `?v=round27&qa=1`，包名一致 index-DYac-IFl.js；0 console error / 0 加载失败。
+- 今日诗签文案与 FNV-1a 日期 hash 一致；飞花令 5/5 复制（LAN http clipboard undefined → textarea 回退，无残留）；接龙 6 棒 900 分 + 已接链条 + 复制（同回退）；320 顶栏/首页 scrollWidth=320、无 overflow。
+- 结论：全通过，可以交付，无观察。BlueLake 也已确认收到。
