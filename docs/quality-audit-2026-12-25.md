@@ -159,3 +159,8 @@
 
 - 选中一只神兽后，相邻同阶（会自动合体）的格子加 `.is-merge-preview` + 绿色高亮 + 右上「可合体」标签；aria-label 追加说明。
 - QA v21.20 发现 390 下标签遮住神兽名字（overlapName 116px²）；v21.21 挪到右上、移动端 8px 字；复测 overlapName=0 / overlapBadge=0 / 不遮邻格、不裁切；1440 不回归；点预览格/取消/滑入后预览清除，滑动/连锁/提示原逻辑通过；0 console error。证据 `.artifacts/v2121-primal/`。
+
+### v21.22：PWA 快捷方式 + 19 张封面全量离线缓存
+
+- `manifest.webmanifest` 加 3 个 shortcuts：汉兜 / 飞花令 / 弹珠花园；`sw.js` CACHE_NAME v4，APP_SHELL 补到 19/19 张封面（之前漏 6 张）。
+- 独立 Chrome（5180 / commit 0dddf4f）：manifest 3 shortcuts URL 可达并真实进入 handle/feihua/marble；SW activated；caches 只有 v4，31 条含 19 封面；造 v3/v2 假 cache 后重新激活已清；真断网（SW fetch reject + 页面 offline）重载首页 35 图全加载，离线汉兜/飞花令/弹珠均可挂载并玩；0 console error / 0 失败请求。证据 `.artifacts/v2122-pwa/`。
