@@ -181,3 +181,9 @@
 
 - 接龙 HUD/说明改为「挑战 60 秒 / 轻松 70 秒」与 `seconds` 一致；`fresh-modes` 文案改「限时内」；manifest 加第 4 个 shortcut「成语接龙」；requirements 记录 mmx CLI 1.0.31 无 music 子命令（音频暂缓）。
 - WorkBuddy 第二十五轮（v21.27 / 实际包 index-DO-DwXO6.js）：成语接龙真实试玩（首下计时、对 +100、错 -5s 清连对、800 分 / 6/6 / 错 1）、40 局生成器批量校验 self=0/empty=0/dup=0/坏链=0、4 tab/3 卡 390 无溢出、汉兜 LAN 回退、飞花令、合并预览、PWA 4 shortcuts、首页回归全项通过；0 console error。2 条观察仅为通知包名/捷径数滞后，实际最新包已对齐。
+
+### v21.29 / v21.30：原始超进化 · 提示一步
+
+- 新增「提示一步」按钮：`findPrimalMergeMove` 建议起点/落点；`.is-hint-from`（起点）+ `.is-hint-to`（落点）双高亮 + 标签 + aria；`debug().hintMove`；无候选时文案提示重来。
+- QA v21.29 发现落点永远不亮（空单元格分支提前 return，未算 isHintTo）；v21.30 空分支补 `.is-hint-to` + aria；390 起点标签 top -8 避开 Lv 徽章。
+- 复测：H1 摆盘 hintMove {4→5}，from/to 双 class/双标签/aria 正确；点起点选中后提示清；滑入/连锁/发现/重来清提示；1440/390 标签不压徽章/名字/不裁切；0 console error / warning / 4xx。证据 `.artifacts/v2129-primal/`、`.artifacts/v2130-primal/`。
