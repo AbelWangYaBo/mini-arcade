@@ -469,6 +469,32 @@ function newStripMarkup() {
   `;
 }
 
+function flagshipStripMarkup() {
+  const picks = ['marble', 'primal', 'watersort'].map((id) => gameById(id)).filter(Boolean);
+  return `
+    <section class="new-strip new-strip--flagship container" id="flagship" aria-labelledby="flagship-title">
+      <div class="new-strip__copy">
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> EDITOR'S PICKS · 编辑精选</p>
+        <h2 id="flagship-title">三款先玩，<br />把最好的先给你。</h2>
+        <p>弹珠花园的一球连击与最后一颗慢镜头、原始超进化的相邻自动连锁、水排序的液态倒水与 999 关曲线。时间不多，先从这三款开始。</p>
+      </div>
+      <div class="new-strip__list">
+        ${picks
+          .map(
+            (game) => `
+            <button class="new-chip" type="button" data-game="${game.id}" aria-label="开始${game.title}">
+              <img src="${game.cover}" alt="" loading="lazy" />
+              <span><small>编辑精选 · ${game.genre}</small><strong>${game.title}</strong></span>
+              ${icon('arrow-up-right', 16)}
+            </button>
+          `,
+          )
+          .join('')}
+      </div>
+    </section>
+  `;
+}
+
 function logicStripMarkup() {
   const logicGames = GAMES.filter((game) => game.season === 4);
   return `
@@ -528,6 +554,7 @@ function homeTemplate() {
         <div class="container site-header__inner">
           ${brandMarkup()}
           <nav class="site-nav" aria-label="主导航">
+            <a href="#flagship">编辑精选</a>
             <a href="#games">全部游戏</a>
             <a href="#new">新玩法</a>
             <a href="#logic">逻辑新作</a>
@@ -553,7 +580,7 @@ function homeTemplate() {
             </p>
             <div class="hero__actions">
               <a class="btn btn--coral btn--large" href="#games">挑一款开玩 ${icon('arrow-right', 18)}</a>
-              <a class="btn btn--ghost btn--large" href="#parking-season">看看第五季新玩法</a>
+              <a class="btn btn--ghost btn--large" href="#flagship">先玩编辑精选</a>
             </div>
             <dl class="hero__stats">
               <div><dt>19 款</dt><dd>不同赛道的小游戏</dd></div>
@@ -568,6 +595,7 @@ function homeTemplate() {
         ${profileStripMarkup()}
         ${questStripMarkup()}
 
+        ${flagshipStripMarkup()}
         ${newStripMarkup()}
         ${logicStripMarkup()}
         ${parkingStripMarkup()}

@@ -1665,3 +1665,24 @@
 .new-strip--parking .new-strip__copy h2 {
   font-size: clamp(32px, 3.25vw, 44px);
 }
+
+/* Editor's picks: lead with the three flagships before the season strips */
+.new-strip--flagship {
+  background:
+    radial-gradient(circle at 92% 0, rgba(214, 109, 69, 0.22), transparent 38%),
+    linear-gradient(135deg, #f4e4ca, #fbf4e4);
+  border-color: rgba(214, 109, 69, 0.32);
+}
+
+.new-strip--flagship .new-strip__copy h2 {
+  max-width: 12em;
+}
+
+.new-strip--flagship .new-chip {
+  background: rgba(255, 252, 243, 0.88);
+  border-color: rgba(214, 109, 69, 0.28);
+}
+
+.new-strip--flagship .new-chip:hover {
+  border-color: rgba(214, 109, 69, 0.6);
+}
