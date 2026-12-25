@@ -23,7 +23,7 @@ pnpm dev
 打开 <http://127.0.0.1:5178/>。
 
 ```bash
-pnpm test      # 93 项纯逻辑 / 存储测试（node --test）
+pnpm test      # 248 项纯逻辑 / 存储测试（node --test）
 pnpm build     # 生产构建到 dist/
 pnpm preview   # 预览构建，默认 http://127.0.0.1:5179/
 ```
@@ -231,7 +231,7 @@ mini-arcade/
 │   ├── icons/               # PWA 图标
 │   ├── manifest.webmanifest
 │   └── sw.js                # 离线缓存
-├── tests/                   # 247 项纯逻辑 / 存储测试
+├── tests/                   # 248 项纯逻辑 / 存储测试
 ├── scripts/cdp-client.mjs   # 本次验收用的本地 Chrome CDP 小工具
 ├── docs/
 │   ├── research.md
@@ -249,7 +249,7 @@ mini-arcade/
 
 ## 验证记录
 
-- `pnpm test`：247 项通过，覆盖十九款游戏的规则、生成器可解性、关卡可解性、分数与存储导入导出、档案/成就/每日挑战/每日任务。
+- `pnpm test`：248 项通过，覆盖十九款游戏的规则、生成器可解性、关卡可解性、分数与存储导入导出、档案/成就/每日挑战/每日任务。
 - v9 / v9.2 实机复测：P0 档案/成就/每日挑战、弹珠 10 关连续通关与收尾保底、2048 达成后继续、中途通关档案累计均通过；详见 [可玩性审计摘要](docs/playability-audit-2026-12.md)。
 - `pnpm build`：生产构建通过。
 - 用本机 Chrome（独立 profile，CDP）检查了 1440×1000 桌面和 390×844 手机布局，无横向溢出。
