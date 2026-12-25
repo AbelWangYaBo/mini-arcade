@@ -1656,3 +1656,12 @@
     align-items: flex-start;
   }
 }
+
+/* Fifth-season strip: keep the two-line title from wrapping into an orphan */
+.new-strip--parking .new-strip__copy {
+  max-width: 620px;
+}
+
+.new-strip--parking .new-strip__copy h2 {
+  font-size: clamp(32px, 3.25vw, 44px);
+}

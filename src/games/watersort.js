@@ -884,7 +884,7 @@ export function mountWaterSort(root, ctx) {
     };
     handle.debugSolve = () => {
       settlePourNow();
-      if (phase !== 'playing') return;
+      if (phase !== 'playing') return false;
       let guard = 0;
       while (!isWaterSortSolved(state) && guard < 300) {
         const move = findWaterSortHint(state);
@@ -899,7 +899,9 @@ export function mountWaterSort(root, ctx) {
       hintTarget = -1;
       renderBoard();
       updateHud();
-      if (isWaterSortSolved(state)) finishLevel();
+      const solved = isWaterSortSolved(state);
+      if (solved) finishLevel();
+      return solved;
     };
   }
   return handle;
