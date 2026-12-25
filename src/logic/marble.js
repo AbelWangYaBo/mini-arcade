@@ -192,3 +192,8 @@ export function marbleHitScore(kind) {
   if (kind === 'green') return 50;
   return 10;
 }
+
+export function marbleComboBonus(orangeHits) {
+  const count = Math.max(0, Math.floor(Number(orangeHits) || 0));
+  return count >= 2 ? 40 * (count - 1) : 0;
+}

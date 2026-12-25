@@ -4,6 +4,7 @@ import {
   countMarbleTargets,
   createMarbleBall,
   createMarbleLevel,
+  marbleComboBonus,
   marbleHitScore,
   marbleModeConfig,
   stepMarbleBall,
@@ -319,6 +320,7 @@ export function mountMarble(root, ctx) {
   let levelCleared = false;
   let missStreak = 0;
   let activeBallHitOrange = false;
+  let activeBallOrangeHits = 0;
   let toolPickedForLevel = -1;
   let gardenerOpen = false;
   let gardenerWasPaused = false;
@@ -500,9 +502,18 @@ export function mountMarble(root, ctx) {
         }
       }
     }
-    if (allHits.some((peg) => peg.kind === 'orange')) {
+    const orangeHits = allHits.filter((peg) => peg.kind === 'orange');
+    if (orangeHits.length) {
       activeBallHitOrange = true;
       missStreak = 0;
+      activeBallOrangeHits += orangeHits.length;
+      const comboBonus = marbleComboBonus(activeBallOrangeHits);
+      if (comboBonus > 0) {
+        score += comboBonus;
+        const lastOrange = orangeHits[orangeHits.length - 1];
+        addFloat(lastOrange.x, lastOrange.y - 60, `连击 ×${activeBallOrangeHits} +${comboBonus}`, '#ffe2a8');
+        ctx.playSfx('chain');
+      }
     }
     for (const peg of allHits) {
       peg.fade = 1;
@@ -545,6 +556,7 @@ export function mountMarble(root, ctx) {
     activeBall = createMarbleBall(aimAngle, config);
     activeBall.assist = assistReady();
     activeBallHitOrange = false;
+    activeBallOrangeHits = 0;
     activeBall.trail = [];
     ballsLeft -= 1;
     pointerActive = false;
@@ -835,6 +847,7 @@ export function mountMarble(root, ctx) {
     levelCleared = false;
     missStreak = 0;
     activeBallHitOrange = false;
+    activeBallOrangeHits = 0;
     phase = 'playing';
     pointerActive = false;
     aimAngle = -Math.PI / 2;

@@ -5,6 +5,7 @@ import {
   countMarbleTargets,
   createMarbleBall,
   createMarbleLevel,
+  marbleComboBonus,
   marbleHitScore,
   marbleModeConfig,
   stepMarbleBall,
@@ -206,4 +207,13 @@ test('green bonus buds sit at fixed, reachable bottom-row spots', () => {
       for (const green of greens) assert.ok(bottom.includes(green));
     }
   }
+});
+
+test('one shot can earn a combo bonus for chaining multiple orange buds', () => {
+  assert.equal(marbleComboBonus(0), 0);
+  assert.equal(marbleComboBonus(1), 0);
+  assert.equal(marbleComboBonus(2), 40);
+  assert.equal(marbleComboBonus(3), 80);
+  assert.ok(marbleComboBonus(4) > marbleComboBonus(3));
+  assert.equal(marbleComboBonus(-2), 0);
 });
