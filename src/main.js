@@ -6,6 +6,7 @@ import './styles/robot-v2.css';
 import './styles/watersort-v2.css';
 import './styles/rush-v2.css';
 import './styles/matchpark-v2.css';
+import './styles/handle-v2.css';
 import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
 import { icon } from './lib/icons.js';
 import { createAudio } from './lib/audio.js';
@@ -85,6 +86,7 @@ const state = {
   lastFocus: null,
   genreFilter: 'all',
   dailyDate: null,
+  variant: null,
 };
 
 let bestAll = loadBest();
@@ -805,6 +807,7 @@ function handleProgress(score, won = false) {
 function currentContext() {
   return {
     mode: state.mode,
+    variant: state.variant,
     playSfx: (name) => audio.play(name),
     toast: showToast,
     onFinish: handleFinish,
@@ -862,7 +865,7 @@ async function mountGameRoot() {
   }
 }
 
-function openGame(id, dailyDate = null) {
+function openGame(id, dailyDate = null, variant = null) {
   const game = gameById(id);
   if (!game) {
     showHome();
@@ -879,6 +882,7 @@ function openGame(id, dailyDate = null) {
   state.view = 'game';
   state.currentId = id;
   state.dailyDate = dailyDate || null;
+  state.variant = variant || null;
   document.body.dataset.game = id;
   app.innerHTML = gameShellTemplate(game);
   window.scrollTo(0, 0);
@@ -891,7 +895,7 @@ function openGame(id, dailyDate = null) {
   document.getElementById('sound-toggle')?.addEventListener('click', toggleSound);
   document.getElementById('daily-challenge')?.addEventListener('click', () => {
     const today = getLocalDateKey();
-    const nextHash = `#/play/${id}?daily=${today}`;
+    const nextHash = state.variant === 'handle' ? `#/play/${id}?mode=handle&daily=${today}` : `#/play/${id}?daily=${today}`;
     if (window.location.hash === nextHash) mountGameRoot();
     else window.location.hash = nextHash;
   });
@@ -916,6 +920,7 @@ function showHome() {
   state.view = 'home';
   state.currentId = null;
   state.dailyDate = null;
+  state.variant = null;
   setGameRandomSeed(null);
   delete document.body.dataset.game;
   renderHome();
@@ -1221,13 +1226,21 @@ function closeModal(silent = false) {
 }
 
 function syncRoute() {
-  const match = window.location.hash.match(/^#\/play\/([a-z0-9-]+)(?:\?daily=(\d{4}-\d{2}-\d{2}))?$/);
+  const match = window.location.hash.match(/^#\/play\/([a-z0-9-]+)(?:\?(.*))?$/);
   if (match) {
     const game = gameById(match[1]);
-    const dailyDate = match[2] || null;
+    const params = new URLSearchParams(match[2] || '');
+    const dailyParam = params.get('daily') || '';
+    const dailyDate = /^\d{4}-\d{2}-\d{2}$/.test(dailyParam) ? dailyParam : null;
+    const variant = params.get('mode') === 'handle' ? 'handle' : null;
     if (game) {
-      if (state.view !== 'game' || state.currentId !== game.id || state.dailyDate !== dailyDate) {
-        openGame(game.id, dailyDate);
+      if (
+        state.view !== 'game' ||
+        state.currentId !== game.id ||
+        state.dailyDate !== dailyDate ||
+        state.variant !== variant
+      ) {
+        openGame(game.id, dailyDate, variant);
       }
       return;
     }

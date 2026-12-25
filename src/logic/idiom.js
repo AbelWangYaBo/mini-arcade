@@ -1,4 +1,4 @@
-import { GENERATED_IDIOMS, GENERATED_POEMS } from './idiom-data.js';
+import { BASE_PINYIN, GENERATED_IDIOMS, GENERATED_POEMS } from './idiom-data.js';
 
 export const IDIOM_MODES = {
   easy: {
@@ -254,7 +254,7 @@ const BASE_POEMS = [
 // Hand-written classics come first; generated entries add the long tail.
 const baseWords = new Set(BASE_IDIOMS.map((item) => item.word));
 export const IDIOMS = [
-  ...BASE_IDIOMS,
+  ...BASE_IDIOMS.map((item) => ({ ...item, ...(BASE_PINYIN[item.word] ? { pinyin: BASE_PINYIN[item.word] } : {}) })),
   ...GENERATED_IDIOMS.filter((item) => !baseWords.has(item.word)),
 ];
 
