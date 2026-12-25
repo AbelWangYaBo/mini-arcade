@@ -197,3 +197,7 @@ export function marbleComboBonus(orangeHits) {
   const count = Math.max(0, Math.floor(Number(orangeHits) || 0));
   return count >= 2 ? 40 * (count - 1) : 0;
 }
+
+export function marbleLastHitBonus(beforeLeft, afterLeft) {
+  return beforeLeft > 0 && afterLeft === 0 ? 150 : 0;
+}

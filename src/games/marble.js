@@ -6,6 +6,7 @@ import {
   createMarbleLevel,
   marbleComboBonus,
   marbleHitScore,
+  marbleLastHitBonus,
   marbleModeConfig,
   stepMarbleBall,
 } from '../logic/marble.js';
@@ -321,6 +322,7 @@ export function mountMarble(root, ctx) {
   let missStreak = 0;
   let activeBallHitOrange = false;
   let activeBallOrangeHits = 0;
+  let feverMs = 0;
   let toolPickedForLevel = -1;
   let gardenerOpen = false;
   let gardenerWasPaused = false;
@@ -488,6 +490,7 @@ export function mountMarble(root, ctx) {
   }
 
   function applyHits(hits) {
+    const leftBefore = targetsLeft();
     const allHits = [...hits];
     if ((config.splashRadius ?? 0) > 0) {
       for (const peg of hits) {
@@ -536,8 +539,18 @@ export function mountMarble(root, ctx) {
       const left = targetsLeft();
       if (left === 0 && !levelCleared) {
         levelCleared = true;
-        ctx.playSfx('sparkle');
-        els.hint.textContent = '橙色花苞清空了！等这颗弹珠落下去，就进入下一关。';
+        const lastBonus = marbleLastHitBonus(leftBefore, left);
+        if (lastBonus > 0) {
+          score += lastBonus;
+          feverMs = 1100;
+          const lastOrange = orangeHits[orangeHits.length - 1];
+          if (lastOrange) addFloat(lastOrange.x, lastOrange.y - 80, `最后一颗！+${lastBonus}`, '#ffe2a8');
+          els.hint.textContent = '最后一颗橙色花苞！慢镜头看它落下去，过关奖励马上到。';
+          ctx.playSfx('sparkle');
+        } else {
+          ctx.playSfx('sparkle');
+          els.hint.textContent = '橙色花苞清空了！等这颗弹珠落下去，就进入下一关。';
+        }
       }
     }
     updateHud();
@@ -557,6 +570,7 @@ export function mountMarble(root, ctx) {
     activeBall.assist = assistReady();
     activeBallHitOrange = false;
     activeBallOrangeHits = 0;
+    feverMs = 0;
     activeBall.trail = [];
     ballsLeft -= 1;
     pointerActive = false;
@@ -848,6 +862,7 @@ export function mountMarble(root, ctx) {
     missStreak = 0;
     activeBallHitOrange = false;
     activeBallOrangeHits = 0;
+    feverMs = 0;
     phase = 'playing';
     pointerActive = false;
     aimAngle = -Math.PI / 2;
@@ -1142,8 +1157,13 @@ export function mountMarble(root, ctx) {
   function frame(now) {
     if (destroyed) return;
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.035, Math.max(0, (now - lastFrame) / 1000));
+    const rawDt = Math.min(0.035, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
+    let dt = rawDt;
+    if (feverMs > 0) {
+      feverMs = Math.max(0, feverMs - rawDt * 1000);
+      dt *= 0.42;
+    }
     if (!paused) {
       updateEffects(dt);
       if (activeBall && phase === 'playing') updateBall(dt);
@@ -1205,6 +1225,7 @@ export function mountMarble(root, ctx) {
       paused,
       activeBall: activeBall ? { ...activeBall, trail: undefined } : null,
       aimAngle,
+      feverMs,
     });
     handle.debugLaunch = (angle) => {
       if (typeof angle === 'number') aimAngle = angle;

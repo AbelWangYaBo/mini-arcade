@@ -7,6 +7,7 @@ import {
   createMarbleLevel,
   marbleComboBonus,
   marbleHitScore,
+  marbleLastHitBonus,
   marbleModeConfig,
   stepMarbleBall,
 } from '../src/logic/marble.js';
@@ -216,4 +217,12 @@ test('one shot can earn a combo bonus for chaining multiple orange buds', () => 
   assert.equal(marbleComboBonus(3), 80);
   assert.ok(marbleComboBonus(4) > marbleComboBonus(3));
   assert.equal(marbleComboBonus(-2), 0);
+});
+
+test('clearing the last orange bud earns a last-hit bonus exactly once', () => {
+  assert.equal(marbleLastHitBonus(2, 1), 0);
+  assert.equal(marbleLastHitBonus(1, 0), 150);
+  assert.equal(marbleLastHitBonus(3, 0), 150);
+  assert.equal(marbleLastHitBonus(0, 0), 0);
+  assert.equal(marbleLastHitBonus(0, -1), 0);
 });
