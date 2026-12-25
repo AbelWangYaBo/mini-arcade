@@ -164,3 +164,9 @@
 
 - `manifest.webmanifest` 加 3 个 shortcuts：汉兜 / 飞花令 / 弹珠花园；`sw.js` CACHE_NAME v4，APP_SHELL 补到 19/19 张封面（之前漏 6 张）。
 - 独立 Chrome（5180 / commit 0dddf4f）：manifest 3 shortcuts URL 可达并真实进入 handle/feihua/marble；SW activated；caches 只有 v4，31 条含 19 封面；造 v3/v2 假 cache 后重新激活已清；真断网（SW fetch reject + 页面 offline）重载首页 35 图全加载，离线汉兜/飞花令/弹珠均可挂载并玩；0 console error / 0 失败请求。证据 `.artifacts/v2122-pwa/`。
+
+### v21.23–v21.25：汉兜结算释义 + 桌面/移动结果卡遮挡修复
+
+- 汉兜胜负 overlay 在答案/拼音下加「释义」（从 IDIOMS 查答案；base/generated 均显示，长释义 51 字与数据逐字一致）。
+- QA 发现 1440 长释义把卡撑高 50px，`focus()` 自动滚动后卡顶被 sticky 顶栏遮 46px；改 `.handle-result-overlay` 桌面也 fixed 全屏 + `padding-top:84px`，复测 scrollY=0、card top=84（顶栏底 69）、奖杯完整、按钮在视口。
+- 又发现 390 顶栏 z=90 > overlay z=10 遮住卡顶 29px；overlay z-index 提到 220。复测 card top=32 / icon top=54 完整、elementFromPoint 命中卡、按钮可点、375=375；1440 保持已修；复制战绩/再来一局不回归；0 console error / warning / 4xx。证据 `.artifacts/v2123-handle/`、`.artifacts/v2124-handle/`、`.artifacts/v2125-handle/`。
