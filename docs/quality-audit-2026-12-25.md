@@ -236,3 +236,8 @@
 
 - 接龙结算 overlay 新增「已接」链条（trail 的词 + →；0 棒不渲染）；赢 6/6 / 输 3/6 / 0 棒三种结算与 `debug().trail` 逐项一致。
 - 1440/390/320：chain 在卡内、不溢出、不挤按钮；320 赢卡 698/568 可滚，滚到底 3 按钮 hit self；0 console error。255 tests。证据 `.artifacts/v2145-jielong-chain/`。
+
+### v21.46–v21.48：飞花令/接龙复制战绩 + 320 每日完成后 heading 修复
+
+- v21.46：抽出 `src/lib/clipboard.js`（LAN http 回退），汉兜改走共享 copyText；飞花令/接龙结算新增「复制战绩」按钮。飞花令 5/5（含每日/提示）、接龙 6/6/3/6（含每日/接错）剪贴板文本与纯函数 exact 一致；320 4 按钮可滚到底可点；汉兜复制回归；0 console error。257 tests。
+- v21.47/48：QA 发现 320 每日完成后「今日已完成 · 重玩」变长使 restart 溢出 6px；改 `.game-heading__controls.is-daily-done` 仅在长文案时换行（≤360）；320 fresh 恢复单行（284×58 与修复前一致）、daily done 2 行 docSW 320、restart 可点；390/1440 不回归。证据 `.artifacts/v2146-share/`、`.artifacts/v2147-heading-wrap/`、`.artifacts/v2148-heading-done/`。

@@ -1,12 +1,12 @@
-# mini-arcade · 持续运行状态（2026-12-26 04:00）
+# mini-arcade · 持续运行状态（2026-12-26 05:00）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`ca0090d`（v21.45）；docs 最新见 git log。
-- 主包：`index-BPNZh_M0.js`；**255 tests pass**；19 款 / 95 成就。
+- 最新代码 commit：`89b70a3`（v21.48）；docs 最新见 git log。
+- 主包：`index-DYac-IFl.js`；**257 tests pass**；19 款 / 95 成就。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`（都服务 `dist`；不要重启/HMR）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）。
