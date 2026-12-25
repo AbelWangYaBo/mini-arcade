@@ -381,7 +381,7 @@
 
 @media (max-width: 780px) {
   .handle-result-overlay {
-    align-items: center;
+    align-items: flex-start;
     padding: 16px;
   }
 
