@@ -882,6 +882,11 @@ export function mountWaterSort(root, ctx) {
       hint();
       return { selected, hintTarget };
     };
+    handle.debugGo = (index) => {
+      settlePourNow();
+      loadLevel(Number(index) || 0);
+      return levelIndex;
+    };
     handle.debugSolve = () => {
       settlePourNow();
       if (phase !== 'playing') return false;

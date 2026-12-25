@@ -115,6 +115,22 @@ test('level generation is deterministic for the same seeded rng and varies by le
   assert.equal(fallbackMode.colors, waterSortModeConfig('easy').colors);
 });
 
+test('later water sort levels add colors gradually, capped at nine', () => {
+  const easy100 = createWaterSortLevel('easy', 100, seededRng(11));
+  assert.equal(easy100.colors, 6);
+  assert.equal(easy100.tubes.length, 8);
+  assert.equal(isWaterSortSolved(easy100), false);
+  const easy200 = createWaterSortLevel('easy', 200, seededRng(12));
+  assert.equal(easy200.colors, 7);
+  const standard200 = createWaterSortLevel('standard', 200, seededRng(13));
+  assert.equal(standard200.colors, 9);
+  assert.equal(standard200.tubes.length, 11);
+  assert.equal(isWaterSortSolved(standard200), false);
+  const standard999 = createWaterSortLevel('standard', 999, seededRng(14));
+  assert.equal(standard999.colors, 9);
+  assert.ok(standard999.solution.length > 0);
+});
+
 test('a sample of generated levels is solvable by replaying the recorded solution', () => {
   let checked = 0;
   for (const mode of ['easy', 'standard']) {

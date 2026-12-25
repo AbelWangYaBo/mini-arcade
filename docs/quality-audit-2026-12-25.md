@@ -71,3 +71,8 @@
 - 普通清场（debugClearTargets）不误触发 Fever；连击 5 橙 Δ1050 正常；下一关 feverMs=0、无残留。
 - 0 console error / 0 error log / 0 失败请求；证据 `.artifacts/v216-marble/`。
 - 结论：v21.6 修复有效，①–④ 全过。
+
+## v21.7：水排序 999 关曲线
+
+- 之前 999 关颜色数固定，后半程只是重复；现在每 100 关增加一种颜色：轻松 5→6→7，挑战 7→8→9，空管仍 2 根。
+- `createWaterSortLevel` 用 `waterSortLevelConfig`；新增高关测试（easy 100/200、standard 200/999），并加 `debugGo(index)` 供 QA 检查 9 色/11 管布局。

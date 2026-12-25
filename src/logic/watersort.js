@@ -40,6 +40,13 @@ export function waterSortModeConfig(mode) {
   return WATER_SORT_MODES[mode] || WATER_SORT_MODES.easy;
 }
 
+export function waterSortLevelConfig(mode = 'easy', levelIndex = 0) {
+  const base = waterSortModeConfig(mode);
+  const safeIndex = Math.max(0, Math.floor(Number(levelIndex) || 0));
+  const extraColors = Math.min(2, Math.floor(safeIndex / 100));
+  return { ...base, colors: base.colors + extraColors };
+}
+
 function normalizeMode(mode) {
   return mode === 'standard' ? 'standard' : 'easy';
 }
@@ -400,8 +407,8 @@ function finalizeLevel(mode, levelIndex, config, scramble) {
 
 export function createWaterSortLevel(mode = 'easy', levelIndex = 0, rng = Math.random) {
   const normalizedMode = normalizeMode(mode);
-  const config = waterSortModeConfig(normalizedMode);
   const safeIndex = Math.max(0, Math.floor(Number(levelIndex) || 0));
+  const config = waterSortLevelConfig(normalizedMode, safeIndex);
   const random = typeof rng === 'function' ? rng : Math.random;
   const baseSeed = Math.floor(Math.min(0.999999999999, Math.max(0, Number(random()) || 0)) * 0x100000000);
   const localRng = mulberry32(mixSeed(baseSeed, safeIndex, config.colors * 100 + config.scrambleMoves));
