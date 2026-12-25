@@ -149,3 +149,8 @@
 - WorkBuddy 发现 LAN http 非安全上下文 `navigator.clipboard` 不存在时复制失败；v21.18 `copyText` 增加 textarea + `execCommand('copy')` 回退（clipboard 不存在/被拒都回退）。
 - robot-dev 真机 `http://192.168.1.184:5180`（isSecureContext=false、clipboard undefined）：toast 成功、execCommand 1 次 result=true、pbpaste 文本逐字节正确；localhost clipboard undefined / writeText 抛 NotAllowedError 两种回退成功；正常 localhost 仍只走 writeText（execCommand 0 次）；0 console error。证据 `.artifacts/v2118-copy/`。
 - WorkBuddy 第二十四轮（v21.16）：首屏、313/313 去重、汉兜提示/战绩/每日、飞花令 5 句、回归、控制台全项通过。
+
+### v21.19：字字成章顶部三段式玩法导航
+
+- 新增 `src/games/idiom-modes.js` + `src/styles/idiom-modes.css`：限时拼字 / 汉兜 / 飞花令 三 tab，当前项 `is-active` + `aria-current="page"`；quiz/handle/feihua 三页共用，daily 路由 active 仍正确。
+- 独立 Chrome（5180 / index-VDU1uyFn.js）：6 连真实点击切换全成功；1440 nav 单行、390 三 tab 各 107×33 等分无换行无溢出、命中；quiz/handle/feihua 原有流程回归通过；0 console error / 0 失败请求。证据 `.artifacts/v2119-modes/`。
