@@ -60,3 +60,7 @@
 
 - 清掉最后一颗橙色花苞：慢镜头约 1.1s（0.42 倍速）+ 额外 150 分 +「最后一颗！+150」浮字；普通清场仍保留原有过关奖励。
 - 纯逻辑测试 `marbleLastHitBonus` 覆盖；231 项全量测试通过。
+
+### v21.6 修正
+
+- 独立 QA 发现 `leftBefore` 在 `stepMarbleBall` 标记命中后才取 → 普通路径 Fever 永不触发；改为 `targetsAfterHit + 本次橙色命中数` 还原命中前数量，并补 `marbleTargetsBeforeHit` 回归测试。

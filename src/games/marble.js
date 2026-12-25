@@ -7,6 +7,7 @@ import {
   marbleComboBonus,
   marbleHitScore,
   marbleLastHitBonus,
+  marbleTargetsBeforeHit,
   marbleModeConfig,
   stepMarbleBall,
 } from '../logic/marble.js';
@@ -490,7 +491,10 @@ export function mountMarble(root, ctx) {
   }
 
   function applyHits(hits) {
-    const leftBefore = targetsLeft();
+    const leftBefore = marbleTargetsBeforeHit(
+      targetsLeft(),
+      hits.filter((peg) => peg.kind === 'orange').length,
+    );
     const allHits = [...hits];
     if ((config.splashRadius ?? 0) > 0) {
       for (const peg of hits) {

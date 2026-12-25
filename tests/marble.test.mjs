@@ -8,6 +8,7 @@ import {
   marbleComboBonus,
   marbleHitScore,
   marbleLastHitBonus,
+  marbleTargetsBeforeHit,
   marbleModeConfig,
   stepMarbleBall,
 } from '../src/logic/marble.js';
@@ -225,4 +226,13 @@ test('clearing the last orange bud earns a last-hit bonus exactly once', () => {
   assert.equal(marbleLastHitBonus(3, 0), 150);
   assert.equal(marbleLastHitBonus(0, 0), 0);
   assert.equal(marbleLastHitBonus(0, -1), 0);
+});
+
+test('left-before-hit is reconstructed after the engine marks hit pegs', () => {
+  // stepMarbleBall marks hits before applyHits runs: after 1 orange remains,
+  // the final hit marks it, so targetsAfterHit=0 + orangeHitCount=1 => before=1.
+  assert.equal(marbleTargetsBeforeHit(0, 1), 1);
+  assert.equal(marbleTargetsBeforeHit(1, 1), 2);
+  assert.equal(marbleTargetsBeforeHit(0, 3), 3);
+  assert.equal(marbleTargetsBeforeHit(0, 0), 0);
 });
