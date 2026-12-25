@@ -143,3 +143,9 @@
 
 - 首页编辑精选下新增 `#fresh-modes`：两枚入口卡「汉兜 / 飞花令」，分别直达 `#/play/idiom?mode=handle` / `?mode=feihua`。
 - 独立 Chrome（5180 / index-B8ttSvx4.js）：1440 两列（chip 324×72），390 纵向堆叠（341×72），h2 2 行、无溢出/无越界；与相邻 strip 间距 1440=78 / 390=42 一致；两枚真实点击均进入对应模式；0 console error / 0 失败请求。证据 `.artifacts/v2117-fresh/`。
+
+### v21.18：汉兜复制战绩 LAN http 回退
+
+- WorkBuddy 发现 LAN http 非安全上下文 `navigator.clipboard` 不存在时复制失败；v21.18 `copyText` 增加 textarea + `execCommand('copy')` 回退（clipboard 不存在/被拒都回退）。
+- robot-dev 真机 `http://192.168.1.184:5180`（isSecureContext=false、clipboard undefined）：toast 成功、execCommand 1 次 result=true、pbpaste 文本逐字节正确；localhost clipboard undefined / writeText 抛 NotAllowedError 两种回退成功；正常 localhost 仍只走 writeText（execCommand 0 次）；0 console error。证据 `.artifacts/v2118-copy/`。
+- WorkBuddy 第二十四轮（v21.16）：首屏、313/313 去重、汉兜提示/战绩/每日、飞花令 5 句、回归、控制台全项通过。
