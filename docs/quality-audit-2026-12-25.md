@@ -108,3 +108,9 @@
 - 96×64 灰度 MAE：new-vs-Blender = 0.40 / 0.39 / 0.39；old-vs-Blender = 97.95 / 48.24 / 44.50 → 展示的确实是 Blender 新图。
 - 游戏内不引用 cover；复制成绩卡是纯文本；1440/390 两宽度 35 张图全部加载、broken 0、无 4xx、0 console error。
 - 证据 `.artifacts/v219-covers/`（season5 / library-last3 / flagship 截图 + covers.json）。
+
+## v21.10 / v21.11：字字成章公开数据扩容与清洗
+
+- 数据：chinese-xinhua 31k 成语按 jieba 词频取 1,200 条；唐诗三百首转简体、5/7 字句、按诗句签名去重并去掉误署名，生成 285 首；与手写 189 成语 / 35 诗合并后 **1,315 成语 / 313 诗**。数据管线 `scripts/data/build_idiom_data.mjs`，来源/许可 `docs/data-sources.md`。
+- QA v21.10 发现源数据脏字符 `◇×‖[]` 与 14 组重复诗；v21.11 清洗并补回归测试：释义脏字符 0、诗句方括号 0、诗签名重复 0；234 项测试。
+- 实机（独立 Chrome，5180 / index-D-DeTgEY.js）：真实玩 10 题（6 诗 4 成语）无脏字符、无重复诗；关山月 `[戍]` 已清洗；390 长释义/长诗展开无横向溢出；0 console error / 0 失败请求。证据 `.artifacts/v2111-idiom/`。
