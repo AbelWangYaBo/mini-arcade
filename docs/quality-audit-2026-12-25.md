@@ -121,3 +121,9 @@
 - 路由支持 `#/play/idiom?mode=handle`；`idiom` 页加「玩汉兜」入口。
 - QA 首轮发现拼音状态算对但未渲染；v21.13 加独立拼音胶囊（绿/黄/灰，任意字色可读）、hint 分字/拼音计数、局号递增。
 - 实机（独立 Chrome，5180 / index-tQZXsu2C.js）：`焕然一新` vs `忠心耿耿` 的 xīn 黄胶囊、vs `深入人心` 的 xīn 绿胶囊，DOM 与 debug/离线复算一致；hint 计数正确；局号 1→2→3→4；390 胶囊都在 tile 内、无溢出；0 console error / 0 失败请求。241 项测试。证据 `.artifacts/v2113-handle/`。
+
+### v21.14：汉兜提示与每日汉兜（独立 Chrome，5180 / index-CYO7JKxb.js）
+
+- 「提示一个字」每局一次：显示第 N 位字 + 拼音，不消耗猜测次数；已猜出的绿色位会被避开；按钮禁用、下一局/重开恢复、同局重复点击无效。
+- 「每日汉兜」链接 `#/play/idiom?mode=handle&daily=2026-12-25` → 答案脚踏实地（与 dailySeed 推算一致）；同 URL 重载 2 次一致；换日期答案变本加厉；非每日答案随机且不同。
+- 0 console error / 0 失败请求；证据 `.artifacts/v2114-handle/`。
