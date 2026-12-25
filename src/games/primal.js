@@ -569,7 +569,8 @@ export function mountPrimal(root, ctx) {
     els.trialNo.textContent = state.trialIndex + 1;
     els.spawns.textContent = state.spawnsLeft;
     els.spawnsTotal.textContent = state.spawnsTotal;
-    els.goalChip.textContent = `目标：${state.trial.desc}`;
+    const goalProgress = Math.min(primalTrialProgress(state.cells, state.trial), state.trial.goalCount);
+    els.goalChip.textContent = `目标：${state.trial.desc} · ${goalProgress}/${state.trial.goalCount}`;
     els.spawnCost.textContent = state.spawnsLeft <= 0 ? '次数已用完' : `${cfg.spawnCost} 露珠`;
     const full = primalBoardFull(state.cells);
     const disabled = state.phase !== 'playing' || state.spawnsLeft <= 0 || state.energy < cfg.spawnCost || full;
