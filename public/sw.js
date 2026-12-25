@@ -1,4 +1,4 @@
-const CACHE_NAME = 'four-ounces-v3';
+const CACHE_NAME = 'four-ounces-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -20,6 +20,12 @@ const APP_SHELL = [
   './assets/covers/tetris.webp',
   './assets/covers/marble.webp',
   './assets/covers/rush.webp',
+  './assets/covers/watersort.webp',
+  './assets/covers/minesweeper.webp',
+  './assets/covers/sudoku.webp',
+  './assets/covers/matchpark.webp',
+  './assets/covers/parking.webp',
+  './assets/covers/robot.webp',
 ];
 
 self.addEventListener('install', (event) => {

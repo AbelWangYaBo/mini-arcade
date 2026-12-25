@@ -10,6 +10,29 @@
   "background_color": "#f4f0e5",
   "theme_color": "#1e4a3a",
   "categories": ["games", "entertainment"],
+  "shortcuts": [
+    {
+      "name": "汉兜 · 成语 Wordle",
+      "short_name": "汉兜",
+      "description": "6 次猜四字成语，字和拼音都会给绿黄灰线索",
+      "url": "./#/play/idiom?mode=handle",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "飞花令 · 连字成诗",
+      "short_name": "飞花令",
+      "description": "5×5 字阵里按相邻格连出五言唐诗",
+      "url": "./#/play/idiom?mode=feihua",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "弹珠花园",
+      "short_name": "弹珠花园",
+      "description": "一球多橙连击与最后一颗慢镜头",
+      "url": "./#/play/marble",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",
