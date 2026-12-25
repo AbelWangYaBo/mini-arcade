@@ -200,3 +200,9 @@
 - v21.35 320 检查：限时拼字 OK；弹珠结算卡 top -26（icon 切 4px）；水排序 overlay 被 `.watersort-board-wrap{isolation:isolate}` 困住，顶栏 z90 盖住卡顶 61px。
 - v21.36：`.marble-game .result-overlay` ≤780 顶对齐 + 16；水排序 `#watersort-overlay` 移出 board-wrap（舞台内），解除 stacking context；320 弹珠 card top 16、水排序 card 21–547 且 overlay 盖过顶栏；390/1440 不回归（水排序桌面卡 +3px，正常）。
 - v21.37：marble 结果/工具/园丁/重试 focus 加 `preventScroll:true`；320 弹珠打开瞬间 scrollTop=0、card top=16、icon 38–94；390/1440 不回归。0 console error / warning / 4xx。253 tests。证据 `.artifacts/v2135-existing/`、`.artifacts/v2136-marble-ws/`、`.artifacts/v2137-marble/`。
+
+### v21.38 / v21.39：320 全游戏结算卡扫雷（16 款）
+
+- 扫雷发现 4 款：robot 顶栏压在 overlay 上（`.robot-stage{isolation:isolate}`）；jump card top -5、parking -4、primal 失败卡 -13（居中溢出）。
+- v21.39：robot 去掉 stage isolation（overlay z220 盖过顶栏；棋盘/操作不回归）；≤780 给 `.jump-stage` / `.parking-stage` / `.primal-stage` 的 `.result-overlay` 顶对齐 + 16px。
+- 复测：320 robot topbarHit 0、icon 46–102 完整、点第 4 列落子正常；jump/parking/primal-fail card top 16、滚到底按钮可点；primal complete 16–520；390/1440 不回归；0 console error。253 tests。证据 `.artifacts/v2138-sweep/`、`.artifacts/v2139-fix/`。

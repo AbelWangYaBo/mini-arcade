@@ -5,8 +5,8 @@
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`f330906`（docs 记录 v21.35–37）；代码 commit `3b909ec`。
-- 主包：`index-B2vznJnY.js`；**253 tests pass**；19 款 / 95 成就。
+- 最新代码 commit：`c8da4cc`（v21.39）；docs 最新见 git log。
+- 主包：`index-EPMRwesZ.js`；**253 tests pass**；19 款 / 95 成就。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`（都服务 `dist`；不要重启/HMR）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）。
@@ -39,7 +39,7 @@
 
 ## 待做 / 可继续
 
-- **320 全游戏结算卡扫雷**：robot-dev 正在扫其余 16 款；有结果后修。
+- **320 全游戏结算卡扫雷**：已完成（16 款 + 先前 modes）；修了 robot/jump/parking/primal-fail；见 v21.38/39。
 - 原始超进化：连锁反馈/目标进度还可再打磨。
 - 音频：`mmx` 1.0.31 CLI 无 `music` 子命令，BGM 暂缓；现有 WebAudio SFX 保留（见 `docs/requirements.md`）。
 - 旧弱项游戏：无敌消除/进化小兵/小人大作战/火眼金睛等，按质量优先不平均投入。
