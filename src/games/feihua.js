@@ -245,7 +245,7 @@ export function mountFeihua(root, ctx) {
     `;
     els.overlay.querySelector('#feihua-again')?.addEventListener('click', () => ctx.restart());
     els.overlay.querySelector('#feihua-exit')?.addEventListener('click', () => ctx.exit());
-    els.overlay.querySelector('#feihua-again')?.focus();
+    els.overlay.querySelector('#feihua-again')?.focus({ preventScroll: true });
   }
 
   function onCell(cell) {

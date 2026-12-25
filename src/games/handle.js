@@ -249,7 +249,7 @@ export function mountHandle(root, ctx) {
       ctx.toast?.(copied ? '已复制汉兜战绩，去分享吧' : '复制失败，可以截图分享');
     });
     els.overlay.querySelector('#handle-exit')?.addEventListener('click', () => ctx.exit());
-    els.overlay.querySelector('#handle-again')?.focus();
+    els.overlay.querySelector('#handle-again')?.focus({ preventScroll: true });
   }
 
   function revealHint() {

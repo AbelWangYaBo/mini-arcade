@@ -221,7 +221,7 @@ export function mountJielong(root, ctx) {
     `;
     els.overlay.querySelector('#jielong-again')?.addEventListener('click', () => ctx.restart());
     els.overlay.querySelector('#jielong-exit')?.addEventListener('click', () => ctx.exit());
-    els.overlay.querySelector('#jielong-again')?.focus();
+    els.overlay.querySelector('#jielong-again')?.focus({ preventScroll: true });
   }
 
   function choose(index) {
