@@ -642,7 +642,7 @@ export function mountMarble(root, ctx) {
       else if (toolDue) showToolChoice();
       else loadLevel(levelIndex + 1);
     });
-    (els.overlay.querySelector('#marble-next') || els.overlay.querySelector('#marble-again'))?.focus();
+    (els.overlay.querySelector('#marble-next') || els.overlay.querySelector('#marble-again'))?.focus({ preventScroll: true });
   }
 
   function showToolChoice() {
@@ -683,7 +683,7 @@ export function mountMarble(root, ctx) {
     els.overlay.querySelectorAll('[data-tool]').forEach((button) => {
       button.addEventListener('click', () => chooseTool(button.dataset.tool));
     });
-    els.overlay.querySelector('[data-tool]')?.focus();
+    els.overlay.querySelector('[data-tool]')?.focus({ preventScroll: true });
   }
 
   function chooseTool(id) {
@@ -753,7 +753,7 @@ export function mountMarble(root, ctx) {
         renderGardeners();
       });
     });
-    els.overlay.querySelector('.marble-gardener-card.is-active')?.focus();
+    els.overlay.querySelector('.marble-gardener-card.is-active')?.focus({ preventScroll: true });
   }
 
   function showGardeners() {
@@ -854,7 +854,7 @@ export function mountMarble(root, ctx) {
     `;
     els.overlay.querySelector('#marble-retry')?.addEventListener('click', () => ctx.restart());
     els.overlay.querySelector('#marble-exit')?.addEventListener('click', () => ctx.exit());
-    els.overlay.querySelector('#marble-retry')?.focus();
+    els.overlay.querySelector('#marble-retry')?.focus({ preventScroll: true });
   }
 
   function loadLevel(index) {
