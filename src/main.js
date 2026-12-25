@@ -498,6 +498,30 @@ function flagshipStripMarkup() {
   `;
 }
 
+function freshModesMarkup() {
+  return `
+    <section class="new-strip new-strip--modes container" id="fresh-modes" aria-labelledby="fresh-modes-title">
+      <div class="new-strip__copy">
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> FRESH MODES · 字字成章</p>
+        <h2 id="fresh-modes-title">猜成语，连诗句，<br />两种新玩法。</h2>
+        <p>汉兜把四字成语变成 Wordle：字和拼音都会给绿黄灰线索；飞花令在 5×5 字阵里，按相邻格连出含关键字的五言唐诗。都藏在字字成章里，点开就能玩。</p>
+      </div>
+      <div class="new-strip__list">
+        <a class="new-chip new-chip--mode" href="#/play/idiom?mode=handle" aria-label="玩汉兜，成语 Wordle">
+          <span class="mode-glyph mode-glyph--handle">汉</span>
+          <span><small>字字成章 · 成语 Wordle</small><strong>汉兜</strong></span>
+          ${icon('arrow-up-right', 16)}
+        </a>
+        <a class="new-chip new-chip--mode" href="#/play/idiom?mode=feihua" aria-label="玩飞花令，连字成诗">
+          <span class="mode-glyph mode-glyph--feihua">诗</span>
+          <span><small>字字成章 · 连字成诗</small><strong>飞花令</strong></span>
+          ${icon('arrow-up-right', 16)}
+        </a>
+      </div>
+    </section>
+  `;
+}
+
 function logicStripMarkup() {
   const logicGames = GAMES.filter((game) => game.season === 4);
   return `
@@ -599,6 +623,7 @@ function homeTemplate() {
         ${questStripMarkup()}
 
         ${flagshipStripMarkup()}
+        ${freshModesMarkup()}
         ${newStripMarkup()}
         ${logicStripMarkup()}
         ${parkingStripMarkup()}
