@@ -7,6 +7,7 @@ import './styles/watersort-v2.css';
 import './styles/rush-v2.css';
 import './styles/matchpark-v2.css';
 import './styles/handle-v2.css';
+import './styles/feihua-v2.css';
 import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
 import { icon } from './lib/icons.js';
 import { createAudio } from './lib/audio.js';
@@ -895,7 +896,7 @@ function openGame(id, dailyDate = null, variant = null) {
   document.getElementById('sound-toggle')?.addEventListener('click', toggleSound);
   document.getElementById('daily-challenge')?.addEventListener('click', () => {
     const today = getLocalDateKey();
-    const nextHash = state.variant === 'handle' ? `#/play/${id}?mode=handle&daily=${today}` : `#/play/${id}?daily=${today}`;
+    const nextHash = state.variant ? `#/play/${id}?mode=${state.variant}&daily=${today}` : `#/play/${id}?daily=${today}`;
     if (window.location.hash === nextHash) mountGameRoot();
     else window.location.hash = nextHash;
   });
@@ -1232,7 +1233,8 @@ function syncRoute() {
     const params = new URLSearchParams(match[2] || '');
     const dailyParam = params.get('daily') || '';
     const dailyDate = /^\d{4}-\d{2}-\d{2}$/.test(dailyParam) ? dailyParam : null;
-    const variant = params.get('mode') === 'handle' ? 'handle' : null;
+    const modeParam = params.get('mode');
+    const variant = modeParam === 'handle' || modeParam === 'feihua' ? modeParam : null;
     if (game) {
       if (
         state.view !== 'game' ||

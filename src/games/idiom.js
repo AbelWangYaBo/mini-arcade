@@ -11,6 +11,7 @@ import {
 import { icon } from '../lib/icons.js';
 import { formatScore, clamp } from '../lib/utils.js';
 import { mountHandle } from './handle.js';
+import { mountFeihua } from './feihua.js';
 
 function template() {
   return `
@@ -43,6 +44,7 @@ function template() {
             <button class="btn btn--ghost" id="idiom-restart" type="button">${icon('restart', 16)} 重新开始</button>
             <button class="btn btn--ghost" id="idiom-skip" type="button">${icon('arrow-right', 16)} 跳过这题 <span class="idiom-skip-cost">-5s</span></button>
             <a class="btn btn--ghost" href="#/play/idiom?mode=handle">${icon('sparkles', 16)} 玩汉兜</a>
+            <a class="btn btn--ghost" href="#/play/idiom?mode=feihua">${icon('sparkles', 16)} 飞花令</a>
             <p>字块上的字可以重复使用，按错了点一下已选的字就能拿回来。</p>
           </div>
         </div>
@@ -77,6 +79,7 @@ function template() {
 
 export function mountIdiom(root, ctx) {
   if (ctx.variant === 'handle') return mountHandle(root, ctx);
+  if (ctx.variant === 'feihua') return mountFeihua(root, ctx);
   const config = idiomModeConfig(ctx.mode);
   let remaining = config.seconds;
   let score = 0;
