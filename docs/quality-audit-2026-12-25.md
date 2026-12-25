@@ -101,3 +101,10 @@
 - 新增 `scripts/blender/render_covers.py`（Blender 5.3.1 + Eevee），输出 `.artifacts/blender-covers/{matchpark,robot,parking}.png`，再用 cwebp 转 WebP 替换三张旧 mmx 封面。
 - matchpark：真实 6×6 单格箭头车布局（standard level 0 / seed 7，15 车）+ 顶部 7 个等待位（3 个薄荷车示三连）+ 4 色；robot：真实 7 列×6 行棋盘 + 红/绿棋子 + 黏土机器人；parking：真实 6×6 布局（standard level 20 / seed 11，8 辆 2–3 格箭头车）+ 右侧出口。
 - 修复首轮：matchpark 单格车箭头加长变窄（可辨认方向）；parking 去掉被裁切的盆栽；robot 首轮即通过。
+
+### v21.9 实机验证（独立 Chrome，5180 / index-Bjp1wXK2.js / commit 625acff）
+
+- 首页第五季 3 个 chip + 游戏库 3 张新封面均 `complete=true`、1536×1024；浏览器取回的 sha256 与本地新 `public/assets/covers/*.webp` 一致（parking `7804b12c…`、matchpark `c2897463…`、robot `a43dcc0d…`）。
+- 96×64 灰度 MAE：new-vs-Blender = 0.40 / 0.39 / 0.39；old-vs-Blender = 97.95 / 48.24 / 44.50 → 展示的确实是 Blender 新图。
+- 游戏内不引用 cover；复制成绩卡是纯文本；1440/390 两宽度 35 张图全部加载、broken 0、无 4xx、0 console error。
+- 证据 `.artifacts/v219-covers/`（season5 / library-last3 / flagship 截图 + covers.json）。
