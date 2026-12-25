@@ -138,3 +138,8 @@
 - 汉兜胜负 overlay 加「复制战绩」：`handleShareText` 生成 `四两游乐场 · 汉兜 N/M [· 每日]` + 字/拼音两列 emoji（🟩🟨⬜）；真实剪贴板逐字节一致；toast「已复制汉兜战绩，去分享吧」；0 console error。证据 `.artifacts/v2116-share/`。
 - WorkBuddy 第二十三轮（v21.13 旧包 index-CoRozusw）：汉兜 / 题库 / 弹珠连击 / 水排序 999 / 首页精选 / 19 款回归全项通过；指出旧包 `POEMS` 320 条有 7 组重复内容。当前源码 `POEMS` **313 条且按 `lines.join('|')` 唯一 313**（base + generated 都按内容签名过滤），旧包问题已在 v21.11 后清理；已回告。
 - BlueLake v21.13：汉兜、编辑精选、Blender 新封面、题库文案通过；未逐项测弹珠/水排序（robot-dev 已覆盖）。
+
+### v21.17：首页「FRESH MODES · 字字成章」新玩法条
+
+- 首页编辑精选下新增 `#fresh-modes`：两枚入口卡「汉兜 / 飞花令」，分别直达 `#/play/idiom?mode=handle` / `?mode=feihua`。
+- 独立 Chrome（5180 / index-B8ttSvx4.js）：1440 两列（chip 324×72），390 纵向堆叠（341×72），h2 2 行、无溢出/无越界；与相邻 strip 间距 1440=78 / 390=42 一致；两枚真实点击均进入对应模式；0 console error / 0 失败请求。证据 `.artifacts/v2117-fresh/`。
