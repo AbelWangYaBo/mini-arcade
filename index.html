@@ -16,6 +16,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="四两游乐场" />
     <title>四两游乐场 · 十九款刚刚好的小游戏</title>
+    <script>
+      (function () {
+        var match = window.location.pathname.match(/^(.*?)\/play\/([a-z0-9-]+)\/?$/);
+        if (!match) return;
+        var prefix = match[1] || '';
+        window.location.replace(prefix + '/#/play/' + match[2] + window.location.search);
+      })();
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">跳到主要内容</a>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>四两游乐场 · 正在打开</title>
+    <script>
+      (function () {
+        var match = window.location.pathname.match(/^(.*?)\/play\/([a-z0-9-]+)\/?$/);
+        var prefix = match ? (match[1] || '') : window.location.pathname.replace(/\/[^/]*$/, '');
+        var target = match
+          ? prefix + '/#/play/' + match[2] + window.location.search
+          : (prefix || '') + '/#/';
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body>
+    <p>正在打开四两游乐场…</p>
+  </body>
+</html>
