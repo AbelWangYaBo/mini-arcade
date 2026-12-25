@@ -119,3 +119,6 @@ Premium indie game cover illustration, a miniature top-down toy parking lot colo
 ```text
 Premium indie game cover illustration, a miniature toy robot arena board game: a friendly rounded clay robot with glowing amber eyes sitting across a 7-column connect-four grid, glossy coral and jade discs, one disc being dropped by a tiny mechanical claw, brass gears, bolts, circuit lines and a small glowing energy cell, modern tactile clay diorama, soft studio lighting, deep teal, cream and copper palette, macro toy photography, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
 ```
+
+
+> 2026-12-25 补充：第五季三张封面（matchpark / robot / parking）已改用 Blender 真实结构渲染，脚本 `scripts/blender/render_covers.py`，输出 `.artifacts/blender-covers/`；旧 mmx 封面保留在 `.artifacts/mmx-covers/` 不再使用。

@@ -95,3 +95,9 @@
 - 首页「编辑精选」位于 profile/quest 之后、new 之前；3 个 chip 封面加载并分别进入 marble/primal/watersort；导航第一项与 hero 次 CTA 都能滚到 #flagship；1440/390 均 19 卡、无横向溢出、0 console error。
 - 390 既有孤儿修复：第五季标题在 390 为 27.3px / 360 为 25.2px，均 2 行（末行 12 字），1440 仍 44px 2 行；无溢出。
 - 证据 `.artifacts/v218-home/`、`.artifacts/v2181-home/`。
+
+## v21.9：Blender 真实结构封面
+
+- 新增 `scripts/blender/render_covers.py`（Blender 5.3.1 + Eevee），输出 `.artifacts/blender-covers/{matchpark,robot,parking}.png`，再用 cwebp 转 WebP 替换三张旧 mmx 封面。
+- matchpark：真实 6×6 单格箭头车布局（standard level 0 / seed 7，15 车）+ 顶部 7 个等待位（3 个薄荷车示三连）+ 4 色；robot：真实 7 列×6 行棋盘 + 红/绿棋子 + 黏土机器人；parking：真实 6×6 布局（standard level 20 / seed 11，8 辆 2–3 格箭头车）+ 右侧出口。
+- 修复首轮：matchpark 单格车箭头加长变窄（可辨认方向）；parking 去掉被裁切的盆栽；robot 首轮即通过。
