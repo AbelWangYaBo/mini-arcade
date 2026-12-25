@@ -744,6 +744,7 @@ function homeTemplate() {
 
 function gameShellTemplate(game) {
   const best = bestAll[game.id];
+  const dailyDone = dailyButtonLabel(game.id).includes('已完成');
   return `
     <div class="game-view" data-game="${game.id}" style="--accent:${game.accent};--tint:${game.tint};--game-ink:${game.ink}">
       <header class="game-topbar">
@@ -765,7 +766,7 @@ function gameShellTemplate(game) {
               <p class="game-heading__tagline">${game.tagline}</p>
               <p class="game-heading__best" id="game-best">${best ? icon('trophy', 15) + ' ' + milestoneText(game.id, best) : '还没有最佳记录，先开一局。'}</p>
             </div>
-            <div class="game-heading__controls">
+            <div class="game-heading__controls${dailyDone ? ' is-daily-done' : ''}">
               <div class="segmented" role="group" aria-label="难度">
                 <button class="segmented__btn ${state.mode === 'easy' ? 'is-active' : ''}" data-mode="easy" type="button" aria-pressed="${state.mode === 'easy'}">轻松</button>
                 <button class="segmented__btn ${state.mode === 'standard' ? 'is-active' : ''}" data-mode="standard" type="button" aria-pressed="${state.mode === 'standard'}">挑战</button>
@@ -814,6 +815,7 @@ function updateDailyButton() {
   const label = document.getElementById('daily-challenge-label');
   if (!label || !state.currentId) return;
   label.textContent = dailyButtonLabel(state.currentId);
+  label.closest('.game-heading__controls')?.classList.toggle('is-daily-done', label.textContent.includes('已完成'));
 }
 
 function recordResult(score, won, { silent = false } = {}) {
