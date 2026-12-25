@@ -399,3 +399,45 @@
     animation: none;
   }
 }
+
+/* 选中一只神兽时，相邻同阶的格子标出“可合体”，提前看懂连锁 */
+.primal-game--v2 .primal-cell.is-merge-preview {
+  z-index: 1;
+  border-color: #4f9178;
+  box-shadow:
+    0 0 0 3px rgba(79, 145, 120, 0.22),
+    0 8px 18px rgba(63, 110, 87, 0.14);
+  animation: primal-merge-preview-pulse 1.35s ease-in-out infinite;
+}
+
+.primal-game--v2 .primal-cell.is-merge-preview .primal-cell__merge-tag {
+  pointer-events: none;
+}
+
+.primal-cell__merge-tag {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  z-index: 4;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #3f6e5b;
+  color: #fbf6e9;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+@keyframes primal-merge-preview-pulse {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primal-game--v2 .primal-cell.is-merge-preview {
+    animation: none;
+  }
+}

@@ -452,6 +452,7 @@ export function mountPrimal(root, ctx) {
 
   function renderBoard(focusIndex = null) {
     const origin = selected;
+    const originCell = origin !== null ? state.cells[origin] : null;
     els.board.innerHTML = state.cells
       .map((cell, index) => {
         const mergedInfo = lastMerged.get(index);
@@ -472,19 +473,27 @@ export function mountPrimal(root, ctx) {
             ? cell.level === state.trial.goalLevel
             : cell.level >= state.trial.goalLevel;
         const classes = ['primal-cell'];
+        const mergePreview = Boolean(
+          originCell &&
+            origin !== index &&
+            originCell.level === cell.level &&
+            arePrimalAdjacent(origin, index),
+        );
         if (goalMatch) classes.push('is-goal');
         if (cell.level >= PRIMAL_CREATURES.length) classes.push('is-max');
         if (selected === index) classes.push('is-selected');
+        if (mergePreview) classes.push('is-merge-preview');
         if (mergedInfo) classes.push('is-merged');
         if (lastSpawned.has(index)) classes.push('is-spawned');
         if (lastSlid === index) classes.push('is-slid');
         const style = mergedInfo ? ` style="--merge-step:${Math.max(0, mergedInfo.wave - 1)}"` : '';
         return `
-          <button class="${classes.join(' ')}" data-index="${index}" type="button" aria-label="${cellLabel(index)}" aria-pressed="${selected === index}"${style}>
+          <button class="${classes.join(' ')}" data-index="${index}" type="button" aria-label="${cellLabel(index)}${mergePreview ? '，与选中的神兽相邻且同阶，滑入旁边空格会自动合体' : ''}" aria-pressed="${selected === index}"${style}>
             <span class="primal-cell__badge">Lv.${cell.level}</span>
             <span class="primal-cell__art">${creatureArt(cell.level)}</span>
             <span class="primal-cell__name">${creatureName(cell.level)}</span>
             ${selected === index ? '<span class="primal-cell__selected-tag">已选中</span>' : ''}
+            ${mergePreview ? '<span class="primal-cell__merge-tag">可合体</span>' : ''}
           </button>
         `;
       })
