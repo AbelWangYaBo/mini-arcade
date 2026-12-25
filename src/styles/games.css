@@ -5203,4 +5203,11 @@ kbd {
     align-items: flex-start;
     padding: 16px;
   }
+
+  .jump-stage .result-overlay,
+  .parking-stage .result-overlay,
+  .primal-stage .result-overlay {
+    align-items: flex-start;
+    padding: 16px;
+  }
 }

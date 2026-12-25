@@ -37,7 +37,6 @@
 
 .robot-game .robot-stage {
   position: relative;
-  isolation: isolate;
   overflow: hidden;
   border-color: rgba(158, 199, 222, 0.2);
   background:
