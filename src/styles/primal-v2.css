@@ -416,8 +416,8 @@
 
 .primal-cell__merge-tag {
   position: absolute;
-  bottom: -8px;
-  left: 50%;
+  top: -7px;
+  right: 4px;
   z-index: 4;
   padding: 2px 7px;
   border-radius: 999px;
@@ -428,7 +428,6 @@
   line-height: 1.4;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  transform: translateX(-50%);
 }
 
 @keyframes primal-merge-preview-pulse {
@@ -439,5 +438,14 @@
 @media (prefers-reduced-motion: reduce) {
   .primal-game--v2 .primal-cell.is-merge-preview {
     animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .primal-cell__merge-tag {
+    top: -6px;
+    right: 2px;
+    padding: 1px 5px;
+    font-size: 8px;
   }
 }
