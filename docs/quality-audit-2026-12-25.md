@@ -132,3 +132,9 @@
 
 - 新增 `src/logic/feihua.js` + `src/games/feihua.js` + `src/styles/feihua-v2.css`：关键字（月/花/风/山…）+ 5×5 字阵；按 8 方向相邻格连出五言诗；连对展开整首诗；5 句结算；提示下一步/清空重连/重新开局/每日飞花令。路由 `#/play/idiom?mode=feihua`。
 - 实机（独立 Chrome，5180 / index-CQPhcNOB.js）：真实点 `debug().path` 连对《望月怀远》并展开；5 句结算 455 分（500−3×15 提示）；提示/回退/非相邻/连错清空均正确；390 5×5 字阵 60×60 无溢出；每日同种子一致；0 console error / 0 失败请求。247 项测试。证据 `.artifacts/v2115-feihua/`。
+
+### v21.16：汉兜战绩分享 + 多设备复测
+
+- 汉兜胜负 overlay 加「复制战绩」：`handleShareText` 生成 `四两游乐场 · 汉兜 N/M [· 每日]` + 字/拼音两列 emoji（🟩🟨⬜）；真实剪贴板逐字节一致；toast「已复制汉兜战绩，去分享吧」；0 console error。证据 `.artifacts/v2116-share/`。
+- WorkBuddy 第二十三轮（v21.13 旧包 index-CoRozusw）：汉兜 / 题库 / 弹珠连击 / 水排序 999 / 首页精选 / 19 款回归全项通过；指出旧包 `POEMS` 320 条有 7 组重复内容。当前源码 `POEMS` **313 条且按 `lines.join('|')` 唯一 313**（base + generated 都按内容签名过滤），旧包问题已在 v21.11 后清理；已回告。
+- BlueLake v21.13：汉兜、编辑精选、Blender 新封面、题库文案通过；未逐项测弹珠/水排序（robot-dev 已覆盖）。
