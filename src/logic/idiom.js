@@ -1,3 +1,5 @@
+import { GENERATED_IDIOMS, GENERATED_POEMS } from './idiom-data.js';
+
 export const IDIOM_MODES = {
   easy: {
     seconds: 80,
@@ -19,7 +21,7 @@ export const IDIOM_MODES = {
   },
 };
 
-export const IDIOMS = [
+const BASE_IDIOMS = [
   { word: '画龙点睛', meaning: '在关键处点明要点，让内容一下子生动起来。' },
   { word: '守株待兔', meaning: '死守经验、不知变通，妄想不劳而获。' },
   { word: '亡羊补牢', meaning: '出了问题及时补救，可以防止继续受损失。' },
@@ -211,7 +213,7 @@ export const IDIOMS = [
   { word: '一干二净', meaning: '形容非常干净，也形容一点也不剩。' },
 ];
 
-export const POEMS = [
+const BASE_POEMS = [
   { title: '静夜思', author: '李白', lines: ['床前明月光', '疑是地上霜', '举头望明月', '低头思故乡'] },
   { title: '春晓', author: '孟浩然', lines: ['春眠不觉晓', '处处闻啼鸟', '夜来风雨声', '花落知多少'] },
   { title: '登鹳雀楼', author: '王之涣', lines: ['白日依山尽', '黄河入海流', '欲穷千里目', '更上一层楼'] },
@@ -247,6 +249,19 @@ export const POEMS = [
   { title: '墨梅', author: '王冕', lines: ['我家洗砚池头树', '朵朵花开淡墨痕', '不要人夸好颜色', '只留清气满乾坤'] },
   { title: '村居', author: '高鼎', lines: ['草长莺飞二月天', '拂堤杨柳醉春烟', '儿童散学归来早', '忙趁东风放纸鸢'] },
   { title: '望岳', author: '杜甫', lines: ['岱宗夫如何', '齐鲁青未了', '造化钟神秀', '阴阳割昏晓', '荡胸生曾云', '决眦入归鸟', '会当凌绝顶', '一览众山小'] },
+];
+
+// Hand-written classics come first; generated entries add the long tail.
+const baseWords = new Set(BASE_IDIOMS.map((item) => item.word));
+export const IDIOMS = [
+  ...BASE_IDIOMS,
+  ...GENERATED_IDIOMS.filter((item) => !baseWords.has(item.word)),
+];
+
+const basePoemKeys = new Set(BASE_POEMS.map((poem) => `${poem.title}::${poem.author}`));
+export const POEMS = [
+  ...BASE_POEMS,
+  ...GENERATED_POEMS.filter((poem) => !basePoemKeys.has(`${poem.title}::${poem.author}`)),
 ];
 
 export const IDIOM_CHARACTER_POOL = [
@@ -305,7 +320,7 @@ export function pickIdiomEntry(usedWords, rng = Math.random) {
 }
 
 export function poemLineKey(poem, lineIndex) {
-  return `${poem.title}::${lineIndex}`;
+  return `${poem.title}::${poem.author}::${lineIndex}`;
 }
 
 export function pickPoetryLine(usedKeys, rng = Math.random) {

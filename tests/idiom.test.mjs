@@ -24,13 +24,14 @@ function seededRng(seed = 123456789) {
 }
 
 test('the idiom bank is large, unique, and all entries are four characters', () => {
-  assert.ok(IDIOMS.length >= 80);
+  assert.ok(IDIOMS.length >= 1200, `expected expanded bank, got ${IDIOMS.length}`);
   const words = IDIOMS.map((item) => item.word);
   assert.equal(new Set(words).size, words.length);
   for (const item of IDIOMS) {
     assert.equal(item.word.length, 4, item.word);
     assert.ok(item.meaning.length >= 8, item.word);
   }
+  assert.ok(IDIOMS.some((item) => Array.isArray(item.pinyin) && item.pinyin.length === 4), 'generated entries carry pinyin');
 });
 
 test('easy rounds only contain the four answer characters', () => {
@@ -91,7 +92,7 @@ test('shuffling keeps all items exactly once', () => {
 });
 
 test('the poetry bank is large, unique, and every line is five or seven characters', () => {
-  assert.ok(POEMS.length >= 30);
+  assert.ok(POEMS.length >= 300, `expected expanded poetry bank, got ${POEMS.length}`);
   const keys = new Set();
   for (const poem of POEMS) {
     assert.ok(poem.title.length >= 2);
