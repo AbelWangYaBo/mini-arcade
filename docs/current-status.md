@@ -1,4 +1,4 @@
-# mini-arcade · 持续运行状态（2026-12-26 05:00）
+# mini-arcade · 持续运行状态（2026-12-26 06:00）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
@@ -29,6 +29,12 @@
 - 移动端结果 overlay 顶对齐（handle/jielong/feihua/marble）；结果按钮 `focus({preventScroll:true})`。
 - 水排序 `#watersort-overlay` 移出 `board-wrap` 的 `isolation:isolate` stacking context，避免顶栏盖住结算卡。
 - 320 汉兜/接龙/飞花令/弹珠/水排序/限时拼字均已 robot-dev 复测；390/1440 不回归。
+
+## 2026-12-26 新增
+
+- **今日诗签**：首页 `#daily-poem`，31 条日签按日期稳定选句；`scripts/data/build_daily_poem.mjs` 生成；255→257 tests。
+- **复制战绩**：飞花令/接龙（与汉兜共享 `src/lib/clipboard.js`）；接龙结算显示已接成语链条。
+- **320 收尾**：顶栏紧凑（v21.41）、每日完成后 heading 仅长文案换行（v21.48）、全游戏结算卡扫雷。
 
 ## 其他已做
 
