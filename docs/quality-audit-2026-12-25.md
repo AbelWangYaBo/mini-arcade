@@ -194,3 +194,9 @@
 - v21.32：移动端 `.handle-result-overlay` / `.jielong-result-overlay` 改 `align-items:flex-start; padding:16px`；v21.33：结果按钮 focus 加 `preventScroll:true`（320 汉兜打开瞬间 scrollTop=0、card top=16、icon/title 可见）；v21.34：`.feihua-result-overlay` 同样顶对齐（320 card top=16）。
 - 复测：320 汉兜 lose/win、接龙、飞花令结算卡顶部/icon/标题可见、滚到底按钮可点、再来一局正常；390/1440 不回归；0 console error / warning / 4xx。253 tests。证据 `.artifacts/v2131-narrow/`–`.artifacts/v2134-feihua/`。
 - manifest description 更新为 19 款 + 字字成章 4 玩法。
+
+### v21.35–v21.37：320 既有结算卡（弹珠 / 水排序 / 限时拼字）
+
+- v21.35 320 检查：限时拼字 OK；弹珠结算卡 top -26（icon 切 4px）；水排序 overlay 被 `.watersort-board-wrap{isolation:isolate}` 困住，顶栏 z90 盖住卡顶 61px。
+- v21.36：`.marble-game .result-overlay` ≤780 顶对齐 + 16；水排序 `#watersort-overlay` 移出 board-wrap（舞台内），解除 stacking context；320 弹珠 card top 16、水排序 card 21–547 且 overlay 盖过顶栏；390/1440 不回归（水排序桌面卡 +3px，正常）。
+- v21.37：marble 结果/工具/园丁/重试 focus 加 `preventScroll:true`；320 弹珠打开瞬间 scrollTop=0、card top=16、icon 38–94；390/1440 不回归。0 console error / warning / 4xx。253 tests。证据 `.artifacts/v2135-existing/`、`.artifacts/v2136-marble-ws/`、`.artifacts/v2137-marble/`。
