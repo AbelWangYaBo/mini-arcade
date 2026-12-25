@@ -217,3 +217,8 @@
 - WorkBuddy v21.39 sanity：全项通过；唯一观察 320 下音效按钮 right=328 溢出 8px（doc scrollWidth 328）。
 - v21.41：≤360px `.game-topbar` 紧凑（inner gap 8 / actions gap 6 / icon 38 / pill 8×11 / 返回 12px）。
 - 复测 19 款 320：maxRight=320、docSW=320≤320；sound 38×38@185–223、help right 302≤305；真实点击 sound/help/back 18/19 通过（hero 初始 ready overlay 属既有设计，点开始后顶栏可点）；360/390 不回归；0 console error。253 tests。证据 `.artifacts/v2141-topbar/`。
+
+### v21.42：原始超进化提示 · 空位点击也清除
+
+- v21.30 可选观察：提示显示时直接点空位（未选中神兽）无反应、hint 仍留；v21.42 `onPointerDown` 空位且 selected=null 时清 hintMove + renderAll。
+- 复测：H1 提示后点空位 1 或落点 5 → hintMove null、class/aria 清除、hint 恢复；再点提示一步恢复 {4,5} 双高亮；点起点/其它神兽/滑入不回归；320/1440 一致；0 console error。253 tests。证据 `.artifacts/v2142-primal-hint/`。
