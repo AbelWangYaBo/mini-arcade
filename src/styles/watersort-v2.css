@@ -1,0 +1,1058 @@
+/* ==========================================================================
+   水排序花园 v2 · 玻璃试管实验台
+   Scoped under .watersort-game so this file can be imported after games.css
+   and replace the old per-cell block tubes without touching any other game.
+   --------------------------------------------------------------------------
+   Structure
+   .watersort-board-wrap        sunlit lab bench scene
+     .ws-scene-head             "水排序实验台 / WATER LAB" + mode chip
+     .ws-leaf                   decorative sprig
+     .watersort-board           two wooden shelves (.ws-row) with tubes
+       .ws-row                  shelf + .watersort-tube-wrap items
+         .watersort-tube        <button> hit target, holds .ws-tube art
+           .ws-tube__glass      glass body (rounded bottom, clip)
+             .ws-tube__liquid   continuous liquid column, clipped by --clip-top
+               .ws-band         one continuous colour layer (not a per-cell block)
+               .ws-bubbles      tiny bubbles inside the liquid
+             .ws-tube__surface  meniscus highlight at the liquid line
+             .ws-dew            condensation droplets above the liquid
+             .ws-tube__glare    glass reflections
+           .ws-tube__rim        elliptical glass mouth
+         .watersort-tube-index  numbered brass tag on the shelf
+   ========================================================================== */
+
+/* ---------- 1. Stage / HUD chrome ---------- */
+
+.watersort-game .watersort-stage {
+  padding-bottom: 16px;
+  border-color: rgba(96, 78, 46, 0.16);
+  background:
+    radial-gradient(120% 90% at 10% 0%, rgba(255, 250, 236, 0.98), rgba(255, 250, 236, 0) 58%),
+    linear-gradient(180deg, #fbf8f0 0%, #f7f2e6 100%);
+  box-shadow:
+    0 26px 60px -34px rgba(38, 52, 36, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.watersort-game .watersort-stage .stage-bar {
+  align-items: center;
+  padding: 14px 16px 0;
+  row-gap: 10px;
+}
+
+.watersort-game .hud-pill {
+  background: rgba(255, 253, 247, 0.76);
+  border-color: rgba(96, 78, 46, 0.15);
+  color: #5f5a48;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.watersort-game .hud-pill strong {
+  color: #20342a;
+}
+
+.watersort-game .hud-pill--accent {
+  border-color: transparent;
+  background: linear-gradient(140deg, #254e3e 0%, #17382c 100%);
+  color: #f4ecd8;
+  box-shadow:
+    0 8px 16px -10px rgba(18, 46, 36, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.watersort-game .hud-pill--accent strong {
+  color: #ffe3a1;
+}
+
+.watersort-game .watersort-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #71654e;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.watersort-game .watersort-status::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--coral);
+  box-shadow: 0 0 0 3px rgba(216, 108, 69, 0.14);
+}
+
+/* ---------- 2. Sunlit lab bench scene ---------- */
+
+.watersort-game .watersort-board-wrap {
+  position: relative;
+  isolation: isolate;
+  width: min(calc(100% - 28px), 720px);
+  margin: 12px auto 0;
+  border: 1px solid rgba(102, 80, 46, 0.2);
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(58% 44% at 13% 0%, rgba(255, 244, 207, 0.98) 0%, rgba(255, 244, 207, 0) 72%),
+    radial-gradient(64% 54% at 94% 2%, rgba(202, 227, 209, 0.78) 0%, rgba(202, 227, 209, 0) 68%),
+    radial-gradient(rgba(108, 84, 46, 0.055) 1px, transparent 1.4px),
+    linear-gradient(180deg, #faf4e7 0%, #f3ead7 46%, #e9dcc1 100%);
+  background-size: auto, auto, 14px 14px, auto;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -40px 54px -32px rgba(116, 86, 46, 0.34),
+    0 20px 38px -26px rgba(38, 52, 36, 0.45);
+}
+
+.watersort-game .ws-leaf {
+  position: absolute;
+  z-index: 0;
+  top: -8px;
+  right: -12px;
+  width: clamp(112px, 23%, 168px);
+  height: auto;
+  color: #6f906d;
+  opacity: 0.5;
+  transform: rotate(3deg);
+  pointer-events: none;
+}
+
+.watersort-game .ws-scene-head {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px 0;
+  pointer-events: none;
+}
+
+.watersort-game .ws-scene-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #7b6a4c;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.watersort-game .ws-scene-brand .ws-drop {
+  color: #3f866a;
+  filter: drop-shadow(0 1px 1px rgba(30, 70, 52, 0.28));
+}
+
+.watersort-game .ws-scene-brand small {
+  margin-left: 2px;
+  color: rgba(123, 106, 76, 0.6);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+}
+
+.watersort-game .ws-scene-mode {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid rgba(104, 82, 48, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 252, 244, 0.62);
+  color: #6c5c40;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- 3. Board, shelves & sockets ---------- */
+
+.watersort-game .watersort-board {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 52px 8px 22px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+
+  --tube-w: 58px;
+  --tube-h: 214px;
+  --tube-gap: 22px;
+  --row-gap: 16px;
+  --index-h: 16px;
+}
+
+.watersort-game .ws-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--tube-gap);
+  width: 100%;
+  padding: 0 10px;
+}
+
+.watersort-game .ws-row + .ws-row {
+  margin-top: var(--row-gap);
+}
+
+/* Wooden shelf under each row: grain + warm highlight + two brass screws. */
+.watersort-game .ws-row::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(100%, calc(var(--row-count, 4) * var(--tube-w) + (var(--row-count, 4) - 1) * var(--tube-gap) + 38px));
+  height: 26px;
+  border-radius: 13px;
+  background:
+    radial-gradient(circle at 15px 50%, #fff0cf 0 1.3px, #c69a5e 1.9px 3.1px, rgba(90, 60, 24, 0.55) 3.7px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 15px) 50%, #fff0cf 0 1.3px, #c69a5e 1.9px 3.1px, rgba(90, 60, 24, 0.55) 3.7px, transparent 4.5px),
+    linear-gradient(180deg, rgba(255, 247, 228, 0.88) 0%, rgba(255, 247, 228, 0) 34%),
+    repeating-linear-gradient(90deg, rgba(108, 74, 30, 0.07) 0 2px, transparent 2px 13px),
+    linear-gradient(180deg, #e8ca98 0%, #dcb681 42%, #c49a62 78%, #b28750 100%);
+  box-shadow:
+    0 12px 16px -9px rgba(66, 44, 16, 0.55),
+    inset 0 1px 0 rgba(255, 250, 236, 0.9),
+    inset 0 -2px 3px rgba(96, 66, 28, 0.32);
+}
+
+.watersort-game .watersort-tube-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  flex: none;
+  width: var(--tube-w);
+}
+
+/* The dark well each tube stands in. */
+.watersort-game .watersort-tube-wrap::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: calc(var(--index-h) - 6px);
+  transform: translateX(-50%);
+  width: calc(var(--tube-w) * 0.92);
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 38%,
+    rgba(66, 42, 16, 0.72) 0%,
+    rgba(104, 72, 34, 0.56) 42%,
+    rgba(178, 138, 84, 0.35) 68%,
+    rgba(255, 236, 204, 0.25) 82%,
+    transparent 86%
+  );
+  box-shadow:
+    inset 0 2px 3px rgba(40, 26, 8, 0.55),
+    0 1px 0 rgba(255, 240, 214, 0.5);
+  pointer-events: none;
+}
+
+.watersort-game .watersort-tube {
+  position: relative;
+  z-index: 2;
+  display: block;
+  flex: none;
+  width: var(--tube-w);
+  height: var(--tube-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 26px 26px 46% 46% / 22px 22px 30% 30%;
+  background: transparent;
+  cursor: pointer;
+  transform: translateY(0);
+  transition:
+    transform 0.28s var(--ease),
+    filter 0.28s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.watersort-game .watersort-tube:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 5px;
+}
+
+/* Neutralise the old :hover lift first; only fine pointers get a hover lift. */
+.watersort-game .watersort-tube:hover {
+  transform: translateY(0);
+}
+
+.watersort-game .watersort-tube.is-selected {
+  transform: translateY(-16px);
+}
+
+.watersort-game .watersort-tube.is-selected .ws-tube {
+  animation: ws-float 2.4s ease-in-out infinite;
+  filter:
+    drop-shadow(0 0 11px var(--top-glow, rgba(255, 214, 130, 0.8)))
+    drop-shadow(0 16px 16px rgba(52, 38, 16, 0.22));
+}
+
+.watersort-game .watersort-tube.is-selected::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -10px -8px -4px;
+  border-radius: 46% 46% 44% 44% / 28px 28px 30px 30px;
+  border: 1.5px solid rgba(255, 231, 176, 0.95);
+  box-shadow:
+    0 0 22px rgba(255, 214, 130, 0.55),
+    inset 0 0 16px rgba(255, 240, 205, 0.5);
+  pointer-events: none;
+}
+
+.watersort-game .watersort-tube.is-hint-target {
+  transform: translateY(-12px);
+  animation: none;
+}
+
+.watersort-game .watersort-tube.is-hint-target .ws-tube {
+  animation: ws-float 1.5s ease-in-out infinite;
+  filter:
+    drop-shadow(0 0 10px rgba(240, 196, 92, 0.9))
+    drop-shadow(0 14px 14px rgba(52, 38, 16, 0.18));
+}
+
+.watersort-game .watersort-tube.is-hint-target::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -9px -7px -3px;
+  border-radius: 46% 46% 44% 44% / 28px 28px 30px 30px;
+  border: 1.5px dashed rgba(240, 196, 92, 0.95);
+  box-shadow: 0 0 20px rgba(240, 196, 92, 0.45);
+  pointer-events: none;
+  animation: ws-hint-ring 2.2s ease-in-out infinite;
+}
+
+/* Little floating tag above the tube: "已选" / "倒这里". */
+.watersort-game .watersort-tube[data-tag]::after {
+  content: attr(data-tag);
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: -24px;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #2f6049 0%, #1f4536 100%);
+  color: #fff3d6;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow:
+    0 4px 8px -4px rgba(20, 40, 30, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+
+.watersort-game .watersort-tube.is-hint-target[data-tag]::after {
+  background: linear-gradient(180deg, #f3cb68 0%, #dda83c 100%);
+  color: #4a3410;
+}
+
+.watersort-game .watersort-tube-index {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: var(--index-h);
+  padding: 0 5px;
+  border: 1px solid rgba(110, 78, 36, 0.28);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 251, 240, 0.86), rgba(248, 237, 216, 0.7));
+  color: #6c4a22;
+  font-size: 9px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(80, 52, 20, 0.22);
+}
+
+/* ---------- 4. Glass tube & continuous liquid ---------- */
+
+.watersort-game .ws-tube {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.watersort-game .ws-tube__glass {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 7px;
+  bottom: 0;
+  display: block;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.86);
+  border-radius: 9px 9px 50% 50% / 9px 9px 16% 16%;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.3) 10%,
+      rgba(255, 255, 255, 0.08) 34%,
+      rgba(222, 240, 234, 0.16) 58%,
+      rgba(255, 255, 255, 0.32) 86%,
+      rgba(255, 255, 255, 0.7) 100%
+    ),
+    linear-gradient(180deg, rgba(232, 244, 238, 0.35), rgba(210, 230, 222, 0.18));
+  box-shadow:
+    0 0 0 1px rgba(36, 78, 63, 0.16),
+    inset 2px 0 4px rgba(255, 255, 255, 0.55),
+    inset -4px 0 6px rgba(28, 68, 54, 0.12),
+    inset 0 14px 18px -14px rgba(28, 68, 54, 0.22),
+    0 14px 20px -12px rgba(32, 50, 36, 0.45);
+}
+
+/* The liquid viewport is always full height; --clip-top hides everything above
+   the current liquid line. That keeps every colour band at a fixed thickness
+   while the level rises/falls (no squashing like a scaleY would). */
+.watersort-game .ws-tube__liquid {
+  position: absolute;
+  z-index: 1;
+  left: 8%;
+  right: 8%;
+  bottom: 5%;
+  height: 84%;
+  display: block;
+  overflow: hidden;
+  border-radius: 0 0 50% 50% / 0 0 15% 15%;
+  clip-path: inset(var(--clip-top, 100%) 0 0 0);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* One continuous colour band: bottom = start units, height = count units.
+   Slight overlap (+1px) removes hairline seams between layers. */
+.watersort-game .ws-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--start, 0) * 100% / var(--cap, 4));
+  height: calc(var(--count, 1) * 100% / var(--cap, 4) + 1px);
+  display: block;
+  background-color: var(--liquid);
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(22, 32, 24, 0.24) 0%,
+      rgba(22, 32, 24, 0.02) 12%,
+      rgba(255, 255, 255, 0.28) 36%,
+      rgba(255, 255, 255, 0.1) 54%,
+      rgba(22, 32, 24, 0) 74%,
+      rgba(22, 32, 24, 0.22) 100%
+    ),
+    linear-gradient(180deg, var(--liquid-light) 0%, var(--liquid) 34%, var(--liquid) 78%, var(--liquid-deep) 100%);
+}
+
+/* Soft curved highlight where each liquid layer meets the one above it. */
+.watersort-game .ws-band::before {
+  content: '';
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  top: 0;
+  height: 7px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0));
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.watersort-game .ws-band.is-top::before {
+  height: 9px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.06) 70%, rgba(255, 255, 255, 0));
+  opacity: 1;
+}
+
+/* Cylindrical shading + inner glass walls over the whole liquid column. */
+.watersort-game .ws-tube__liquid::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 18%, rgba(12, 28, 20, 0) 68%, rgba(12, 28, 20, 0.2) 100%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 16%, rgba(12, 28, 20, 0) 82%, rgba(12, 28, 20, 0.16) 100%);
+}
+
+/* Meniscus: an elliptical sheen that sits exactly on the liquid line. */
+.watersort-game .ws-tube__surface {
+  position: absolute;
+  z-index: 4;
+  left: 8%;
+  right: 8%;
+  height: 8px;
+  display: block;
+  border-radius: 50%;
+  transform: translateY(50%);
+  background: radial-gradient(
+    60% 100% at 50% 40%,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 255, 255, 0.3) 46%,
+    rgba(255, 255, 255, 0) 78%
+  );
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.5);
+  pointer-events: none;
+}
+
+/* Bubbles inside the liquid. */
+.watersort-game .ws-bubbles {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.watersort-game .ws-bubbles i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.42) 42%, rgba(255, 255, 255, 0.05) 78%);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.35),
+    0 0 3px rgba(255, 255, 255, 0.18);
+  opacity: 0.5;
+  animation: ws-bubble 5.6s ease-in-out infinite;
+}
+
+.watersort-game .ws-bubbles i:nth-child(2) {
+  animation-duration: 7s;
+}
+
+.watersort-game .ws-bubbles i:nth-child(3) {
+  animation-duration: 6.2s;
+}
+
+/* Condensation droplets on the inner glass above the liquid. */
+.watersort-game .ws-dew {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.watersort-game .ws-dew i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.42) 48%, rgba(255, 255, 255, 0.06) 78%);
+  box-shadow: 0 1px 1px rgba(26, 62, 48, 0.18);
+  opacity: 0.85;
+}
+
+/* Glass reflections over the liquid. */
+.watersort-game .ws-tube__glare {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.watersort-game .ws-tube__glare::before {
+  content: '';
+  position: absolute;
+  left: 11%;
+  top: 10%;
+  width: 11%;
+  height: 52%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.5) 42%, rgba(255, 255, 255, 0) 100%);
+  filter: blur(0.4px);
+  opacity: 0.9;
+}
+
+.watersort-game .ws-tube__glare::after {
+  content: '';
+  position: absolute;
+  right: 11%;
+  top: 16%;
+  width: 5%;
+  height: 22%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0));
+  opacity: 0.65;
+}
+
+/* Elliptical glass mouth / lip. */
+.watersort-game .ws-tube__rim {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  left: 50%;
+  width: 108%;
+  height: 14px;
+  transform: translateX(-50%);
+  display: block;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(224, 242, 235, 0.25) 46%, rgba(255, 255, 255, 0.66) 100%);
+  box-shadow:
+    0 2px 3px rgba(26, 60, 46, 0.2),
+    inset 0 2px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 3px rgba(26, 60, 46, 0.16);
+  pointer-events: none;
+}
+
+.watersort-game .ws-tube__rim::before {
+  content: '';
+  position: absolute;
+  inset: 2px 6px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(30, 66, 52, 0.32), rgba(30, 66, 52, 0.06) 55%, rgba(255, 255, 255, 0.25));
+  box-shadow: inset 0 2px 3px rgba(16, 44, 32, 0.35);
+}
+
+/* ---------- 5. Pour animation: tilting tube, stream, splash ---------- */
+
+.watersort-game .watersort-tube.is-animating {
+  z-index: 20;
+  transition: none !important;
+  will-change: transform;
+}
+
+.watersort-game .watersort-tube.is-animating .ws-tube {
+  animation: none !important;
+  filter: none !important;
+}
+
+.watersort-game .ws-stream {
+  position: absolute;
+  z-index: 18;
+  display: block;
+  transform-origin: 50% 0;
+  border-radius: 45% 45% 50% 50% / 8px 8px 14px 14px;
+  background: linear-gradient(
+    90deg,
+    var(--liquid-deep) 0%,
+    var(--liquid) 26%,
+    var(--liquid-light) 46%,
+    var(--liquid) 68%,
+    var(--liquid-deep) 100%
+  );
+  box-shadow:
+    0 0 8px var(--liquid-glow),
+    inset 1px 0 1px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  will-change: transform, height, opacity;
+}
+
+.watersort-game .ws-stream::after {
+  content: '';
+  position: absolute;
+  left: 24%;
+  top: 2px;
+  bottom: 6px;
+  width: 18%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.12));
+  opacity: 0.8;
+}
+
+.watersort-game .ws-splash {
+  position: absolute;
+  z-index: 17;
+  display: block;
+  width: 28px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.watersort-game .ws-splash i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(255, 255, 255, 0.3), transparent 70%);
+  opacity: 0;
+}
+
+/* ---------- 6. Actions & side panels ---------- */
+
+.watersort-game .watersort-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: min(calc(100% - 28px), 720px);
+  margin: 12px auto 0;
+}
+
+.watersort-game .watersort-actions .btn {
+  background: rgba(255, 253, 246, 0.72);
+  border-color: rgba(92, 76, 44, 0.2);
+  color: #31463b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 3px 8px -6px rgba(40, 50, 36, 0.35);
+}
+
+.watersort-game .watersort-actions .btn:hover:not(:disabled) {
+  background: #fffdf7;
+  border-color: rgba(30, 74, 58, 0.42);
+}
+
+.watersort-game .watersort-actions .btn:disabled {
+  opacity: 0.4;
+}
+
+.watersort-game .watersort-actions p {
+  flex: 1 1 240px;
+  min-width: 200px;
+  margin: 0;
+  color: #7a6c54;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.watersort-game .watersort-goal {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+
+.watersort-game .watersort-goal div {
+  align-items: center;
+  gap: 1px;
+  padding: 9px 6px 8px;
+  border: 1px solid rgba(30, 74, 58, 0.08);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(30, 74, 58, 0.055), rgba(30, 74, 58, 0.015));
+  text-align: center;
+}
+
+.watersort-game .watersort-goal strong {
+  font-size: 25px;
+  color: #1d3d30;
+}
+
+.watersort-game .watersort-goal span {
+  font-size: 10.5px;
+  color: #7a8275;
+}
+
+.watersort-game .ws-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.watersort-game .ws-palette i {
+  display: block;
+  width: 15px;
+  height: 19px;
+  border-radius: 46% 46% 50% 50% / 36% 36% 64% 64%;
+  background: linear-gradient(
+    100deg,
+    var(--liquid-deep) 0%,
+    var(--liquid) 36%,
+    var(--liquid-light) 56%,
+    var(--liquid) 76%,
+    var(--liquid-deep) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 2px 4px -2px rgba(40, 50, 36, 0.45);
+}
+
+.watersort-game .watersort-steps {
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.watersort-game .watersort-steps li {
+  gap: 9px;
+}
+
+.watersort-game .watersort-steps li > span {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border: 1px solid rgba(30, 74, 58, 0.14);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #eff7f1, #d7e8dc);
+  color: #2a5a44;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.watersort-game .watersort-steps p {
+  color: #4a5a50;
+  font-size: 12px;
+  line-height: 1.62;
+}
+
+.watersort-game .watersort-result .result-card__icon {
+  background: linear-gradient(160deg, #f3d071, #e2ad3e);
+  box-shadow:
+    0 10px 20px -10px rgba(190, 140, 40, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* ---------- 7. Motion ---------- */
+
+@keyframes ws-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes ws-bubble {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.34;
+  }
+  50% {
+    transform: translateY(-5px) scale(1.08);
+    opacity: 0.7;
+  }
+}
+
+@keyframes ws-hint-ring {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .watersort-game .watersort-tube:not(.is-selected):not(.is-hint-target):hover {
+    transform: translateY(-5px);
+  }
+
+  .watersort-game .watersort-tube.is-selected:hover {
+    transform: translateY(-16px);
+  }
+
+  .watersort-game .watersort-tube.is-hint-target:hover {
+    transform: translateY(-12px);
+  }
+}
+
+/* ---------- 8. Responsive ---------- */
+
+@media (max-width: 900px) {
+  .watersort-game .watersort-board {
+    --tube-w: 54px;
+    --tube-h: 204px;
+    --tube-gap: 18px;
+    --row-gap: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .watersort-game .watersort-board-wrap {
+    width: calc(100% - 20px);
+    border-radius: 20px;
+  }
+
+  .watersort-game .ws-scene-head {
+    padding: 12px 14px 0;
+  }
+
+  .watersort-game .ws-scene-brand {
+    gap: 5px;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .watersort-game .ws-scene-brand small {
+    display: none;
+  }
+
+  .watersort-game .ws-scene-mode {
+    padding: 3px 8px;
+    font-size: 9.5px;
+  }
+
+  .watersort-game .watersort-board {
+    padding: 46px 6px 16px;
+
+    --tube-w: 46px;
+    --tube-h: 184px;
+    --tube-gap: 12px;
+    --row-gap: 10px;
+    --index-h: 14px;
+  }
+
+  .watersort-game .ws-row {
+    padding: 0 6px;
+  }
+
+  .watersort-game .ws-row::before {
+    height: 22px;
+    border-radius: 11px;
+  }
+
+  .watersort-game .watersort-tube-wrap::before {
+    bottom: calc(var(--index-h) - 6px);
+    height: 10px;
+  }
+
+  .watersort-game .watersort-tube-index {
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 8.5px;
+  }
+
+  .watersort-game .watersort-tube.is-selected {
+    transform: translateY(-14px);
+  }
+
+  .watersort-game .watersort-tube.is-hint-target {
+    transform: translateY(-10px);
+  }
+
+  .watersort-game .watersort-tube[data-tag]::after {
+    top: -20px;
+    padding: 2px 6px;
+    font-size: 9px;
+  }
+
+  .watersort-game .ws-tube__rim {
+    height: 12px;
+    border-width: 2px;
+  }
+
+  .watersort-game .watersort-actions {
+    width: calc(100% - 20px);
+  }
+
+  .watersort-game .watersort-actions p {
+    flex-basis: 100%;
+    min-width: 100%;
+    font-size: 11.5px;
+  }
+
+  .watersort-game .watersort-goal strong {
+    font-size: 23px;
+  }
+}
+
+@media (max-width: 430px) {
+  .watersort-game .watersort-board {
+    padding: 42px 2px 12px;
+
+    --tube-w: 40px;
+    --tube-h: 160px;
+    --tube-gap: 8px;
+    --row-gap: 8px;
+    --index-h: 13px;
+  }
+
+  .watersort-game .ws-scene-head {
+    padding: 11px 12px 0;
+  }
+
+  .watersort-game .ws-scene-brand {
+    gap: 4px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+
+  .watersort-game .ws-scene-brand .ws-drop {
+    width: 13px;
+    height: 13px;
+  }
+
+  .watersort-game .ws-scene-mode {
+    padding: 2px 7px;
+    font-size: 9px;
+  }
+
+  .watersort-game .ws-leaf {
+    width: 108px;
+    opacity: 0.4;
+  }
+
+  .watersort-game .ws-row {
+    padding: 0 3px;
+  }
+
+  .watersort-game .watersort-tube-index {
+    min-width: 14px;
+    padding: 0 3px;
+    font-size: 8px;
+  }
+
+  .watersort-game .watersort-actions {
+    gap: 6px;
+  }
+
+  .watersort-game .watersort-actions .btn {
+    padding: 8px 11px;
+    font-size: 11.5px;
+  }
+}
+
+/* ---------- 9. Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .watersort-game .watersort-tube,
+  .watersort-game .ws-tube,
+  .watersort-game .ws-bubbles i,
+  .watersort-game .watersort-tube::before {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .watersort-game .watersort-tube.is-selected,
+  .watersort-game .watersort-tube.is-hint-target {
+    transform: translateY(-8px);
+  }
+}

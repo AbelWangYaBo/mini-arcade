@@ -1,0 +1,1751 @@
+/* ==========================================================================
+   挪车逃生 v2 · 暖陶微缩停车场
+   --------------------------------------------------------------------------
+   Loaded after styles.css (games.css) and fully scoped under .rush-game, so
+   nothing here can leak into another game. The board itself (top-down cars,
+   asphalt slab, exit lane, particles) is painted in canvas by
+   src/games/rush.js — this file only styles the DOM shell around it:
+
+     .rush-game
+       .play-layout
+         .play-main
+           .rush-stage (stage-wrap)
+             .rush-topbar (stage-bar)   HUD pills + live status pill
+             .rush-board-wrap           #rush-canvas + #rush-overlay
+             .rush-caption              hint line + legend chips
+           .rush-actions                hint / restart buttons + helper copy
+         .play-side
+           .rush-panel--goal            goal strip, 3 stats, auto-exit note
+           .rush-panel                  four how-to steps
+           .rush-panel--tip             tip note
+       .rush-result-overlay
+         .rush-result-card              badge, kicker, title, 4 stats, actions
+
+   Layout, spacing and breakpoints follow the shared collection rhythm
+   (1020 / 760 / 620 / 420 / 360) and lean on the global .play-layout,
+   .play-side, .panel and .result-* primitives that games.css already sets.
+   ========================================================================== */
+
+/* ---------- 0. Scoped tokens ---------- */
+
+.rush-game {
+  --rush-cream: #fbf5e8;
+  --rush-cream-deep: #f1e4cb;
+  --rush-card: #fdf9ef;
+  --rush-card-deep: #f7efdd;
+  --rush-ink: #263a31;
+  --rush-ink-soft: #5c665b;
+  --rush-ink-muted: #7f7a68;
+  --rush-forest: #1e4a3a;
+  --rush-forest-deep: #163a2d;
+  --rush-clay: #d86c45;
+  --rush-clay-deep: #b65230;
+  --rush-clay-soft: #e07a50;
+  --rush-sun: #e9bf57;
+  --rush-sun-deep: #b98d37;
+  --rush-lime: #c9f0a8;
+  --rush-line: rgba(74, 58, 36, 0.14);
+  --rush-line-strong: rgba(74, 58, 36, 0.24);
+  --rush-shadow-card: 0 18px 36px -28px rgba(62, 44, 22, 0.55);
+  --rush-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color: var(--rush-ink);
+}
+
+/* Keep the shared two-column play layout, just a hair more breathing room. */
+.rush-game .play-layout {
+  gap: 22px;
+}
+
+.rush-game .rush-panel,
+.rush-game .rush-stage,
+.rush-game .rush-actions,
+.rush-game .rush-result-card {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ==========================================================================
+   1. Stage shell — a sunlit tabletop diorama behind the painted canvas
+   ========================================================================== */
+
+.rush-game .rush-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(112, 84, 48, 0.18);
+  border-radius: 30px;
+  /* Sunlit tabletop + corner glows + dotted paper grain. The grain lives in
+     this background (not a z-index:-1 pseudo) so the stage never becomes a
+     stacking context that would trap the fixed mobile result overlay. */
+  background:
+    radial-gradient(58% 46% at 86% 2%, rgba(255, 246, 220, 0.85), transparent 72%),
+    radial-gradient(115% 85% at 88% -10%, rgba(233, 191, 87, 0.3), transparent 58%),
+    radial-gradient(90% 75% at -8% 108%, rgba(112, 156, 124, 0.22), transparent 60%),
+    radial-gradient(rgba(122, 90, 52, 0.075) 1px, transparent 1.4px),
+    linear-gradient(165deg, #fcf7ec 0%, #f5ecda 54%, #eddfc6 100%);
+  background-size: auto, auto, auto, 18px 18px, auto;
+  box-shadow:
+    0 24px 60px rgba(84, 61, 33, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  color: var(--rush-ink);
+}
+
+/* ==========================================================================
+   2. Top bar — HUD pills and live status
+   ========================================================================== */
+
+.rush-game .rush-topbar {
+  align-items: center;
+  gap: 9px 12px;
+  padding: 16px 18px 0;
+}
+
+.rush-game .rush-topbar .hud-row {
+  gap: 8px;
+}
+
+.rush-game .rush-topbar .hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid rgba(74, 58, 36, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 252, 244, 0.78);
+  color: #5e6659;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 6px 14px -12px rgba(84, 61, 33, 0.5);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s var(--rush-ease);
+}
+
+.rush-game .rush-topbar .hud-pill .icon {
+  color: #a1844f;
+}
+
+.rush-game .rush-topbar .hud-pill strong {
+  color: #24382e;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rush-game .rush-topbar .hud-pill--accent {
+  border-color: transparent;
+  background: linear-gradient(160deg, #2c5a47 0%, #1e4a3a 55%, #163a2d 100%);
+  color: #f6efdd;
+  box-shadow:
+    0 8px 16px -8px rgba(24, 58, 44, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.rush-game .rush-topbar .hud-pill--accent .icon {
+  color: #efc56b;
+}
+
+.rush-game .rush-topbar .hud-pill--accent strong {
+  color: #fff8e7;
+}
+
+.rush-game .rush-topbar .hud-spacer {
+  flex: 1 1 auto;
+}
+
+.rush-game .rush-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 1px solid rgba(74, 58, 36, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 252, 244, 0.7);
+  color: #5e6659;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.rush-game .rush-status__dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rush-clay);
+  box-shadow: 0 0 0 3px rgba(216, 108, 69, 0.14);
+  transition:
+    background-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+/* Exit lane is clear → the hero car is driving out: warm amber pulse. */
+.rush-game .rush-status.is-exiting {
+  border-color: rgba(186, 138, 48, 0.4);
+  background: rgba(255, 246, 220, 0.94);
+  color: #7c5a1e;
+  box-shadow: 0 6px 14px -12px rgba(160, 112, 26, 0.6);
+}
+
+.rush-game .rush-status.is-exiting .rush-status__dot {
+  background: #e2a93a;
+  animation: rush-status-pulse 0.85s ease-in-out infinite;
+}
+
+/* Level cleared / all clear: fresh lime. */
+.rush-game .rush-status.is-clear {
+  border-color: rgba(96, 140, 78, 0.4);
+  background: rgba(233, 246, 220, 0.94);
+  color: #2f6646;
+  box-shadow: 0 6px 14px -12px rgba(58, 112, 70, 0.5);
+}
+
+.rush-game .rush-status.is-clear .rush-status__dot {
+  background: #6ea35a;
+  box-shadow: 0 0 0 3px rgba(110, 163, 90, 0.2);
+}
+
+/* Paused (help sheet / modal): calm neutral. */
+.rush-game .rush-status.is-paused {
+  border-color: rgba(74, 58, 36, 0.16);
+  background: rgba(250, 246, 236, 0.82);
+  color: #7a7466;
+  box-shadow: none;
+}
+
+.rush-game .rush-status.is-paused .rush-status__dot {
+  background: #a9a391;
+  box-shadow: 0 0 0 3px rgba(140, 134, 116, 0.14);
+  animation: none;
+}
+
+/* ==========================================================================
+   3. Board — canvas frame + overlay layer
+   ========================================================================== */
+
+/* `position: static` lets the result overlay cover the whole stage (it
+   anchors to .rush-stage) instead of only the board strip. On <=760px the
+   shared rule promotes .result-overlay to a fixed, scrollable modal. */
+.rush-game .rush-board-wrap {
+  position: static;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 740px;
+  margin-inline: auto;
+  padding: 14px 18px 8px;
+}
+
+.rush-game .rush-canvas {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  border: 1px solid rgba(255, 248, 232, 0.5);
+  border-radius: 28px;
+  background: #efe2cc;
+  box-shadow:
+    0 28px 46px -24px rgba(50, 35, 18, 0.62),
+    0 10px 20px -14px rgba(50, 35, 18, 0.4),
+    0 0 0 1px rgba(70, 50, 28, 0.16);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rush-game .rush-canvas:active {
+  cursor: grabbing;
+}
+
+/* #rush-overlay is an empty mount point; .rush-result-overlay inside it is
+   positioned by the shared .result-overlay rules. */
+.rush-game #rush-overlay {
+  pointer-events: none;
+}
+
+.rush-game #rush-overlay:empty {
+  display: none;
+}
+
+.rush-game #rush-overlay .rush-result-overlay {
+  pointer-events: auto;
+}
+
+/* ==========================================================================
+   4. Caption — hint line + legend chips
+   ========================================================================== */
+
+.rush-game .rush-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 20px 16px;
+}
+
+.rush-game .rush-hint {
+  width: 100%;
+  max-width: 580px;
+  min-height: 3.3em;
+  margin: 0;
+  padding: 0 4px;
+  color: #58614f;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.65;
+  text-align: center;
+  text-wrap: balance;
+  transition: color 0.2s ease;
+}
+
+.rush-game .rush-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 6px;
+  padding: 4px 6px;
+  border: 1px solid rgba(74, 58, 36, 0.09);
+  border-radius: 18px;
+  background: rgba(255, 252, 244, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.rush-game .rush-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  color: #6b6352;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.rush-game .rush-legend__item + .rush-legend__item {
+  border-left: 1px solid rgba(74, 58, 36, 0.1);
+  border-radius: 0 999px 999px 0;
+  padding-left: 12px;
+}
+
+/* Tiny top-down car swatch (matches the red hero car on the canvas). */
+.rush-game .rush-legend__swatch {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 11px;
+  border-radius: 4px;
+}
+
+.rush-game .rush-legend__swatch--red {
+  background: linear-gradient(180deg, #ff9f80 0%, #f25c3f 52%, #cb3529 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(80, 20, 12, 0.3),
+    0 2px 4px -1px rgba(110, 42, 24, 0.42);
+}
+
+.rush-game .rush-legend__swatch--red::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  width: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: #26343c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Striped lime gate swatch (matches the exit lane on the canvas). */
+.rush-game .rush-legend__swatch--exit {
+  border: 1px solid rgba(104, 148, 76, 0.45);
+  background: repeating-linear-gradient(115deg, #dff5c2 0 4px, #b9e18f 4px 8px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 2px 4px -1px rgba(72, 100, 42, 0.32);
+}
+
+/* ==========================================================================
+   5. Actions — hint / restart buttons and the helper line
+   ========================================================================== */
+
+.rush-game .rush-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px 10px;
+  padding: 0 4px;
+}
+
+.rush-game .rush-actions .btn {
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid rgba(74, 58, 36, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 252, 244, 0.72);
+  color: #31463b;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 4px 10px -8px rgba(40, 50, 36, 0.45);
+  transition:
+    transform 0.2s var(--rush-ease),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.2s ease;
+}
+
+.rush-game .rush-actions .btn .icon {
+  color: #6f7f6b;
+  transition: color 0.2s ease;
+}
+
+.rush-game .rush-actions .btn:hover:not(:disabled) {
+  border-color: rgba(30, 74, 58, 0.4);
+  background: #fffdf7;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 16px -10px rgba(40, 50, 36, 0.5);
+}
+
+.rush-game .rush-actions .btn:hover:not(:disabled) .icon {
+  color: var(--rush-clay);
+}
+
+.rush-game .rush-actions .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.rush-game .rush-actions .btn:disabled {
+  opacity: 0.46;
+  box-shadow: none;
+  background: rgba(255, 252, 244, 0.4);
+}
+
+.rush-game .rush-actions p {
+  flex: 1 1 220px;
+  min-width: 200px;
+  margin: 0;
+  color: #7d7664;
+  font-size: 11.5px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.rush-game .rush-hint-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid rgba(216, 108, 69, 0.18);
+  border-radius: 999px;
+  background: rgba(216, 108, 69, 0.12);
+  color: var(--rush-clay-deep);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.rush-game .rush-actions .btn:disabled .rush-hint-count {
+  opacity: 0.65;
+}
+
+/* ==========================================================================
+   6. Side panels — goal, how-to and tip cards
+   ========================================================================== */
+
+.rush-game .rush-panel {
+  position: relative;
+  overflow: hidden;
+  padding: 17px 17px 18px;
+  border: 1px solid rgba(98, 76, 44, 0.16);
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 250, 236, 0.9), rgba(255, 250, 236, 0) 60%),
+    linear-gradient(180deg, var(--rush-card) 0%, var(--rush-card-deep) 100%);
+  box-shadow:
+    var(--rush-shadow-card),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: var(--rush-ink);
+  animation: rush-rise 0.48s var(--rush-ease) backwards;
+}
+
+.rush-game .play-side > .rush-panel:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.rush-game .play-side > .rush-panel:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+.rush-game .rush-panel .panel__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 11px;
+  color: #7d7058;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.rush-game .rush-panel .panel__eyebrow .icon {
+  color: var(--rush-clay);
+}
+
+/* Hairline trailing the eyebrow label for an editorial, crafted feel. */
+.rush-game .rush-panel .panel__eyebrow::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  margin-left: 4px;
+  background: linear-gradient(90deg, rgba(120, 96, 60, 0.18), rgba(120, 96, 60, 0));
+}
+
+/* ---------- 6a. Goal panel ---------- */
+
+.rush-game .rush-panel--goal {
+  border-color: rgba(120, 88, 40, 0.2);
+  background:
+    radial-gradient(120% 100% at 92% -10%, rgba(233, 191, 87, 0.34), transparent 58%),
+    radial-gradient(90% 80% at -10% 110%, rgba(216, 108, 69, 0.14), transparent 62%),
+    linear-gradient(170deg, #fffaf0 0%, #f8eed9 60%, #f2e4c9 100%);
+}
+
+/* Oversized clay "P" parking mark, barely there. */
+.rush-game .rush-panel--goal::after {
+  content: 'P';
+  position: absolute;
+  right: 4px;
+  bottom: -34px;
+  z-index: 0;
+  color: rgba(216, 108, 69, 0.07);
+  font-family: var(--font-display);
+  font-size: 124px;
+  font-weight: 800;
+  line-height: 1;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+.rush-game .rush-panel--goal > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Miniature asphalt lane: hero car → marching chevrons → lime exit sign. */
+.rush-game .rush-goal-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 12px;
+  overflow: hidden;
+  border-radius: 18px;
+  background:
+    radial-gradient(90% 120% at 10% 0%, rgba(255, 224, 170, 0.22), transparent 60%),
+    linear-gradient(135deg, #423c35 0%, #34302b 55%, #282420 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 212, 0.16),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.25),
+    0 8px 16px -10px rgba(44, 32, 18, 0.6);
+}
+
+/* Faint dashed lane line under the car. */
+.rush-game .rush-goal-strip::before {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  left: 10px;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgba(255, 240, 212, 0.18) 0 8px, transparent 8px 16px);
+  pointer-events: none;
+}
+
+.rush-game .rush-goal-strip .rush-car-glyph {
+  flex: none;
+  width: 70px;
+  height: auto;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.32));
+}
+
+.rush-game .rush-goal-strip__trail {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.rush-game .rush-goal-strip__trail i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid #f6e2ae;
+  border-right: 2px solid #f6e2ae;
+  border-radius: 1px;
+  opacity: 0.35;
+  transform: rotate(45deg);
+  animation: rush-trail-chevron 1.4s ease-in-out infinite;
+}
+
+.rush-game .rush-goal-strip__trail i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.rush-game .rush-goal-strip__trail i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+.rush-game .rush-goal-strip__exit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #eef9d9 0%, #cdeca8 100%);
+  color: #22301c;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow:
+    0 2px 0 rgba(46, 66, 34, 0.35),
+    0 0 14px rgba(201, 240, 168, 0.35);
+}
+
+.rush-game .rush-goal-strip__exit::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  margin-left: 1px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.rush-game .rush-stats {
+  display: grid;
+  /* The "best score" cell gets extra room for long 6-digit scores. */
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.85fr) minmax(0, 1.3fr);
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.rush-game .rush-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 4px 8px;
+  border: 1px solid rgba(30, 74, 58, 0.08);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 253, 246, 0.86), rgba(255, 251, 240, 0.42));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.rush-game .rush-stats strong {
+  color: #1f4436;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rush-game .rush-stats > div:nth-child(2) strong {
+  color: #bf5a33;
+}
+
+.rush-game .rush-stats span {
+  color: var(--rush-ink-muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.rush-game .rush-goal-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px dashed rgba(190, 120, 70, 0.28);
+  border-radius: 12px;
+  background: rgba(255, 250, 238, 0.55);
+  color: #756a55;
+  font-size: 11px;
+  line-height: 1.62;
+}
+
+.rush-game .rush-goal-note__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--rush-clay);
+  box-shadow: 0 0 0 3px rgba(216, 108, 69, 0.14);
+}
+
+/* ---------- 6b. How-to steps ---------- */
+
+.rush-game .rush-steps {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rush-game .rush-steps li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: 12px;
+  transition: background-color 0.2s ease;
+}
+
+.rush-game .rush-steps li:hover {
+  background: rgba(30, 74, 58, 0.045);
+}
+
+.rush-game .rush-steps li > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(30, 74, 58, 0.12);
+  border-radius: 9px;
+  background: linear-gradient(145deg, #f4faf2 0%, #dbead9 100%);
+  color: #35624c;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Step 04 is the auto-exit rule — tint it like the exit lane. */
+.rush-game .rush-steps li:last-child > span {
+  border-color: rgba(120, 160, 80, 0.32);
+  background: linear-gradient(145deg, #f2fadf 0%, #d3edb0 100%);
+  color: #3c642c;
+}
+
+.rush-game .rush-steps p {
+  margin: 0;
+  color: #4d5b50;
+  font-size: 12px;
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+
+/* ---------- 6c. Tip panel ---------- */
+
+.rush-game .rush-panel--tip {
+  border-color: rgba(170, 132, 62, 0.24);
+  background:
+    radial-gradient(110% 90% at 100% 0%, rgba(233, 191, 87, 0.26), transparent 62%),
+    linear-gradient(170deg, #fff9ea 0%, #f8efd8 100%);
+  box-shadow:
+    0 12px 26px -22px rgba(100, 74, 26, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.rush-game .rush-panel--tip::after {
+  content: '';
+  position: absolute;
+  top: -30px;
+  right: -26px;
+  z-index: 0;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 38%, rgba(233, 191, 87, 0.34), rgba(233, 191, 87, 0) 70%);
+  pointer-events: none;
+}
+
+.rush-game .rush-panel--tip > * {
+  position: relative;
+  z-index: 1;
+}
+
+.rush-game .rush-panel--tip .panel__eyebrow .icon {
+  color: var(--rush-sun-deep);
+}
+
+.rush-game .rush-panel--tip .panel__text {
+  margin: 0;
+  color: #675c45;
+  font-size: 12px;
+  line-height: 1.78;
+  text-wrap: pretty;
+}
+
+/* ==========================================================================
+   7. Result overlay + card
+   ========================================================================== */
+
+.rush-game .rush-result-overlay {
+  padding: 20px;
+  background:
+    radial-gradient(62% 58% at 50% 42%, rgba(64, 46, 26, 0.36), rgba(22, 16, 11, 0.64));
+  backdrop-filter: blur(9px) saturate(0.92);
+  -webkit-backdrop-filter: blur(9px) saturate(0.92);
+}
+
+.rush-game .rush-result-card {
+  position: relative;
+  width: min(440px, 100%);
+  padding: 26px 26px 24px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 28px;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(255, 247, 226, 0.98), rgba(255, 247, 226, 0) 70%),
+    linear-gradient(180deg, #fffaf0 0%, #f8efdc 100%);
+  box-shadow:
+    0 40px 90px -30px rgba(22, 14, 8, 0.7),
+    0 10px 24px -16px rgba(22, 14, 8, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: var(--rush-ink);
+  text-align: center;
+  animation: rush-result-pop 0.42s var(--rush-ease) both;
+}
+
+/* Thin "toy car palette" ribbon along the top edge. */
+.rush-game .rush-result-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: 5px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f25c3f 0 16px,
+    #f4cf7a 16px 32px,
+    #a2c99c 32px 48px,
+    #93b5e0 48px 64px
+  );
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+/* Soft sun glow pooling at the bottom of the card. */
+.rush-game .rush-result-card::after {
+  content: '';
+  position: absolute;
+  bottom: -70px;
+  left: 50%;
+  z-index: 0;
+  width: 260px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(233, 191, 87, 0.24), rgba(233, 191, 87, 0));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.rush-game .rush-result-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.rush-game .rush-result-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(190, 146, 70, 0.35);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #fffaf0 0%, #fbe9c8 46%, #f3d79b 100%);
+  box-shadow:
+    0 14px 26px -14px rgba(140, 98, 30, 0.55),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -6px 12px rgba(180, 130, 50, 0.16);
+}
+
+.rush-game .rush-result-badge .rush-car-glyph {
+  width: 72px;
+  height: auto;
+  filter: drop-shadow(0 5px 4px rgba(90, 34, 18, 0.28));
+  animation: rush-badge-idle 2.8s ease-in-out infinite;
+}
+
+.rush-game .rush-result-badge.is-win {
+  border-color: rgba(180, 130, 40, 0.45);
+  background: radial-gradient(circle at 34% 26%, #fffaf0 0%, #fbe7b4 45%, #efc260 100%);
+  box-shadow:
+    0 16px 32px -14px rgba(180, 130, 40, 0.65),
+    0 0 0 6px rgba(233, 191, 87, 0.14),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9);
+}
+
+.rush-game .rush-result-badge__spark {
+  position: absolute;
+  top: 1px;
+  right: -3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #fff8ea;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #e07a50 0%, #c0552f 100%);
+  color: #fff5e2;
+  box-shadow: 0 6px 12px -5px rgba(120, 50, 20, 0.6);
+  transform: rotate(8deg);
+}
+
+.rush-game .rush-result-badge.is-win .rush-result-badge__spark {
+  background: linear-gradient(160deg, #f3d071 0%, #e2ad3e 100%);
+  color: #5a3a0a;
+  animation: rush-spark-twinkle 1.8s ease-in-out infinite;
+}
+
+.rush-game .rush-result-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 4px 11px;
+  border: 1px solid rgba(216, 108, 69, 0.18);
+  border-radius: 999px;
+  background: rgba(216, 108, 69, 0.08);
+  color: var(--rush-clay-deep);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.rush-game .rush-result-card h2 {
+  margin: 0;
+  color: #21372d;
+  font-family: var(--font-display);
+  font-size: clamp(25px, 3.6vw, 32px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.rush-game .rush-result-card .result-card__desc {
+  max-width: 34em;
+  margin: 9px auto 0;
+  color: #5d665a;
+  font-size: 12.5px;
+  line-height: 1.72;
+  text-wrap: pretty;
+}
+
+.rush-game .rush-result-card .result-card__stats {
+  display: grid;
+  /* Score and level counter are the widest values → give them more room. */
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.05fr);
+  gap: 7px;
+  margin-top: 16px;
+}
+
+.rush-game .rush-result-card .result-card__stat {
+  padding: 10px 4px 9px;
+  border: 1px solid rgba(30, 74, 58, 0.08);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(30, 74, 58, 0.065), rgba(30, 74, 58, 0.025));
+}
+
+.rush-game .rush-result-card .result-card__stat strong {
+  display: block;
+  color: #1f3d31;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* +bonus gets a warm clay accent; the level counter is a touch smaller. */
+.rush-game .rush-result-card .result-card__stat:nth-child(3) strong {
+  color: var(--rush-clay-deep);
+}
+
+/* "999 / 999" is the widest value here — 16px keeps it on one line. */
+.rush-game .rush-result-card .result-card__stat:nth-child(4) strong {
+  padding-block: 3px;
+  font-size: 16px;
+  letter-spacing: -0.035em;
+}
+
+.rush-game .rush-result-card .result-card__stat span {
+  display: block;
+  margin-top: 3px;
+  color: #7c7d6c;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.rush-game .rush-result-card .result-card__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.rush-game .rush-result-card .btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 14px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  transition:
+    transform 0.2s var(--rush-ease),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+}
+
+.rush-game .rush-result-card .btn--coral {
+  border-color: transparent;
+  background: linear-gradient(160deg, #e07a50 0%, #d86c45 45%, #bf5732 100%);
+  color: #fff9ef;
+  box-shadow:
+    0 10px 20px -8px rgba(190, 86, 50, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.rush-game .rush-result-card .btn--coral:hover {
+  background: linear-gradient(160deg, #e88a63 0%, #d86c45 50%, #c25a34 100%);
+  box-shadow:
+    0 12px 24px -8px rgba(190, 86, 50, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.rush-game .rush-result-card .btn--ghost {
+  border-color: rgba(74, 58, 36, 0.22);
+  background: rgba(255, 252, 244, 0.75);
+  color: #3d4a3f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.rush-game .rush-result-card .btn--ghost:hover {
+  border-color: rgba(30, 74, 58, 0.4);
+  background: #fffdf7;
+}
+
+.rush-game .rush-result-card .btn:active {
+  transform: scale(0.975);
+}
+
+/* ==========================================================================
+   8. Motion
+   ========================================================================== */
+
+@keyframes rush-status-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(233, 191, 87, 0.55);
+  }
+  50% {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 5px rgba(233, 191, 87, 0);
+  }
+}
+
+@keyframes rush-trail-chevron {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: translateX(-2px) rotate(45deg);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(2px) rotate(45deg);
+  }
+}
+
+@keyframes rush-badge-idle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes rush-spark-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: rotate(8deg) scale(1);
+  }
+  50% {
+    opacity: 0.86;
+    transform: rotate(14deg) scale(1.08);
+  }
+}
+
+@keyframes rush-result-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.955);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rush-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   9. Responsive — 1440 → 1024 → 768 → 390 / 360
+   ========================================================================== */
+
+/* Single-column layout: the goal panel spans the full row, so switch it to a
+   compact two-up dashboard (lane + stats side by side) until phones. */
+@media (max-width: 1020px) {
+  .rush-game .rush-board-wrap {
+    max-width: 760px;
+  }
+
+  .rush-game .rush-canvas {
+    max-width: 680px;
+  }
+
+  .rush-game .rush-panel--goal {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 16px;
+  }
+
+  .rush-game .rush-panel--goal .panel__eyebrow {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+
+  .rush-game .rush-panel--goal .rush-goal-strip {
+    grid-column: 1;
+  }
+
+  .rush-game .rush-panel--goal .rush-stats {
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+  .rush-game .rush-panel--goal .rush-goal-note {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .rush-game .rush-stage {
+    border-radius: 25px;
+  }
+
+  .rush-game .rush-topbar {
+    gap: 8px 10px;
+    padding: 13px 13px 0;
+  }
+
+  .rush-game .rush-board-wrap {
+    padding: 12px 12px 6px;
+  }
+
+  .rush-game .rush-canvas {
+    border-radius: 22px;
+  }
+
+  .rush-game .rush-caption {
+    gap: 7px;
+    padding: 3px 14px 13px;
+  }
+
+  .rush-game .rush-hint {
+    font-size: 12px;
+  }
+
+  .rush-game .rush-actions {
+    gap: 8px;
+    padding: 0 2px;
+  }
+
+  .rush-game .rush-actions p {
+    font-size: 11px;
+  }
+
+  .rush-game .rush-panel {
+    padding: 15px 15px 16px;
+  }
+
+  .rush-game .rush-result-overlay {
+    padding: 16px;
+  }
+
+  .rush-game .rush-result-card {
+    width: min(420px, 100%);
+    padding: 24px 22px 22px;
+  }
+}
+
+/* Phones: panels stack; the status pill becomes a full-width second row. */
+@media (max-width: 620px) {
+  .rush-game .rush-stage {
+    border-radius: 23px;
+  }
+
+  .rush-game .rush-topbar {
+    gap: 7px 8px;
+    padding: 12px 12px 0;
+  }
+
+  .rush-game .rush-topbar .hud-row {
+    gap: 6px;
+  }
+
+  .rush-game .rush-topbar .hud-pill {
+    gap: 5px;
+    min-height: 32px;
+    padding: 6px 10px;
+    font-size: 10.5px;
+  }
+
+  .rush-game .rush-topbar .hud-pill strong {
+    font-size: 15px;
+  }
+
+  .rush-game .rush-topbar .hud-spacer {
+    display: none;
+  }
+
+  .rush-game .rush-status {
+    flex: 1 1 100%;
+    min-height: 32px;
+    padding: 6px 10px;
+    font-size: 10.5px;
+  }
+
+  .rush-game .rush-board-wrap {
+    padding: 10px 10px 6px;
+  }
+
+  .rush-game .rush-canvas {
+    border-radius: 20px;
+  }
+
+  .rush-game .rush-caption {
+    gap: 6px;
+    padding: 3px 12px 12px;
+  }
+
+  .rush-game .rush-hint {
+    min-height: 3.25em;
+    padding: 0 2px;
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  .rush-game .rush-legend {
+    gap: 4px 5px;
+    padding: 4px 6px;
+    border-radius: 15px;
+  }
+
+  .rush-game .rush-legend__item {
+    gap: 5px;
+    padding: 2px 8px 2px 6px;
+    font-size: 9.5px;
+  }
+
+  .rush-game .rush-legend__item + .rush-legend__item {
+    padding-left: 10px;
+  }
+
+  .rush-game .rush-legend__swatch {
+    width: 16px;
+    height: 10px;
+  }
+
+  .rush-game .rush-actions {
+    gap: 8px;
+    padding: 0;
+  }
+
+  .rush-game .rush-actions .btn {
+    min-height: 42px;
+    padding: 10px 15px;
+    font-size: 12.5px;
+  }
+
+  .rush-game .rush-actions p {
+    flex-basis: 100%;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .rush-game .rush-panel {
+    padding: 15px 15px 16px;
+    border-radius: 21px;
+  }
+
+  .rush-game .rush-panel--goal {
+    display: block;
+  }
+
+  .rush-game .rush-panel--goal .panel__eyebrow {
+    margin-bottom: 10px;
+  }
+
+  .rush-game .rush-panel--goal .rush-stats {
+    margin-top: 10px;
+  }
+
+  .rush-game .rush-panel--goal .rush-goal-note {
+    margin-top: 10px;
+  }
+
+  .rush-game .rush-steps {
+    gap: 8px;
+  }
+
+  .rush-game .rush-steps p {
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  .rush-game .rush-panel--tip .panel__text {
+    font-size: 11.5px;
+  }
+
+  .rush-game .rush-result-overlay {
+    padding: 14px;
+  }
+
+  .rush-game .rush-result-card {
+    width: min(410px, 100%);
+    padding: 22px 20px 20px;
+    border-radius: 24px;
+  }
+
+  .rush-game .rush-result-badge {
+    width: 84px;
+    height: 84px;
+  }
+
+  .rush-game .rush-result-badge .rush-car-glyph {
+    width: 64px;
+  }
+
+  .rush-game .rush-result-card .result-card__stat strong {
+    font-size: 19px;
+  }
+
+  .rush-game .rush-result-card .result-card__stat:nth-child(4) strong {
+    font-size: 15.5px;
+    padding-block: 4px;
+  }
+
+  .rush-game .rush-result-card .btn {
+    min-height: 42px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
+
+/* Small phones (390 / 360): tighter gutters, split action buttons, 2×2 stats. */
+@media (max-width: 420px) {
+  .rush-game .rush-stage {
+    border-radius: 21px;
+  }
+
+  .rush-game .rush-topbar {
+    gap: 6px 7px;
+    padding: 11px 11px 0;
+  }
+
+  .rush-game .rush-topbar .hud-row {
+    gap: 5px;
+  }
+
+  .rush-game .rush-topbar .hud-pill {
+    gap: 4px;
+    min-height: 30px;
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+
+  .rush-game .rush-topbar .hud-pill .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .rush-game .rush-topbar .hud-pill strong {
+    font-size: 14px;
+  }
+
+  .rush-game .rush-status {
+    min-height: 30px;
+    gap: 6px;
+    padding: 5px 9px;
+    font-size: 10px;
+  }
+
+  .rush-game .rush-board-wrap {
+    padding: 8px 8px 4px;
+  }
+
+  .rush-game .rush-canvas {
+    border-radius: 17px;
+  }
+
+  .rush-game .rush-caption {
+    gap: 6px;
+    padding: 3px 10px 11px;
+  }
+
+  .rush-game .rush-hint {
+    font-size: 11px;
+  }
+
+  .rush-game .rush-legend__item {
+    font-size: 9.5px;
+  }
+
+  .rush-game .rush-actions .btn {
+    flex: 1 1 0;
+    min-height: 42px;
+    padding: 10px 10px;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .rush-game .rush-actions .btn .icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .rush-game .rush-actions p {
+    font-size: 10.5px;
+  }
+
+  .rush-game .rush-panel {
+    padding: 14px 13px 15px;
+    border-radius: 20px;
+  }
+
+  .rush-game .rush-panel .panel__eyebrow {
+    margin-bottom: 9px;
+    font-size: 10px;
+  }
+
+  .rush-game .rush-goal-strip {
+    gap: 6px;
+    padding: 9px 10px;
+    border-radius: 15px;
+  }
+
+  .rush-game .rush-goal-strip .rush-car-glyph {
+    width: 56px;
+  }
+
+  .rush-game .rush-goal-strip__trail {
+    gap: 4px;
+  }
+
+  .rush-game .rush-goal-strip__exit {
+    padding: 4px 7px;
+    border-radius: 8px;
+    font-size: 10px;
+  }
+
+  .rush-game .rush-stats strong {
+    font-size: 21px;
+  }
+
+  .rush-game .rush-stats span {
+    font-size: 9.5px;
+  }
+
+  .rush-game .rush-steps li {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .rush-game .rush-steps li > span {
+    width: 22px;
+    height: 22px;
+    border-radius: 8px;
+    font-size: 8.5px;
+  }
+
+  .rush-game .rush-steps p {
+    font-size: 11px;
+  }
+
+  .rush-game .rush-panel--tip .panel__text {
+    font-size: 11px;
+    line-height: 1.7;
+  }
+
+  .rush-game .rush-result-overlay {
+    padding: 12px;
+  }
+
+  .rush-game .rush-result-card {
+    padding: 20px 16px 17px;
+    border-radius: 22px;
+  }
+
+  .rush-game .rush-result-badge {
+    width: 76px;
+    height: 76px;
+    margin-bottom: 8px;
+  }
+
+  .rush-game .rush-result-badge .rush-car-glyph {
+    width: 58px;
+  }
+
+  .rush-game .rush-result-badge__spark {
+    top: 0;
+    right: -4px;
+    width: 26px;
+    height: 26px;
+  }
+
+  .rush-game .rush-result-kicker {
+    margin-bottom: 7px;
+    padding: 3px 9px;
+    font-size: 9px;
+  }
+
+  .rush-game .rush-result-card h2 {
+    font-size: 24px;
+  }
+
+  .rush-game .rush-result-card .result-card__desc {
+    margin-top: 7px;
+    font-size: 11.5px;
+    line-height: 1.65;
+  }
+
+  .rush-game .rush-result-card .result-card__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 13px;
+  }
+
+  .rush-game .rush-result-card .result-card__stat {
+    padding: 8px 4px 7px;
+    border-radius: 12px;
+  }
+
+  .rush-game .rush-result-card .result-card__stat strong {
+    font-size: 21px;
+  }
+
+  .rush-game .rush-result-card .result-card__stat:nth-child(4) strong {
+    padding-block: 1px;
+    font-size: 19px;
+    letter-spacing: -0.04em;
+  }
+
+  .rush-game .rush-result-card .result-card__stat span {
+    margin-top: 2px;
+    font-size: 9.5px;
+  }
+
+  .rush-game .rush-result-card .result-card__actions {
+    gap: 6px;
+    margin-top: 13px;
+  }
+
+  .rush-game .rush-result-card .btn {
+    min-height: 42px;
+    padding: 10px 8px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 360px) {
+  .rush-game .rush-topbar {
+    padding: 10px 10px 0;
+  }
+
+  .rush-game .rush-topbar .hud-pill {
+    gap: 3px;
+    padding: 5px 7px;
+    font-size: 9.5px;
+  }
+
+  .rush-game .rush-topbar .hud-pill strong {
+    font-size: 13.5px;
+  }
+
+  .rush-game .rush-board-wrap {
+    padding: 7px 7px 3px;
+  }
+
+  .rush-game .rush-caption {
+    padding: 3px 8px 10px;
+  }
+
+  .rush-game .rush-hint {
+    font-size: 11px;
+  }
+
+  .rush-game .rush-legend {
+    gap: 4px 5px;
+    padding: 3px 5px;
+  }
+
+  .rush-game .rush-legend__item {
+    gap: 4px;
+    font-size: 9.5px;
+  }
+
+  .rush-game .rush-legend__item + .rush-legend__item {
+    padding-left: 8px;
+  }
+
+  .rush-game .rush-legend__swatch {
+    width: 15px;
+    height: 9px;
+  }
+
+  .rush-game .rush-actions .btn {
+    min-height: 40px;
+    padding: 9px 8px;
+    gap: 5px;
+    font-size: 12px;
+  }
+
+  .rush-game .rush-actions .btn .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .rush-game .rush-panel {
+    padding: 13px 12px 14px;
+  }
+
+  .rush-game .rush-goal-strip .rush-car-glyph {
+    width: 50px;
+  }
+
+  .rush-game .rush-goal-strip__exit {
+    padding: 4px 6px;
+    font-size: 9.5px;
+  }
+
+  .rush-game .rush-result-card {
+    padding: 18px 13px 15px;
+  }
+
+  .rush-game .rush-result-card .btn {
+    min-height: 40px;
+    padding: 9px 7px;
+    font-size: 12px;
+  }
+}
+
+/* ==========================================================================
+   10. Reduced motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .rush-game .rush-status.is-exiting .rush-status__dot,
+  .rush-game .rush-goal-strip__trail i,
+  .rush-game .rush-result-badge .rush-car-glyph,
+  .rush-game .rush-result-badge__spark,
+  .rush-game .rush-result-badge.is-win .rush-result-badge__spark,
+  .rush-game .rush-panel,
+  .rush-game .rush-result-card {
+    animation: none;
+  }
+
+  .rush-game .rush-canvas,
+  .rush-game .rush-actions .btn,
+  .rush-game .rush-result-card .btn,
+  .rush-game .rush-topbar .hud-pill,
+  .rush-game .rush-status,
+  .rush-game .rush-status__dot,
+  .rush-game .rush-hint,
+  .rush-game .rush-hint-count,
+  .rush-game .rush-steps li {
+    transition: none;
+  }
+}

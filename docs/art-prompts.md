@@ -101,3 +101,21 @@ Premium indie game cover illustration, a miniature clay diorama of a rounded 6x6
 ```text
 Premium indie game cover illustration, a miniature clay diorama of six rounded glass test tubes filled with layered jewel-like liquids in jade, amber, coral, lavender, teal and cream, one tube pouring a smooth ribbon of amber liquid into another, tiny bubbles and a small wooden tray, a tiny bean gardener with leaf hat watching, moss, flowers, pebbles, warm cream background, modern tactile clay toy style, soft studio lighting, macro toy photography, shallow depth of field, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
 ```
+
+## 一键挪车（mmx MiniMax-H3-Image）
+
+```text
+Premium indie game cover illustration, a miniature top-down toy parking lot puzzle with rounded clay cars in jade, cream, terracotta and lavender, each car marked with a bold directional arrow on its roof, one bright coral-red car ready to zoom out through a glowing exit gate at the edge, tidy parking grid lines, tiny traffic cones and fallen leaves, modern tactile clay diorama, soft dusk studio lighting, slate teal, cream and burnt orange palette, macro toy photography, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 四色车位（mmx MiniMax-H3-Image）
+
+```text
+Premium indie game cover illustration, a miniature top-down toy parking lot color-matching puzzle: rounded clay cars in four jewel colors (coral red, jade green, amber yellow, lavender purple) with tiny direction arrows, three matching jade cars lined up in glowing waiting slots at the top, one coral car driving out through a gate, little numbered parking bays, confetti-like sparkles for a triple match, modern tactile clay diorama, soft studio lighting, warm cream background, macro toy photography, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```
+
+## 机器人棋阵（mmx MiniMax-H3-Image）
+
+```text
+Premium indie game cover illustration, a miniature toy robot arena board game: a friendly rounded clay robot with glowing amber eyes sitting across a 7-column connect-four grid, glossy coral and jade discs, one disc being dropped by a tiny mechanical claw, brass gears, bolts, circuit lines and a small glowing energy cell, modern tactile clay diorama, soft studio lighting, deep teal, cream and copper palette, macro toy photography, no text, no letters, no logos, no watermark, no UI, 3:2 composition.
+```

@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "四两游乐场：十三款现代、离线可玩的网页小游戏合集",
+  "description": "四两游乐场：十九款现代、离线可玩的网页小游戏合集",
   "packageManager": "pnpm@11.1.2",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

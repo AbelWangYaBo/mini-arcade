@@ -42,6 +42,33 @@ export function rushIsSolved(level) {
   return Boolean(red && red.col + red.length >= level.size);
 }
 
+export function rushExitBlockers(level) {
+  const red = level.cars.find((car) => car.isRed);
+  if (!red || red.orientation !== 'h' || red.row !== level.exitRow) return [];
+  if (red.col + red.length >= level.size) return [];
+  const board = createRushBoard(level.cars.filter((car) => car.id !== red.id), level.size);
+  const blockers = [];
+  for (let col = red.col + red.length; col < level.size; col += 1) {
+    const id = board[red.row][col];
+    if (id === null) continue;
+    const car = level.cars.find((item) => item.id === id);
+    if (car && !blockers.some((item) => item.id === car.id)) blockers.push(car);
+  }
+  return blockers;
+}
+
+/**
+ * The red car can leave on its own as soon as every cell between its front
+ * bumper and the right-hand exit is empty. The player never has to drag the
+ * red car all the way to the last column.
+ */
+export function rushExitClear(level) {
+  const red = level.cars.find((car) => car.isRed);
+  if (!red || red.orientation !== 'h' || red.row !== level.exitRow) return false;
+  if (red.col + red.length >= level.size) return true;
+  return rushExitBlockers(level).length === 0;
+}
+
 export function rushStateKey(level) {
   return level.cars
     .map((car) => `${car.id}:${car.row}:${car.col}`)
@@ -88,7 +115,7 @@ export function moveRushCar(level, carId, row, col) {
 }
 
 export function solveRushLevel(level, maxVisited = 80000) {
-  if (rushIsSolved(level)) return { solved: true, path: [], visited: 0 };
+  if (rushExitClear(level)) return { solved: true, path: [], visited: 0 };
   const queue = [{ cars: level.cars.map((car) => ({ ...car })), path: [] }];
   const visited = new Set([rushStateKey(level)]);
   let head = 0;
@@ -97,6 +124,11 @@ export function solveRushLevel(level, maxVisited = 80000) {
     head += 1;
     for (const car of current.cars) {
       for (const option of rushMoveOptions({ ...level, cars: current.cars }, car.id)) {
+        // Sliding the red car right can only happen when the exit is already
+        // clear (which is a terminal state), and moving it right never helps
+        // another car. Only leftward red moves (for custom boards where the
+        // red car starts further right) can open a lane, so skip the rest.
+        if (car.isRed && option.col >= car.col) continue;
         const cars = current.cars.map((item) =>
           item.id === car.id ? { ...item, row: option.row, col: option.col } : item,
         );
@@ -105,7 +137,7 @@ export function solveRushLevel(level, maxVisited = 80000) {
         if (visited.has(key)) continue;
         visited.add(key);
         const path = [...current.path, { carId: car.id, row: option.row, col: option.col }];
-        if (rushIsSolved(next)) return { solved: true, path, visited: visited.size };
+        if (rushExitClear(next)) return { solved: true, path, visited: visited.size };
         queue.push({ cars, path });
       }
     }
@@ -134,8 +166,13 @@ function addRandomCar(cars, size, rng, id) {
 
 function fallbackRushLevel(size) {
   const cars = [{ id: 1, row: 2, col: 0, length: 2, orientation: 'h', isRed: true }];
-  cars.push({ id: 2, row: 0, col: 2, length: 2, orientation: 'v', isRed: false });
-  cars.push({ id: 3, row: 4, col: 3, length: 2, orientation: 'h', isRed: false });
+  // A vertical car blocks the red car's lane. It can back out to the top row
+  // once the horizontal car parked above it slides aside, so the fallback
+  // board still takes two deliberate moves.
+  cars.push({ id: 2, row: 1, col: 3, length: 2, orientation: 'v', isRed: false });
+  cars.push({ id: 3, row: 0, col: 3, length: 2, orientation: 'h', isRed: false });
+  cars.push({ id: 4, row: 4, col: 3, length: 2, orientation: 'h', isRed: false });
+  cars.push({ id: 5, row: 0, col: 0, length: 2, orientation: 'v', isRed: false });
   return { size, cars, exitRow: 2 };
 }
 
@@ -148,7 +185,12 @@ export function createRushLevel(mode = 'easy', levelIndex = 0, rng = Math.random
     const cars = [{ id: 1, row: redRow, col: 0, length: 2, orientation: 'h', isRed: true }];
     for (let id = 2; id <= targetCars; id += 1) addRandomCar(cars, size, rng, id);
     if (cars.length < targetCars) continue;
+    // A horizontal car stuck in the red car's lane can never leave that lane,
+    // so the board would be unsolvable. Skipping it up front keeps generation
+    // fast without changing which boards are accepted.
+    if (cars.some((car) => !car.isRed && car.orientation === 'h' && car.row === redRow)) continue;
     const level = { size, cars, exitRow: redRow };
+    if (rushExitClear(level)) continue;
     const solved = solveRushLevel(level, 50000);
     if (solved.solved && solved.path.length >= 3) return level;
   }

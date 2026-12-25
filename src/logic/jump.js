@@ -5,6 +5,12 @@ export const JUMP_WORLD = {
   maxY: 455,
 };
 
+// The preview and the live flight both advance with this fixed step. A fixed
+// step keeps the dashed preview and the real landing pixel-identical even when
+// the display runs at 60 / 120 / 30 Hz.
+export const JUMP_STEP = 1 / 120;
+export const JUMP_MAX_STEPS = 600;
+
 export const JUMP_MODES = {
   easy: {
     minGap: 96,
@@ -75,59 +81,148 @@ export function createNextJumpPlatform(previous, mode = 'easy', rng = Math.rando
   };
 }
 
-export function simulateJumpTrajectory(platforms, fromIndex, power, mode = 'easy') {
-  const config = jumpModeConfig(mode);
+// A single airborne body. `startX` is the hopper's real horizontal position
+// (it may have landed off-centre on the previous platform); when omitted the
+// jump starts from the platform centre, which is what course generation uses.
+export function createJumpFlight(platforms, fromIndex, power, mode = 'easy', startX = null) {
   const start = platforms[fromIndex];
-  if (!start) return { points: [], landing: null };
+  if (!start) return null;
   const { vx, vy: initialVy } = jumpVelocity(power, mode);
-  let x = start.x + start.width / 2;
-  let y = start.y;
-  let vy = initialVy;
-  let previousY = y;
-  const points = [{ x, y }];
-  const dt = 1 / 120;
-  let elapsed = 0;
-  for (let step = 0; step < 600; step += 1) {
-    x += vx * dt;
-    vy += config.gravity * dt;
-    y += vy * dt;
-    elapsed += dt;
-    points.push({ x, y });
-    if (vy > 0) {
-      for (let index = fromIndex + 1; index < platforms.length; index += 1) {
-        const platform = platforms[index];
-        if (
-          x >= platform.x &&
-          x <= platform.x + platform.width &&
-          previousY <= platform.y &&
-          y >= platform.y
-        ) {
-          const center = platform.x + platform.width / 2;
-          const perfect = Math.abs(x - center) <= platform.width * config.perfectRatio;
-          return {
-            points,
-            landing: { index, x, y: platform.y, time: elapsed, perfect },
-          };
-        }
+  return {
+    fromIndex,
+    x: Number.isFinite(startX) ? startX : start.x + start.width / 2,
+    y: start.y,
+    vx,
+    vy: initialVy,
+    previousY: start.y,
+    elapsed: 0,
+  };
+}
+
+// Advance a flight by exactly JUMP_STEP. Returns:
+//   null                       -> still in the air
+//   { missed: true }           -> fell below the world
+//   { index, x, y, time, perfect } -> landed on a platform
+// The live game and simulateJumpTrajectory share this function, so the preview
+// can never disagree with the actual landing.
+export function stepJumpFlight(flight, platforms, mode = 'easy') {
+  const config = jumpModeConfig(mode);
+  flight.previousY = flight.y;
+  flight.x += flight.vx * JUMP_STEP;
+  flight.vy += config.gravity * JUMP_STEP;
+  flight.y += flight.vy * JUMP_STEP;
+  flight.elapsed += JUMP_STEP;
+  if (flight.vy > 0) {
+    for (let index = flight.fromIndex + 1; index < platforms.length; index += 1) {
+      const platform = platforms[index];
+      if (
+        flight.x >= platform.x &&
+        flight.x <= platform.x + platform.width &&
+        flight.previousY <= platform.y &&
+        flight.y >= platform.y
+      ) {
+        const center = platform.x + platform.width / 2;
+        const perfect = Math.abs(flight.x - center) <= platform.width * config.perfectRatio;
+        return {
+          index,
+          x: flight.x,
+          y: platform.y,
+          time: flight.elapsed,
+          perfect,
+        };
       }
     }
-    previousY = y;
-    if (y > JUMP_WORLD.height + 120) break;
   }
-  return { points, landing: null };
+  if (flight.y > JUMP_WORLD.height + 120) return { missed: true };
+  return null;
 }
 
-export function simulateJumpLanding(platforms, fromIndex, power, mode = 'easy') {
-  return simulateJumpTrajectory(platforms, fromIndex, power, mode).landing;
+export function simulateJumpTrajectory(platforms, fromIndex, power, mode = 'easy', startX = null) {
+  const flight = createJumpFlight(platforms, fromIndex, power, mode, startX);
+  if (!flight) return { points: [], landing: null };
+  const points = [{ x: flight.x, y: flight.y }];
+  let landing = null;
+  for (let step = 0; step < JUMP_MAX_STEPS; step += 1) {
+    const result = stepJumpFlight(flight, platforms, mode);
+    points.push({ x: flight.x, y: flight.y });
+    if (!result) continue;
+    if (!result.missed) landing = result;
+    break;
+  }
+  return { points, landing };
 }
 
-export function findJumpPower(platforms, fromIndex, mode = 'easy', steps = 40) {
+export function simulateJumpLanding(platforms, fromIndex, power, mode = 'easy', startX = null) {
+  return simulateJumpTrajectory(platforms, fromIndex, power, mode, startX).landing;
+}
+
+export function findJumpPower(platforms, fromIndex, mode = 'easy', steps = 40, startX = null) {
   for (let i = 0; i <= steps; i += 1) {
     const power = i / steps;
-    const landing = simulateJumpLanding(platforms, fromIndex, power, mode);
+    const landing = simulateJumpLanding(platforms, fromIndex, power, mode, startX);
     if (landing && landing.index === fromIndex + 1) return { power, landing };
   }
   return null;
+}
+
+// Find the calmest possible first jump: the power (and the whole contiguous
+// power range) that lands on the next platform's centre band. The tutorial and
+// the first-run power meter use this exact range, so "golden zone" in the guide
+// is literally the range where the real landing is perfect.
+export function findJumpTarget(platforms, fromIndex, mode = 'easy', startX = null, steps = 160) {
+  const next = platforms[fromIndex + 1];
+  if (!next) return null;
+  const center = next.x + next.width / 2;
+  let perfectBest = null;
+  let perfectMin = null;
+  let perfectMax = null;
+  let anyBest = null;
+  let anyMin = null;
+  let anyMax = null;
+  for (let i = 0; i <= steps; i += 1) {
+    const power = i / steps;
+    const landing = simulateJumpLanding(platforms, fromIndex, power, mode, startX);
+    if (!landing || landing.index !== fromIndex + 1) continue;
+    const distance = Math.abs(landing.x - center);
+    if (!anyBest || distance < anyBest.distance) anyBest = { power, landing, distance };
+    if (anyMin === null) anyMin = power;
+    anyMax = power;
+    if (landing.perfect) {
+      if (!perfectBest || distance < perfectBest.distance) perfectBest = { power, landing, distance };
+      if (perfectMin === null) perfectMin = power;
+      perfectMax = power;
+    }
+  }
+  if (perfectBest) {
+    return {
+      power: perfectBest.power,
+      landing: perfectBest.landing,
+      perfect: true,
+      minPower: perfectMin,
+      maxPower: perfectMax,
+    };
+  }
+  if (anyBest) {
+    return {
+      power: anyBest.power,
+      landing: anyBest.landing,
+      perfect: false,
+      minPower: anyMin,
+      maxPower: anyMax,
+    };
+  }
+  return null;
+}
+
+// Player-facing landing readout. It reports the real platform index and real
+// perfect/plain result instead of an invented "metre" number.
+export function describeJumpLanding(platforms, fromIndex, landing) {
+  if (!landing) return { kind: 'miss', text: '落点：会掉下去' };
+  const ahead = landing.index - fromIndex;
+  const zone = landing.perfect ? '完美区' : '普通区';
+  const kind = landing.perfect ? 'perfect' : 'landing';
+  if (ahead <= 1) return { kind, text: `落点：下一块 · ${zone}` };
+  return { kind, text: `落点：越过下一块 · 第 ${ahead} 块 · ${zone}` };
 }
 
 export function createJumpCourse(mode = 'easy', rng = Math.random, count = 4) {

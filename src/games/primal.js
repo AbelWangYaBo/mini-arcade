@@ -4,18 +4,25 @@ import {
   PRIMAL_SIZE,
   PRIMAL_TRIAL_TOTAL,
   PRIMAL_UPGRADES,
-  applyPrimalUpgrade,
+  arePrimalAdjacent,
   createPrimalTrialState,
+  findPrimalMergeMove,
   formatPrimalTime,
   getPrimalCreature,
   getPrimalTrial,
   getPrimalUpgradeChoices,
-  mergePrimalCells,
-  movePrimalCreature,
+  primalBoardFull,
+  primalClearBonus,
+  primalFailReason,
   primalHasMerge,
+  primalHasMove,
   primalIncomeRate,
+  primalNeighbors,
   primalTrialMet,
+  primalTrialOutcome,
   primalTrialProgress,
+  resolvePrimalMerges,
+  slidePrimalCreature,
   spawnPrimalWithUpgrades,
 } from '../logic/primal.js';
 import { icon } from '../lib/icons.js';
@@ -200,35 +207,58 @@ function creatureName(level) {
   return getPrimalCreature(level).name;
 }
 
-function hintFor(state, cfg) {
+function rowLabel(index) {
+  return `第 ${Math.floor(index / PRIMAL_SIZE) + 1} 行第 ${(index % PRIMAL_SIZE) + 1} 列`;
+}
+
+const PRIMAL_TIPS = [
+  '同阶且上下左右相邻的神兽会自动合体；合体后如果旁边又有同阶，会继续连锁。',
+  '只能滑到上下左右相邻的空格：点选神兽再点高亮空格，或直接拖过去；不能跨格移动。',
+  '棋盘被填满且没有相邻同阶可合体，或发现次数用完又无处可滑，本试炼失败。',
+  '「发现神兽」随机落在任意空位，消耗露珠和 1 次发现配额；每关开始配额与露珠都会重置。',
+  '通关后三选一祝福会永久保留；每 10 试炼是 Boss「天穹王座」：同时拥有 2 只天穹兽，过关额外 +300 分。',
+];
+
+function hintFor(state, cfg, selected) {
   if (state.phase !== 'playing') return '';
-  if (primalTrialMet(state.cells, state.trial)) return '试炼目标达成！';
-  const empties = state.cells.filter((cell) => !cell).length;
-  if (!empties) return '棋盘满了，先合并两只同阶神兽，腾出空位。';
-  if (state.spawnsLeft <= 0 && !primalHasMerge(state.cells)) return '发现次数用完了，也没有可合并的同阶神兽了。';
-  if (state.spawnsLeft <= 0) return '发现次数用完了，接下来只能靠合并来冲目标。';
-  if (state.trial.goalCount > 1) {
-    const owned = state.cells.filter((cell) => cell && cell.level === state.trial.goalLevel).length;
-    if (owned === 1) {
-      return `目标是同时拥有 ${state.trial.goalCount} 只${creatureName(state.trial.goalLevel)}；不要把第一只合掉，继续合成第二只。`;
+  const trial = state.trial;
+  if (primalTrialMet(state.cells, trial)) return '试炼目标达成！';
+
+  if (selected !== null && state.cells[selected]) {
+    const name = creatureName(state.cells[selected].level);
+    const targets = primalNeighbors(selected).filter((index) => !state.cells[index]);
+    if (targets.length) {
+      return `已选中${name}：点一个高亮的相邻空格滑过去，或直接拖拽；相邻同阶会自动合体。`;
     }
+    return `已选中${name}：它四周没有空格可滑，换一只旁边有空位的神兽吧。`;
   }
-  const byLevel = new Map();
-  for (const cell of state.cells) {
-    if (!cell || cell.level >= PRIMAL_CREATURES.length) continue;
-    if (state.trial.goalCount > 1 && cell.level >= state.trial.goalLevel) continue;
-    byLevel.set(cell.level, (byLevel.get(cell.level) || 0) + 1);
+
+  const move = findPrimalMergeMove(state.cells, { trial });
+  if (move && move.meetsGoal) {
+    return `把${rowLabel(move.from)}的${creatureName(move.level)}滑到${rowLabel(move.to)}，就能达成试炼目标！`;
   }
-  for (const [level, count] of byLevel) {
-    if (count >= 2) return `把两只${creatureName(level)}合到一起，合成${creatureName(level + 1)}。`;
+  if (
+    trial.goalCount > 1 &&
+    trial.goalLevel < PRIMAL_CREATURES.length &&
+    primalTrialProgress(state.cells, trial) === trial.goalCount - 1
+  ) {
+    const name = creatureName(trial.goalLevel);
+    return `目标需要同时拥有 ${trial.goalCount} 只${name}：两只别挨在一起，否则会自动合成${creatureName(trial.goalLevel + 1)}。先把第二只合在离第一只远一点的位置。`;
   }
-  if (state.energy >= cfg.spawnCost) return '点「发现神兽」召唤新伙伴，朝本关目标进化。';
-  return '等一小会儿，神兽们正在自动产出露珠。';
+  if (move) {
+    return `把${rowLabel(move.from)}的${creatureName(move.level)}滑到${rowLabel(move.to)}，就会和相邻同阶自动合体${move.waves > 1 ? '，还能连锁进化' : ''}。`;
+  }
+  if (!primalHasMove(state.cells)) return '没有空格可以滑动，也没有相邻同阶可合体了……';
+  if (state.spawnsLeft > 0 && state.energy >= cfg.spawnCost) {
+    return '暂时没有一步就能合体的走法：点「发现神兽」随机补一只，或先把同阶神兽滑近一点。';
+  }
+  if (state.spawnsLeft > 0) return '露珠还不够发现神兽，先等它涨一点；也可以先把同阶神兽滑到相邻位置。';
+  return '发现次数用完了：把同阶神兽滑到相邻位置，它们会自动合体，继续冲目标。';
 }
 
 function template() {
   return `
-    <div class="primal-game">
+    <div class="primal-game primal-game--v2">
       <svg class="primal-defs" width="0" height="0" aria-hidden="true">${PRIMAL_DEFS}</svg>
       <div class="play-layout">
         <div class="play-main">
@@ -239,20 +269,44 @@ function template() {
                 <span class="hud-pill">${icon('star', 15)} 得分 <strong id="primal-score">0</strong></span>
                 <span class="hud-pill">${icon('clock', 15)} <strong id="primal-time">0:00</strong></span>
                 <span class="hud-pill">${icon('target', 15)} 试炼 <strong id="primal-trial-no">1</strong> / ${PRIMAL_TRIAL_TOTAL}</span>
-                <span class="hud-pill">${icon('sparkles', 15)} 发现 <strong id="primal-spawns">0</strong> / <span id="primal-spawns-total">8</span></span>
+                <span class="hud-pill">${icon('sparkles', 15)} 剩余发现 <strong id="primal-spawns">0</strong> / <span id="primal-spawns-total">8</span></span>
               </div>
               <span class="hud-spacer"></span>
               <span class="primal-goal-chip" id="primal-goal-chip"></span>
             </div>
-            <div class="primal-board-wrap" id="primal-board-wrap">
-              <div class="primal-board" id="primal-board" aria-label="原始超进化试炼棋盘"></div>
+            <div class="primal-rules" aria-label="核心规则">
+              <div class="primal-rule">
+                <span class="primal-rule__no" aria-hidden="true">1</span>
+                <div class="primal-rule__copy">
+                  <strong>相邻同阶<span class="primal-rule__sep"> · </span>自动合体</strong>
+                  <small>上下左右相邻的同阶神兽会自动合成下一阶，并连锁到稳定。</small>
+                </div>
+              </div>
+              <div class="primal-rule">
+                <span class="primal-rule__no" aria-hidden="true">2</span>
+                <div class="primal-rule__copy">
+                  <strong>滑动<span class="primal-rule__sep"> · </span>只进相邻空格</strong>
+                  <small>点选神兽再点相邻空格，或直接拖过去；不能跳到远处。</small>
+                </div>
+              </div>
+              <div class="primal-rule">
+                <span class="primal-rule__no" aria-hidden="true">3</span>
+                <div class="primal-rule__copy">
+                  <strong>棋盘填满<span class="primal-rule__sep"> · </span>试炼失败</strong>
+                  <small>棋盘已满且没有相邻同阶可合体（或发现用完又无路可走）即失败。</small>
+                </div>
+              </div>
             </div>
-            <p class="primal-hint" id="primal-hint"></p>
+            <div class="primal-board-wrap" id="primal-board-wrap">
+              <div class="primal-board" id="primal-board" role="group" aria-label="原始超进化试炼棋盘"></div>
+              <div class="primal-combo" id="primal-combo" aria-hidden="true"></div>
+            </div>
+            <p class="primal-hint" id="primal-hint" aria-live="polite"></p>
             <div id="primal-overlay"></div>
           </section>
           <div class="primal-actions">
             <button class="btn btn--ghost" id="primal-retry-trial" type="button">${icon('restart', 16)} 重来本试炼</button>
-            <p>每次试炼开始时，棋盘会重新布置，发现配额会递增并回满，露珠回到本关初始值；已选的进化祝福会保留。配额用完前，尽量把目标神兽合出来。</p>
+            <p>只有<strong>上下左右相邻的同阶神兽</strong>会自动合体，并连锁到稳定。你只需把神兽滑进相邻空格（点选 + 点空格，或拖拽）。棋盘被填满且没有相邻同阶可合体，本试炼就失败。</p>
           </div>
         </div>
         <aside class="play-side">
@@ -264,6 +318,7 @@ function template() {
             <button class="btn btn--coral primal-side-spawn" id="primal-spawn" type="button">
               ${icon('sparkles', 17)} 发现神兽 <span class="cost" id="primal-spawn-cost"></span>
             </button>
+            <p class="primal-spawn-note" id="primal-spawn-note">随机落在任意空位 · 消耗 1 次发现</p>
           </section>
           <section class="panel">
             <p class="panel__eyebrow">${icon('sparkles', 15)} 进化祝福</p>
@@ -274,8 +329,8 @@ function template() {
             <div class="primal-codex" id="primal-codex"></div>
           </section>
           <section class="panel panel--flat">
-            <p class="panel__eyebrow">${icon('info', 15)} 小提示</p>
-            <p class="panel__text" id="primal-tip"></p>
+            <p class="panel__eyebrow">${icon('info', 15)} 玩法速览</p>
+            <ul class="primal-tips" id="primal-tip"></ul>
           </section>
         </aside>
       </div>
@@ -294,10 +349,15 @@ export function mountPrimal(root, ctx) {
   let selected = null;
   let drag = null;
   let ghost = null;
-  let lastMergedIndex = null;
-  let lastSpawnedIndex = null;
+  let lastMerged = new Map();
+  let lastSpawned = new Set();
+  let lastSlid = null;
+  let failReason = null;
+  let animTimeout = null;
+  let comboTimeout = null;
   let lastTick = performance.now();
   let timer = null;
+  const timers = new Set();
   const seen = new Set(loadCodex());
   seen.add(1);
   saveCodex(seen);
@@ -307,6 +367,7 @@ export function mountPrimal(root, ctx) {
     board: root.querySelector('#primal-board'),
     boardWrap: root.querySelector('#primal-board-wrap'),
     overlay: root.querySelector('#primal-overlay'),
+    combo: root.querySelector('#primal-combo'),
     energy: root.querySelector('#primal-energy'),
     score: root.querySelector('#primal-score'),
     time: root.querySelector('#primal-time'),
@@ -317,6 +378,7 @@ export function mountPrimal(root, ctx) {
     hint: root.querySelector('#primal-hint'),
     spawn: root.querySelector('#primal-spawn'),
     spawnCost: root.querySelector('#primal-spawn-cost'),
+    spawnNote: root.querySelector('#primal-spawn-note'),
     retry: root.querySelector('#primal-retry-trial'),
     trialCard: root.querySelector('#primal-trial-card'),
     trialProgress: root.querySelector('#primal-trial-progress'),
@@ -327,6 +389,20 @@ export function mountPrimal(root, ctx) {
     tip: root.querySelector('#primal-tip'),
   };
 
+  function schedule(fn, delay) {
+    const id = window.setTimeout(() => {
+      timers.delete(id);
+      fn();
+    }, delay);
+    timers.add(id);
+    return id;
+  }
+
+  function clearScheduled() {
+    for (const id of timers) window.clearTimeout(id);
+    timers.clear();
+  }
+
   function updateCodex(level) {
     if (!seen.has(level)) {
       seen.add(level);
@@ -334,30 +410,77 @@ export function mountPrimal(root, ctx) {
     }
   }
 
+  function hideCombo() {
+    if (comboTimeout) {
+      window.clearTimeout(comboTimeout);
+      comboTimeout = null;
+    }
+    if (els.combo) {
+      els.combo.classList.remove('is-show');
+      els.combo.textContent = '';
+    }
+  }
+
+  function resetTransient() {
+    selected = null;
+    state.selected = null;
+    lastMerged = new Map();
+    lastSpawned = new Set();
+    lastSlid = null;
+    failReason = null;
+    hideCombo();
+    if (animTimeout) {
+      window.clearTimeout(animTimeout);
+      animTimeout = null;
+    }
+  }
+
   function cellLabel(index) {
     const row = Math.floor(index / PRIMAL_SIZE) + 1;
     const col = (index % PRIMAL_SIZE) + 1;
     const cell = state.cells[index];
-    if (!cell) return `第 ${row} 行第 ${col} 列，空位`;
-    return `第 ${row} 行第 ${col} 列，${cell.level} 阶${creatureName(cell.level)}${selected === index ? '，已选中' : ''}`;
+    if (!cell) {
+      if (selected !== null && arePrimalAdjacent(selected, index)) {
+        return `第 ${row} 行第 ${col} 列，空位，点击滑入`;
+      }
+      return `第 ${row} 行第 ${col} 列，空位`;
+    }
+    const base = `第 ${row} 行第 ${col} 列，${cell.level} 阶${creatureName(cell.level)}`;
+    if (selected === index) return `${base}，已选中；点击相邻空格滑入，或再点一次取消`;
+    return base;
   }
 
   function renderBoard(focusIndex = null) {
+    const origin = selected;
     els.board.innerHTML = state.cells
       .map((cell, index) => {
-        const selectedClass = selected === index ? ' is-selected' : '';
-        const mergedClass = lastMergedIndex === index ? ' is-merged' : '';
-        const spawnedClass = lastSpawnedIndex === index ? ' is-spawned' : '';
+        const mergedInfo = lastMerged.get(index);
         if (!cell) {
+          const classes = ['primal-cell', 'is-empty'];
+          const isTarget = origin !== null && arePrimalAdjacent(origin, index);
+          if (isTarget) classes.push('is-target');
+          else if (origin !== null) classes.push('is-far');
           return `
-            <button class="primal-cell is-empty${selectedClass}" data-index="${index}" type="button" aria-label="${cellLabel(index)}">
+            <button class="${classes.join(' ')}" data-index="${index}" type="button" aria-label="${cellLabel(index)}">
               <span class="primal-cell__plus" aria-hidden="true">${icon('plus', 22)}</span>
+              ${isTarget ? '<span class="primal-cell__target" aria-hidden="true">滑入</span>' : ''}
             </button>
           `;
         }
-        const goalClass = cell.level >= state.trial.goalLevel ? ' is-goal' : '';
+        const goalMatch =
+          state.trial.goalCount > 1
+            ? cell.level === state.trial.goalLevel
+            : cell.level >= state.trial.goalLevel;
+        const classes = ['primal-cell'];
+        if (goalMatch) classes.push('is-goal');
+        if (cell.level >= PRIMAL_CREATURES.length) classes.push('is-max');
+        if (selected === index) classes.push('is-selected');
+        if (mergedInfo) classes.push('is-merged');
+        if (lastSpawned.has(index)) classes.push('is-spawned');
+        if (lastSlid === index) classes.push('is-slid');
+        const style = mergedInfo ? ` style="--merge-step:${Math.max(0, mergedInfo.wave - 1)}"` : '';
         return `
-          <button class="primal-cell${goalClass}${selectedClass}${mergedClass}${spawnedClass}" data-index="${index}" type="button" aria-label="${cellLabel(index)}" aria-pressed="${selected === index}">
+          <button class="${classes.join(' ')}" data-index="${index}" type="button" aria-label="${cellLabel(index)}" aria-pressed="${selected === index}"${style}>
             <span class="primal-cell__badge">Lv.${cell.level}</span>
             <span class="primal-cell__art">${creatureArt(cell.level)}</span>
             <span class="primal-cell__name">${creatureName(cell.level)}</span>
@@ -374,6 +497,7 @@ export function mountPrimal(root, ctx) {
   function renderSidebar() {
     const trial = state.trial;
     const progress = primalTrialProgress(state.cells, trial);
+    const shownProgress = Math.min(progress, trial.goalCount);
     els.trialCard.innerHTML = `
       <div class="primal-target__art">${creatureArt(trial.goalLevel)}</div>
       <div class="primal-target__copy">
@@ -382,8 +506,13 @@ export function mountPrimal(root, ctx) {
         <span class="primal-target__hint">${trial.desc}</span>
       </div>
     `;
-    els.trialProgress.style.width = `${Math.round((progress / Math.max(1, trial.goalCount)) * 100)}%`;
-    els.trialDesc.textContent = `目标：${trial.desc}（${Math.min(progress, trial.goalCount)} / ${trial.goalCount}）· 剩余发现 ${state.spawnsLeft} / ${state.spawnsTotal} 次`;
+    els.trialProgress.style.width = `${Math.round((shownProgress / Math.max(1, trial.goalCount)) * 100)}%`;
+    const multiNote =
+      trial.goalCount > 1 && trial.goalLevel < PRIMAL_CREATURES.length
+        ? ` · 两只${creatureName(trial.goalLevel)}不能相邻，否则会自动合体`
+        : '';
+    els.trialDesc.textContent = `目标：${trial.desc}（${shownProgress} / ${trial.goalCount}）· 剩余发现 ${state.spawnsLeft} / ${state.spawnsTotal} 次${multiNote}`;
+
     const entries = Object.entries(state.upgrades || {});
     if (!entries.length) {
       els.blessings.innerHTML = '<p class="panel__text">通关一个试炼后，可以从三份祝福里选一份带进下一关。</p>';
@@ -406,10 +535,12 @@ export function mountPrimal(root, ctx) {
         </div>
       `;
     }).join('');
-    els.hint.textContent = hintFor(state, cfg);
-    els.tip.textContent = state.phase === 'playing'
-      ? '每个试炼开始时棋盘会重新布置，发现配额按 8 → 14 → 22 … 递增并回满，露珠回到本关初始值；已经拿到的进化祝福会保留下来。先把同阶神兽合到一起，再考虑要不要继续发现。'
-      : '每个试炼开始时棋盘会重新布置，发现配额按 8 → 14 → 22 … 递增并回满，露珠回到本关初始值；已经拿到的进化祝福会保留下来。';
+    els.hint.textContent = hintFor(state, cfg, selected);
+    els.tip.innerHTML = PRIMAL_TIPS.map((tip) => `<li>${tip}</li>`).join('');
+    if (state.phase !== 'playing') els.spawnNote.textContent = '本试炼已结束';
+    else if (state.spawnsLeft <= 0) els.spawnNote.textContent = '发现次数已用完：只能靠滑动合体继续';
+    else if (primalBoardFull(state.cells)) els.spawnNote.textContent = '棋盘已满，无法再发现神兽';
+    else els.spawnNote.textContent = '随机落在任意空位 · 消耗 1 次发现';
   }
 
   function updateHud() {
@@ -417,11 +548,11 @@ export function mountPrimal(root, ctx) {
     els.score.textContent = formatScore(state.score);
     els.time.textContent = formatPrimalTime(state.elapsed);
     els.trialNo.textContent = state.trialIndex + 1;
-    els.spawns.textContent = state.spawns;
+    els.spawns.textContent = state.spawnsLeft;
     els.spawnsTotal.textContent = state.spawnsTotal;
     els.goalChip.textContent = `目标：${state.trial.desc}`;
-    els.spawnCost.textContent = `${cfg.spawnCost} 露珠`;
-    const full = state.cells.every(Boolean);
+    els.spawnCost.textContent = state.spawnsLeft <= 0 ? '次数已用完' : `${cfg.spawnCost} 露珠`;
+    const full = primalBoardFull(state.cells);
     const disabled = state.phase !== 'playing' || state.spawnsLeft <= 0 || state.energy < cfg.spawnCost || full;
     els.spawn.disabled = disabled;
     els.spawn.setAttribute('aria-disabled', String(disabled));
@@ -435,7 +566,7 @@ export function mountPrimal(root, ctx) {
     updateHud();
   }
 
-  function spawnFloat(index, text, className = 'primal-float') {
+  function spawnFloat(index, text, className = 'primal-float', delay = 0) {
     const cell = els.board.querySelector(`[data-index="${index}"]`);
     if (!cell) return;
     const wrapRect = els.boardWrap.getBoundingClientRect();
@@ -445,8 +576,9 @@ export function mountPrimal(root, ctx) {
     node.textContent = text;
     node.style.left = `${rect.left - wrapRect.left + rect.width / 2}px`;
     node.style.top = `${rect.top - wrapRect.top + rect.height / 2}px`;
+    node.style.animationDelay = `${delay}ms`;
     els.boardWrap.appendChild(node);
-    window.setTimeout(() => node.remove(), 950);
+    window.setTimeout(() => node.remove(), 960 + delay);
   }
 
   function shakeCell(index) {
@@ -456,6 +588,29 @@ export function mountPrimal(root, ctx) {
     void cell.offsetWidth;
     cell.classList.add('is-shaking');
     window.setTimeout(() => cell.classList.remove('is-shaking'), 320);
+  }
+
+  function showCombo(text) {
+    if (!els.combo) return;
+    els.combo.textContent = text;
+    els.combo.classList.remove('is-show');
+    void els.combo.offsetWidth;
+    els.combo.classList.add('is-show');
+    if (comboTimeout) window.clearTimeout(comboTimeout);
+    comboTimeout = window.setTimeout(() => {
+      comboTimeout = null;
+      els.combo.classList.remove('is-show');
+    }, 1500);
+  }
+
+  function scheduleAnimClear() {
+    if (animTimeout) window.clearTimeout(animTimeout);
+    animTimeout = window.setTimeout(() => {
+      animTimeout = null;
+      lastMerged = new Map();
+      lastSpawned = new Set();
+      lastSlid = null;
+    }, 1400);
   }
 
   function showRunComplete() {
@@ -489,18 +644,27 @@ export function mountPrimal(root, ctx) {
   function handleTrialFail() {
     if (state.phase !== 'failed') return;
     ctx.playSfx('fail');
+    const full = failReason === 'full';
+    const noPairs = failReason === 'no-pairs';
+    const title = full ? '棋盘被填满了' : noPairs ? '没有可合体的同阶了' : '无路可走了';
+    const desc = full
+      ? `棋盘已经填满，也没有相邻的同阶神兽可以自动合体。${state.trial.desc}还没完成——重来本试炼，换个摆法，把同阶神兽早点滑到一起。`
+      : noPairs
+        ? `发现次数用完了，棋盘上也没有两只同阶神兽可以凑到一起合体了。${state.trial.desc}还没完成——重来本试炼，别把同阶神兽都合散，留好可合体的同阶对。`
+        : `发现次数用完了，棋盘上也没有可以滑入的相邻空格了。${state.trial.desc}还没完成——重来本试炼，留好滑动的余地。`;
     els.overlay.innerHTML = `
       <div class="result-overlay">
         <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="primal-fail-title">
           <span class="result-card__icon is-lose">${icon('leaf', 28)}</span>
-          <h2 id="primal-fail-title">这次试炼没赶上</h2>
-          <p class="result-card__desc">${state.trial.desc}还没完成，发现次数已经用完了。重来本试炼，棋盘会重新布置。</p>
+          <h2 id="primal-fail-title">${title}</h2>
+          <p class="result-card__desc">${desc}</p>
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${state.trialIndex + 1} / ${PRIMAL_TRIAL_TOTAL}</strong><span>试炼</span></div>
             <div class="result-card__stat"><strong>${formatScore(state.score)}</strong><span>当前得分</span></div>
-            <div class="result-card__stat"><strong>${primalTrialProgress(state.cells, state.trial)} / ${state.trial.goalCount}</strong><span>目标进度</span></div>
+            <div class="result-card__stat"><strong>${Math.min(primalTrialProgress(state.cells, state.trial), state.trial.goalCount)} / ${state.trial.goalCount}</strong><span>目标进度</span></div>
             <div class="result-card__stat"><strong>${state.spawnsLeft}</strong><span>剩余发现</span></div>
           </div>
+          <p class="primal-fail-rule">记住：只有上下左右相邻的同阶神兽会自动合体；只能滑到相邻空格；棋盘填满就失败。</p>
           <div class="result-card__actions">
             <button class="btn btn--coral" type="button" id="primal-retry-fail">重试本试炼 ${icon('restart', 16)}</button>
             <button class="btn btn--ghost" type="button" id="primal-restart-run">重新开始整局</button>
@@ -516,7 +680,7 @@ export function mountPrimal(root, ctx) {
   function handleTrialClear() {
     if (state.phase !== 'clearing') return;
     const finalTrial = state.trialIndex >= PRIMAL_TRIAL_TOTAL - 1;
-    const bonus = 100 * (state.trialIndex + 1) + (state.trial.boss ? 300 : 0);
+    const bonus = primalClearBonus(state.trialIndex, state.trial);
     state.score += bonus;
     runBaseScore = state.score;
     runBaseElapsed = state.elapsed;
@@ -537,7 +701,7 @@ export function mountPrimal(root, ctx) {
         <div class="result-card primal-upgrade-panel" role="dialog" aria-modal="true" aria-labelledby="primal-trial-clear-title">
           <span class="result-card__icon is-win">${icon('sparkles', 28)}</span>
           <h2 id="primal-trial-clear-title">试炼通过！</h2>
-          <p class="result-card__desc">${state.trial.name} · 过关奖励 +${bonus} 分<br />选一份进化祝福，带进下一片苔原。<br /><small>下一试炼：发现配额 ${nextTrial.spawns} 次，露珠回到本关初始值；已选祝福保留。</small></p>
+          <p class="result-card__desc">${state.trial.name} · 过关奖励 +${bonus} 分<br />选一份进化祝福，带进下一片苔原。<br /><small>下一试炼${nextTrial.boss ? '（BOSS 天穹王座）' : ''}：发现配额 ${nextTrial.spawns} 次，露珠回到本关初始值；已选祝福保留。</small></p>
           <div class="primal-upgrade-list">
             ${choices
               .map(
@@ -565,117 +729,174 @@ export function mountPrimal(root, ctx) {
     const upgrade = PRIMAL_UPGRADES.find((item) => item.id === id);
     if (!upgrade) return;
     upgrades.push(id);
+    clearScheduled();
     state = createPrimalTrialState(ctx.mode, state.trialIndex + 1, upgrades, Math.random);
     state.score = runBaseScore;
     state.elapsed = runBaseElapsed;
     state.phase = 'playing';
-    selected = null;
-    lastMergedIndex = null;
-    lastSpawnedIndex = null;
+    resetTransient();
     els.overlay.innerHTML = '';
     ctx.playSfx('select');
     renderAll();
+    evaluateTrialStart();
   }
 
   function retryTrial() {
     if (state.phase === 'complete') return;
+    clearScheduled();
     state = createPrimalTrialState(ctx.mode, state.trialIndex, upgrades, Math.random);
     state.score = runBaseScore;
     state.elapsed = runBaseElapsed;
     state.phase = 'playing';
-    selected = null;
-    lastMergedIndex = null;
-    lastSpawnedIndex = null;
+    resetTransient();
     els.overlay.innerHTML = '';
     ctx.playSfx('click');
     renderAll();
+    evaluateTrialStart();
   }
 
-  function checkTrialStatus() {
+  function commitResult(result, kind, focus) {
+    state.cells = result.cells;
+    state.energy = result.energy;
+    state.score += result.gained;
+    state.merges += result.merges;
+    state.maxLevel = Math.max(state.maxLevel, result.maxLevel);
+    if (kind === 'spawn') {
+      state.nextId = result.nextId;
+      state.spawnsLeft = result.spawnsLeft;
+      state.spawns += 1;
+    }
+
+    selected = null;
+    state.selected = null;
+    for (const level of result.codexLevels || []) updateCodex(level);
+
+    lastMerged = new Map();
+    for (const event of result.events || []) {
+      const prev = lastMerged.get(event.to);
+      lastMerged.set(event.to, {
+        wave: Math.max(prev ? prev.wave : 0, event.wave || 1),
+        gained: (prev ? prev.gained : 0) + event.gained,
+      });
+    }
+    lastSpawned = new Set();
+    if (kind === 'spawn') {
+      for (const item of result.spawned || []) {
+        const current = state.cells[item.index];
+        if (current && current.id === item.id) lastSpawned.add(item.index);
+      }
+    }
+    lastSlid = kind === 'slide' ? result.moved.to : null;
+
+    const met = primalTrialMet(state.cells, state.trial);
+    const failed = met ? null : primalFailReason(state.cells, state.spawnsLeft);
+    if (met) state.phase = 'clearing';
+    else if (failed) {
+      state.phase = 'failed';
+      failReason = failed;
+    }
+
+    renderAll(focus);
+    animateResult(result, kind);
+    scheduleAnimClear();
+    if (met) schedule(handleTrialClear, 420);
+    else if (failed) schedule(handleTrialFail, 420);
+    return met ? 'cleared' : failed ? 'failed' : 'playing';
+  }
+
+  // 极少数情况下开局连锁（暖巢叠了很多层）或 QA 摆盘会直接满足目标/填满棋盘，
+  // 这时也要像正常行动后一样进入结算流程。
+  function evaluateTrialStart() {
     if (state.phase !== 'playing') return;
     if (primalTrialMet(state.cells, state.trial)) {
       state.phase = 'clearing';
-      window.setTimeout(handleTrialClear, 360);
+      renderAll();
+      schedule(handleTrialClear, 420);
       return;
     }
-    const full = state.cells.every(Boolean);
-    const noMerge = !primalHasMerge(state.cells);
-    if (noMerge && (state.spawnsLeft <= 0 || full)) {
+    const reason = primalFailReason(state.cells, state.spawnsLeft);
+    if (reason) {
       state.phase = 'failed';
-      window.setTimeout(handleTrialFail, 360);
+      failReason = reason;
+      renderAll();
+      schedule(handleTrialFail, 420);
     }
   }
 
-  function attemptAction(from, to, { fromKeyboard = false } = {}) {
-    if (state.phase !== 'playing' || from === to) return false;
-    const source = state.cells[from];
-    const target = state.cells[to];
-    if (!source) {
-      selected = null;
-      renderBoard(to);
-      return false;
-    }
-    if (!target) {
-      const moved = movePrimalCreature(state.cells, from, to);
-      if (moved.ok) {
-        state.cells = moved.cells;
-        selected = null;
-        ctx.playSfx('click');
-        renderAll(to);
-        return true;
+  function animateResult(result, kind) {
+    const merges = result.merges || 0;
+    const hitGoal = (result.events || []).some((event) => event.level >= state.trial.goalLevel);
+    if (merges > 0) {
+      ctx.playSfx(hitGoal || (result.waves || 0) >= 2 ? 'sparkle' : 'merge');
+      for (const [index, info] of lastMerged.entries()) {
+        if (!state.cells[index]) continue;
+        const delay = Math.max(0, info.wave - 1) * 130 + 60;
+        spawnFloat(index, `+${info.gained}`, 'primal-float', delay);
       }
-      return false;
+      if ((result.waves || 0) >= 2) showCombo(`连锁 ×${result.waves} · +${result.gained}`);
+      else showCombo(`相邻同阶自动合体 +${result.gained}`);
+    } else if (kind === 'spawn') {
+      ctx.playSfx(result.extra ? 'sparkle' : 'select');
+    } else if (kind === 'slide') {
+      ctx.playSfx('click');
     }
-    if (source.level === target.level) {
-      if (source.level >= PRIMAL_CREATURES.length) {
-        ctx.toast('它已经是最终形态啦，留一只做纪念吧');
-        selected = null;
-        renderBoard(to);
-        return false;
-      }
-      const merged = mergePrimalCells(state.cells, from, to);
-      if (!merged.ok) return false;
-      state.cells = merged.cells;
-      state.score += merged.gained;
-      state.merges += 1;
-      state.maxLevel = Math.max(state.maxLevel, merged.level);
-      if (state.mergeBonus > 0) state.energy = Math.min(99, state.energy + state.mergeBonus);
-      selected = null;
-      lastMergedIndex = to;
-      updateCodex(merged.level);
-      ctx.playSfx(merged.level >= state.trial.goalLevel ? 'sparkle' : 'merge');
-      spawnFloat(to, `+${merged.gained}`, 'primal-float');
-      renderAll(to);
-      window.setTimeout(() => {
-        lastMergedIndex = null;
-      }, 520);
-      checkTrialStatus();
-      return true;
+    if (kind === 'spawn' && result.extra) {
+      ctx.toast('双生孢子：额外出现了一只苔球兽');
     }
-    selected = to;
-    ctx.playSfx('click');
-    renderBoard(to);
-    ctx.toast('要两只同阶神兽才能合成哦');
-    shakeCell(to);
-    return false;
   }
 
-  function handleTap(index, fromKeyboard = false) {
+  function attemptSlide(from, to) {
+    if (state.phase !== 'playing') return false;
+    const result = slidePrimalCreature(state, from, to);
+    if (!result.ok) {
+      if (result.reason === 'not-adjacent') {
+        ctx.toast('只能滑到上下左右相邻的空格');
+        shakeCell(to);
+      } else if (result.reason === 'occupied') {
+        ctx.toast('那里已经有神兽了，只能滑到相邻空格');
+        shakeCell(to);
+      } else if (result.reason === 'empty') {
+        selected = null;
+        state.selected = null;
+        renderAll();
+      }
+      return false;
+    }
+    commitResult(result, 'slide', result.moved.to);
+    return true;
+  }
+
+  function handleTap(index) {
     if (state.phase !== 'playing') return;
     if (selected === null) {
       if (!state.cells[index]) return;
       selected = index;
+      state.selected = index;
       ctx.playSfx('select');
-      renderBoard(index);
+      renderAll(index);
       return;
     }
     if (selected === index) {
       selected = null;
+      state.selected = null;
       ctx.playSfx('click');
-      renderBoard(index);
+      renderAll(index);
       return;
     }
-    attemptAction(selected, index, { fromKeyboard });
+    if (!state.cells[index]) {
+      if (arePrimalAdjacent(selected, index)) {
+        attemptSlide(selected, index);
+        return;
+      }
+      ctx.toast('只能滑到上下左右相邻的空格');
+      shakeCell(index);
+      return;
+    }
+    // 点到另一只神兽：切换选中（同阶相邻会自动合体，不需要手动配对）。
+    selected = index;
+    state.selected = index;
+    ctx.playSfx('select');
+    renderAll(index);
   }
 
   function handleSpawn() {
@@ -683,24 +904,12 @@ export function mountPrimal(root, ctx) {
     const result = spawnPrimalWithUpgrades(state, Math.random);
     if (!result.ok) {
       if (result.reason === 'energy') ctx.toast('露珠还不够，等神兽们再产出一点');
-      else if (result.reason === 'no-spawns') ctx.toast('本试炼的发现次数用完了，只能靠合并了');
-      else ctx.toast('棋盘满了，先合并两只同阶神兽');
+      else if (result.reason === 'no-spawns') ctx.toast('本试炼的发现次数用完了，只能靠滑动合体了');
+      else if (result.reason === 'full') ctx.toast('棋盘已经满了，没有空位可以发现了');
+      else ctx.toast('现在还不能发现神兽');
       return;
     }
-    state.cells = result.cells;
-    state.nextId = result.nextId;
-    state.energy = result.energy;
-    state.spawnsLeft = result.spawnsLeft;
-    state.spawns += 1;
-    selected = null;
-    lastSpawnedIndex = result.spawned[0]?.index ?? null;
-    ctx.playSfx(result.extra ? 'sparkle' : 'select');
-    if (result.extra) ctx.toast('双生孢子：额外出现了一只苔球兽');
-    renderAll(lastSpawnedIndex);
-    window.setTimeout(() => {
-      lastSpawnedIndex = null;
-    }, 480);
-    checkTrialStatus();
+    commitResult(result, 'spawn', result.spawned[0]?.index ?? null);
   }
 
   function tick() {
@@ -711,6 +920,16 @@ export function mountPrimal(root, ctx) {
     state.energy = Math.min(99, state.energy + primalIncomeRate(state.cells, ctx.mode, state.incomeMul) * dt * qaGameSpeed);
     state.elapsed += dt;
     updateHud();
+  }
+
+  function highlightTargets(origin) {
+    els.board.querySelectorAll('.primal-cell').forEach((el) => {
+      const i = Number(el.dataset.index);
+      if (state.cells[i]) return;
+      const target = origin !== null && arePrimalAdjacent(origin, i);
+      el.classList.toggle('is-target', target);
+      el.classList.toggle('is-far', origin !== null && !target);
+    });
   }
 
   function onPointerDown(event) {
@@ -725,6 +944,7 @@ export function mountPrimal(root, ctx) {
       startX: event.clientX,
       startY: event.clientY,
       moved: false,
+      target: null,
     };
     cell.setPointerCapture?.(event.pointerId);
   }
@@ -733,23 +953,41 @@ export function mountPrimal(root, ctx) {
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) > 7 && !state.cells[drag.from]) {
+      // 从空格起手却拖走了：视为取消，不要误触滑入。
+      drag.moved = true;
+      drag.emptyOrigin = true;
+    }
     if (!drag.moved && state.cells[drag.from] && Math.hypot(dx, dy) > 7) {
       drag.moved = true;
+      selected = drag.from;
+      state.selected = drag.from;
       const source = els.board.querySelector(`[data-index="${drag.from}"]`);
       if (source) {
         ghost = source.cloneNode(true);
         ghost.classList.add('primal-ghost');
-        ghost.classList.remove('is-selected', 'is-merged', 'is-spawned', 'is-shaking', 'is-goal');
+        ghost.classList.remove('is-selected', 'is-merged', 'is-spawned', 'is-shaking', 'is-goal', 'is-slid', 'is-dragging', 'is-max');
         ghost.removeAttribute('data-index');
         ghost.setAttribute('aria-hidden', 'true');
         document.body.appendChild(ghost);
         source.classList.add('is-dragging');
+        source.classList.remove('is-selected');
       }
+      highlightTargets(drag.from);
     }
     if (drag.moved && ghost) {
       event.preventDefault();
       ghost.style.left = `${event.clientX}px`;
       ghost.style.top = `${event.clientY}px`;
+      const under = document.elementFromPoint(event.clientX, event.clientY);
+      const cell = under?.closest?.('.primal-cell');
+      const index = cell && cell.dataset.index !== undefined ? Number(cell.dataset.index) : null;
+      const valid = index !== null && index !== drag.from && !state.cells[index] && arePrimalAdjacent(drag.from, index);
+      if (drag.target !== index) {
+        els.board.querySelectorAll('.is-drop-hover').forEach((el) => el.classList.remove('is-drop-hover'));
+        drag.target = index;
+        if (valid) cell.classList.add('is-drop-hover');
+      }
     }
   }
 
@@ -758,7 +996,7 @@ export function mountPrimal(root, ctx) {
       ghost.remove();
       ghost = null;
     }
-    els.board.querySelectorAll('.is-dragging').forEach((el) => el.classList.remove('is-dragging'));
+    els.board.querySelectorAll('.is-dragging, .is-drop-hover').forEach((el) => el.classList.remove('is-dragging', 'is-drop-hover'));
     drag = null;
   }
 
@@ -767,37 +1005,87 @@ export function mountPrimal(root, ctx) {
     const current = drag;
     const wasMoved = current.moved;
     cleanupDrag();
-    if (wasMoved) {
-      const under = document.elementFromPoint(event.clientX, event.clientY);
-      const cell = under?.closest?.('.primal-cell');
-      if (cell && cell.dataset.index !== undefined) {
-        attemptAction(current.from, Number(cell.dataset.index));
-      }
-    } else {
+    if (!wasMoved) {
       handleTap(current.from);
+      return;
     }
+    if (current.emptyOrigin) {
+      renderAll(selected);
+      return;
+    }
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    const cell = under?.closest?.('.primal-cell');
+    const index = cell && cell.dataset.index !== undefined ? Number(cell.dataset.index) : null;
+    if (index === current.from) {
+      renderAll(current.from);
+      return;
+    }
+    if (index !== null && !state.cells[index] && arePrimalAdjacent(current.from, index)) {
+      attemptSlide(current.from, index);
+      return;
+    }
+    if (index !== null) {
+      if (state.cells[index]) ctx.toast('那里已经有神兽了，只能滑到相邻空格');
+      else ctx.toast('只能滑到上下左右相邻的空格');
+    } else ctx.toast('把神兽拖到上下左右相邻的空格才会滑动');
+    renderAll(current.from);
+    if (index !== null) shakeCell(index);
   }
 
   function onPointerCancel(event) {
-    if (drag && drag.pointerId === event.pointerId) cleanupDrag();
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const origin = drag.moved ? drag.from : selected;
+    cleanupDrag();
+    renderAll(origin);
   }
 
   function onBoardClick(event) {
     if (event.detail !== 0) return;
     const cell = event.target.closest('.primal-cell');
     if (!cell) return;
-    handleTap(Number(cell.dataset.index), true);
+    handleTap(Number(cell.dataset.index));
   }
 
   function onKeyDown(event) {
-    if (state.phase !== 'cleared') return;
-    const index = ['1', '2', '3'].indexOf(event.key);
-    if (index < 0) return;
-    const buttons = [...els.overlay.querySelectorAll('[data-upgrade]')];
-    if (buttons[index]) {
-      event.preventDefault();
-      buttons[index].click();
+    if (state.phase === 'cleared') {
+      const index = ['1', '2', '3'].indexOf(event.key);
+      if (index < 0) return;
+      const buttons = [...els.overlay.querySelectorAll('[data-upgrade]')];
+      if (buttons[index]) {
+        event.preventDefault();
+        buttons[index].click();
+      }
+      return;
     }
+    if (state.phase !== 'playing' || selected === null) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      selected = null;
+      state.selected = null;
+      renderAll();
+      return;
+    }
+    const deltas = {
+      ArrowUp: [-1, 0],
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+      ArrowDown: [1, 0],
+    };
+    const delta = deltas[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    const row = Math.floor(selected / PRIMAL_SIZE);
+    const col = selected % PRIMAL_SIZE;
+    const nextRow = row + delta[0];
+    const nextCol = col + delta[1];
+    if (nextRow < 0 || nextRow >= PRIMAL_SIZE || nextCol < 0 || nextCol >= PRIMAL_SIZE) return;
+    const to = nextRow * PRIMAL_SIZE + nextCol;
+    if (state.cells[to]) {
+      ctx.toast('那里已经有神兽了，只能滑到相邻空格');
+      shakeCell(to);
+      return;
+    }
+    attemptSlide(selected, to);
   }
 
   els.spawn.addEventListener('click', handleSpawn);
@@ -810,6 +1098,7 @@ export function mountPrimal(root, ctx) {
   window.addEventListener('keydown', onKeyDown);
 
   renderAll();
+  evaluateTrialStart();
   timer = window.setInterval(tick, 250);
 
   const handle = {
@@ -819,6 +1108,9 @@ export function mountPrimal(root, ctx) {
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('keydown', onKeyDown);
+      clearScheduled();
+      if (animTimeout) window.clearTimeout(animTimeout);
+      if (comboTimeout) window.clearTimeout(comboTimeout);
       cleanupDrag();
     },
     pause() {
@@ -831,53 +1123,122 @@ export function mountPrimal(root, ctx) {
   };
 
   if (import.meta.env.DEV || window.__arcadeQaDebug) {
-    handle.debug = () => ({
-      phase: state.phase,
-      trialIndex: state.trialIndex,
-      trial: state.trial,
-      score: state.score,
-      energy: state.energy,
-      spawnsLeft: state.spawnsLeft,
-      spawnsTotal: state.spawnsTotal,
-      cells: state.cells.map((cell) => (cell ? { ...cell } : null)),
-      upgrades: [...upgrades],
-      upgradeCounts: { ...state.upgrades },
-      paused,
-      finished: state.phase === 'complete',
-    });
+    handle.debug = () => {
+      const outcome =
+        state.phase === 'playing'
+          ? primalTrialOutcome(state.cells, state.trial, state.spawnsLeft)
+          : state.phase;
+      return {
+        phase: state.phase,
+        trialIndex: state.trialIndex,
+        trial: state.trial,
+        score: state.score,
+        energy: state.energy,
+        spawnsLeft: state.spawnsLeft,
+        spawnsTotal: state.spawnsTotal,
+        spawns: state.spawns,
+        merges: state.merges,
+        maxLevel: state.maxLevel,
+        cells: state.cells.map((cell) => (cell ? { ...cell } : null)),
+        upgrades: [...upgrades],
+        upgradeCounts: { ...state.upgrades },
+        paused,
+        finished: state.phase === 'complete',
+        selected,
+        failReason,
+        outcome,
+        hasMerge: primalHasMerge(state.cells),
+        hasMove: primalHasMove(state.cells),
+        full: primalBoardFull(state.cells),
+        stable: !primalHasMerge(state.cells),
+      };
+    };
     handle.debugSpawn = () => {
       handleSpawn();
       return state.phase;
     };
+    handle.debugSlide = (from, to) => {
+      const ok = attemptSlide(Number(from), Number(to));
+      return { ok, phase: state.phase };
+    };
+    handle.debugHint = () => findPrimalMergeMove(state.cells, { trial: state.trial });
+    handle.debugSetBoard = (levels, options = {}) => {
+      if (!Array.isArray(levels)) return null;
+      clearScheduled();
+      resetTransient();
+      const cells = Array(PRIMAL_SIZE * PRIMAL_SIZE).fill(null);
+      let nextId = state.nextId;
+      for (let i = 0; i < cells.length; i += 1) {
+        const level = Number(levels[i]);
+        if (Number.isInteger(level) && level >= 1 && level <= PRIMAL_CREATURES.length) {
+          cells[i] = { level, id: nextId++ };
+        }
+      }
+      state.cells = cells;
+      state.nextId = nextId;
+      state.maxLevel = cells.reduce((best, cell) => Math.max(best, cell ? cell.level : 1), 1);
+      if (Number.isFinite(options.spawnsLeft)) state.spawnsLeft = Math.max(0, Math.floor(options.spawnsLeft));
+      if (Number.isFinite(options.energy)) state.energy = Math.max(0, options.energy);
+      state.phase = 'playing';
+      els.overlay.innerHTML = '';
+      const met = primalTrialMet(state.cells, state.trial);
+      const failed = met ? null : primalFailReason(state.cells, state.spawnsLeft);
+      if (met) {
+        state.phase = 'clearing';
+      } else if (failed) {
+        state.phase = 'failed';
+        failReason = failed;
+      }
+      renderAll();
+      if (met) schedule(handleTrialClear, 420);
+      else if (failed) schedule(handleTrialFail, 420);
+      return handle.debug();
+    };
     handle.debugMergeAll = () => {
+      if (state.phase !== 'playing') return state.phase;
+      // 1) 先把棋盘上已经相邻的同阶神兽自动结算掉（例如 debugSetBoard 摆出来的局面）
+      const pending = resolvePrimalMerges(state.cells);
+      if (pending.merges > 0) {
+        commitResult(
+          {
+            cells: pending.cells,
+            events: pending.events,
+            gained: pending.gained,
+            merges: pending.merges,
+            waves: pending.waves,
+            maxLevel: pending.cells.reduce((best, cell) => Math.max(best, cell ? cell.level : 1), 1),
+            energy: Math.min(99, state.energy + (state.mergeBonus || 0) * pending.merges),
+            codexLevels: [
+              ...new Set([
+                ...pending.cells.filter(Boolean).map((cell) => cell.level),
+                ...pending.events.map((event) => event.level),
+              ]),
+            ],
+          },
+          'merge',
+          null,
+        );
+      }
+      // 2) 然后只用合法的「滑到相邻空格」自动走合体步，直到没有一步能合体为止
       let guard = 0;
-      while (state.phase === 'playing' && guard < 80) {
+      while (state.phase === 'playing' && guard < 120) {
         guard += 1;
-        const groups = new Map();
-        for (let index = 0; index < state.cells.length; index += 1) {
-          const cell = state.cells[index];
-          if (!cell || cell.level >= PRIMAL_CREATURES.length) continue;
-          if (state.trial.goalCount > 1 && cell.level >= state.trial.goalLevel) continue;
-          if (!groups.has(cell.level)) groups.set(cell.level, []);
-          groups.get(cell.level).push(index);
-        }
-        let pair = null;
-        for (const list of groups.values()) {
-          if (list.length >= 2) {
-            pair = list.slice(0, 2);
-            break;
-          }
-        }
-        if (!pair) break;
-        attemptAction(pair[0], pair[1]);
+        const move = findPrimalMergeMove(state.cells, { trial: state.trial });
+        if (!move) break;
+        const result = slidePrimalCreature(state, move.from, move.to);
+        if (!result.ok) break;
+        commitResult(result, 'slide', result.moved.to);
       }
       return state.phase;
     };
     handle.debugSkipToTrial = (index) => {
-      if (state.phase !== 'playing') return null;
+      clearScheduled();
+      resetTransient();
       const nextIndex = Math.max(0, Math.min(PRIMAL_TRIAL_TOTAL - 1, Math.floor(Number(index) || 0)));
       state = createPrimalTrialState(ctx.mode, nextIndex, upgrades, Math.random);
+      els.overlay.innerHTML = '';
       renderAll();
+      evaluateTrialStart();
       return state.trial;
     };
   }

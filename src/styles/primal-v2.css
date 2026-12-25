@@ -1,0 +1,401 @@
+/* ------------------------------------------------------------------ *
+ * 原始超进化 v2 · 空间合体规则
+ * 仅作用于 .primal-game--v2，覆盖 games.css 里旧版的合体交互样式。
+ * 建议在 src/styles.css 的末尾、games.css 之后导入。
+ * ------------------------------------------------------------------ */
+
+.primal-game--v2 .primal-rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 680px;
+  margin: 12px auto 0;
+  padding: 0 16px;
+}
+
+.primal-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid rgba(103, 78, 37, 0.12);
+  border-radius: 15px;
+  background: linear-gradient(160deg, rgba(255, 252, 244, 0.92), rgba(250, 240, 222, 0.62));
+  box-shadow: 0 4px 10px rgba(101, 80, 44, 0.04);
+}
+
+.primal-rule__no {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: rgba(216, 108, 69, 0.14);
+  color: var(--coral-deep);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.primal-rule__copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.primal-rule strong {
+  color: #4d3d26;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.primal-rule small {
+  margin-top: 2px;
+  color: #7d6c51;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.primal-rule__sep {
+  white-space: pre;
+}
+
+/* ---------- board cell states ---------- */
+
+.primal-game--v2 .primal-cell.is-empty.is-target {
+  border-style: dashed;
+  border-color: rgba(216, 108, 69, 0.72);
+  background: linear-gradient(160deg, rgba(255, 247, 233, 0.96), rgba(255, 233, 206, 0.72));
+  animation: primal-target-pulse 1.5s ease-in-out infinite;
+}
+
+.primal-game--v2 .primal-cell.is-empty.is-target .primal-cell__plus {
+  color: var(--coral);
+}
+
+.primal-game--v2 .primal-cell.is-empty.is-target:hover {
+  background: linear-gradient(160deg, #fff6e6, #ffe1c0);
+  border-color: var(--coral);
+}
+
+.primal-game--v2 .primal-cell.is-empty.is-far {
+  opacity: 0.48;
+}
+
+.primal-game--v2 .primal-cell.is-empty.is-drop-hover {
+  z-index: 2;
+  border-color: var(--coral);
+  background: #ffe7cd;
+  box-shadow:
+    0 0 0 4px rgba(216, 108, 69, 0.26),
+    0 12px 24px rgba(140, 72, 39, 0.16);
+  transform: translateY(-2px) scale(1.02);
+}
+
+.primal-cell__target {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(216, 108, 69, 0.92);
+  color: #fff9ef;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.primal-game--v2 .primal-cell.is-max {
+  border-color: rgba(233, 191, 87, 0.78);
+  box-shadow:
+    inset 0 0 0 1px rgba(233, 191, 87, 0.55),
+    0 0 0 2px rgba(233, 191, 87, 0.14),
+    0 6px 16px rgba(120, 86, 26, 0.12);
+}
+
+.primal-game--v2 .primal-cell.is-spawned {
+  animation: primal-spawn-pop 0.42s var(--ease) both;
+}
+
+.primal-game--v2 .primal-cell.is-slid {
+  animation: primal-slide-arrive 0.28s var(--ease) both;
+}
+
+.primal-game--v2 .primal-cell.is-merged {
+  z-index: 2;
+  animation: primal-merge-pop 0.52s var(--ease) both;
+  animation-delay: calc(var(--merge-step, 0) * 130ms);
+}
+
+.primal-combo {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  z-index: 25;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(30, 74, 58, 0.94);
+  color: #fff9ef;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 10px 24px rgba(24, 45, 33, 0.24);
+  transform: translate(-50%, 8px) scale(0.92);
+}
+
+.primal-combo.is-show {
+  animation: primal-combo-pop 1.45s var(--ease) both;
+}
+
+/* ---------- hint, notes, tips ---------- */
+
+.primal-game--v2 .primal-hint {
+  max-width: 680px;
+  min-height: 42px;
+  margin: 0 auto 14px;
+  padding: 9px 16px;
+  border: 1px solid rgba(103, 78, 37, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 252, 244, 0.72);
+  color: #6a573a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.primal-game--v2 .primal-hint:empty {
+  display: none;
+}
+
+.primal-spawn-note {
+  margin-top: 8px;
+  color: var(--ink-muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.primal-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 6px;
+}
+
+.primal-tips li {
+  position: relative;
+  padding-left: 13px;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.primal-tips li::before {
+  content: '';
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--coral);
+  opacity: 0.8;
+}
+
+.primal-game--v2 .primal-actions p strong {
+  color: #5b4630;
+  font-weight: 800;
+}
+
+.primal-fail-rule {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(30, 74, 58, 0.07);
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+/* ---------- keyframes ---------- */
+
+@keyframes primal-target-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(216, 108, 69, 0.13),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 0 5px rgba(216, 108, 69, 0.2),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  }
+}
+
+@keyframes primal-spawn-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) translateY(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes primal-slide-arrive {
+  0% {
+    transform: scale(0.9);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes primal-merge-pop {
+  0% {
+    filter: brightness(1.35) saturate(1.15);
+    transform: scale(0.62) rotate(-4deg);
+  }
+  55% {
+    filter: brightness(1.18) saturate(1.08);
+    transform: scale(1.12) rotate(2deg);
+  }
+  100% {
+    filter: none;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes primal-combo-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.86);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.04);
+  }
+  24% {
+    transform: translate(-50%, 0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.98);
+  }
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 760px) {
+  .primal-game--v2 .primal-rules {
+    gap: 6px;
+    margin-top: 10px;
+    padding: 0 10px;
+  }
+
+  .primal-rule {
+    gap: 6px;
+    padding: 8px 7px;
+    border-radius: 12px;
+  }
+
+  .primal-rule__no {
+    width: 17px;
+    height: 17px;
+    font-size: 9.5px;
+  }
+
+  .primal-rule strong {
+    font-size: 10.5px;
+  }
+
+  .primal-rule small {
+    font-size: 9.5px;
+  }
+
+  .primal-game--v2 .primal-hint {
+    min-height: 36px;
+    margin: 0 auto 10px;
+    padding: 8px 11px;
+    font-size: 11px;
+  }
+
+  .primal-combo {
+    top: 10px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+  }
+
+  .primal-cell__target {
+    bottom: 5px;
+    padding: 1px 5px;
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 620px) {
+  .primal-rule {
+    align-items: center;
+    padding: 8px 5px;
+  }
+
+  .primal-rule__no {
+    display: none;
+  }
+
+  .primal-rule__copy {
+    align-items: center;
+    width: 100%;
+  }
+
+  .primal-rule__sep {
+    display: none;
+  }
+
+  .primal-rule small {
+    display: none;
+  }
+
+  .primal-rule strong {
+    font-size: 10px;
+    line-height: 1.35;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primal-game--v2 .primal-cell.is-merged,
+  .primal-game--v2 .primal-cell.is-spawned,
+  .primal-game--v2 .primal-cell.is-slid,
+  .primal-game--v2 .primal-cell.is-empty.is-target,
+  .primal-combo.is-show {
+    animation: none;
+  }
+}

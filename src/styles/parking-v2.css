@@ -1,0 +1,1254 @@
+/* ============================================================
+   一键挪车 · 暖陶微缩停车场
+   只作用于 .parking-* 命名空间，避免影响其它游戏。
+   ============================================================ */
+
+.parking-game {
+  --parking-cream: #fbf6ea;
+  --parking-sand: #e9d8b8;
+  --parking-ink: #263a31;
+  --parking-forest: #1e4a3a;
+  --parking-lime: #d5f3b8;
+}
+
+/* ---------- 舞台与 HUD ---------- */
+
+.parking-stage {
+  background:
+    radial-gradient(120% 90% at 88% -12%, rgba(233, 191, 87, 0.3), transparent 56%),
+    radial-gradient(90% 75% at -8% 108%, rgba(112, 156, 124, 0.26), transparent 60%),
+    linear-gradient(165deg, #fcf7ec 0%, #f4ebd8 54%, #ecdfc6 100%);
+  border-color: rgba(112, 84, 48, 0.18);
+  box-shadow:
+    0 24px 60px rgba(84, 61, 33, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  color: var(--ink);
+}
+
+.parking-bar {
+  padding: 16px 18px 0;
+}
+
+.parking-stage .hud-pill {
+  border-color: rgba(74, 58, 36, 0.14);
+  background: rgba(255, 252, 244, 0.74);
+  color: #5e6659;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.parking-stage .hud-pill strong {
+  color: #24382e;
+}
+
+.parking-stage .hud-pill--accent {
+  border-color: transparent;
+  background: linear-gradient(160deg, #2c5a47 0%, #1e4a3a 55%, #163a2d 100%);
+  color: #f6efdd;
+  box-shadow: 0 6px 14px rgba(24, 58, 44, 0.26);
+}
+
+.parking-stage .hud-pill--accent strong {
+  color: #fff8e7;
+}
+
+.parking-stage .hud-pill--accent .icon {
+  color: #efc56b;
+}
+
+.parking-stage .hud-pill.is-bump {
+  animation: parking-bump 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes parking-bump {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.parking-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 33px;
+  padding: 7px 13px;
+  border: 1px solid rgba(74, 58, 36, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 252, 244, 0.7);
+  color: #5e6659;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.parking-status[data-tone='warn'] {
+  border-color: rgba(190, 96, 62, 0.42);
+  background: rgba(255, 236, 226, 0.9);
+  color: #a4472b;
+}
+
+.parking-status[data-tone='good'] {
+  border-color: rgba(58, 112, 74, 0.36);
+  background: rgba(230, 245, 221, 0.9);
+  color: #2f6646;
+}
+
+.parking-status[data-tone='hint'] {
+  border-color: rgba(176, 134, 56, 0.42);
+  background: rgba(255, 246, 220, 0.92);
+  color: #7c5a1e;
+}
+
+/* ---------- 微缩停车场外壳 ---------- */
+
+.parking-lot-wrap {
+  position: relative;
+  width: min(100%, 620px);
+  margin: 10px auto 0;
+  padding: 10px 16px 14px;
+  border-radius: 34px;
+}
+
+.parking-lot {
+  position: relative;
+  padding: clamp(11px, 2.6%, 17px);
+  border-radius: 30px;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0 2px, transparent 2px 11px),
+    linear-gradient(160deg, #eeddbf 0%, #e3cea9 52%, #d5bd94 100%);
+  box-shadow:
+    0 22px 44px rgba(72, 52, 26, 0.22),
+    inset 0 2px 0 rgba(255, 250, 236, 0.72),
+    inset 0 -3px 0 rgba(118, 88, 45, 0.2);
+}
+
+.parking-board {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 245, 210, 0.11), transparent 42%),
+    radial-gradient(circle at 84% 90%, rgba(0, 0, 0, 0.2), transparent 55%),
+    linear-gradient(160deg, #4c5f54 0%, #394b42 48%, #2c3b34 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 246, 226, 0.12),
+    inset 0 16px 28px rgba(8, 20, 14, 0.34),
+    inset 0 -10px 24px rgba(8, 20, 14, 0.24),
+    0 14px 30px rgba(40, 30, 14, 0.3);
+}
+
+.parking-board::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    radial-gradient(rgba(255, 246, 226, 0.085) 1px, transparent 1.5px),
+    radial-gradient(rgba(0, 0, 0, 0.14) 1px, transparent 1.5px);
+  background-size:
+    13px 13px,
+    19px 19px;
+  background-position:
+    0 0,
+    6px 7px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.parking-board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 247, 228, 0.06),
+    inset 0 -26px 38px rgba(5, 12, 9, 0.26);
+  pointer-events: none;
+}
+
+.parking-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+}
+
+.parking-slot {
+  position: relative;
+}
+
+.parking-slot::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed rgba(255, 247, 228, 0.15);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.018);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.parking-lanes,
+.parking-cars,
+.parking-floats {
+  position: absolute;
+  inset: 0;
+}
+
+.parking-lanes {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.parking-cars {
+  z-index: 3;
+}
+
+.parking-floats {
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* ---------- 停车场小装饰：P 牌、灌木、出口 ---------- */
+
+.parking-lot__sign {
+  position: absolute;
+  top: -13px;
+  left: 22px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: clamp(28px, 4.4vw, 36px);
+  height: clamp(28px, 4.4vw, 36px);
+  border-radius: 30%;
+  background: linear-gradient(160deg, #3f6f5a 0%, #22503e 58%, #173c2e 100%);
+  color: #f8f1df;
+  box-shadow:
+    0 4px 0 rgba(18, 42, 32, 0.36),
+    0 9px 16px rgba(28, 38, 20, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  line-height: 1;
+  pointer-events: none;
+  transform: rotate(-4deg);
+}
+
+.parking-lot__sign b {
+  font-family: var(--font-display);
+  font-size: clamp(13px, 2vw, 18px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.parking-lot__sign i {
+  margin-top: 2px;
+  font-size: clamp(6px, 0.72vw, 7.5px);
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  opacity: 0.78;
+}
+
+.parking-lot__bush {
+  position: absolute;
+  z-index: 6;
+  width: clamp(16px, 2.6vw, 22px);
+  height: clamp(16px, 2.6vw, 22px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #d5e7af 0%, #93bf80 52%, #4f7d55 100%);
+  box-shadow:
+    inset -2px -3px 4px rgba(20, 50, 30, 0.35),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.34),
+    0 4px 6px rgba(40, 40, 20, 0.26);
+  pointer-events: none;
+}
+
+.parking-lot__bush::after {
+  content: '';
+  position: absolute;
+  right: -28%;
+  bottom: -8%;
+  width: 68%;
+  height: 68%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #c6dda1 0%, #7fae73 55%, #4a7650 100%);
+  box-shadow: 0 3px 5px rgba(30, 40, 20, 0.22);
+}
+
+.parking-lot__bush--tr {
+  top: -11px;
+  right: 18px;
+}
+
+.parking-lot__bush--bl {
+  bottom: -11px;
+  left: 18px;
+}
+
+.parking-exit {
+  position: absolute;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  width: clamp(20px, 3vw, 26px);
+  height: clamp(20px, 3vw, 26px);
+  border: 1px solid rgba(255, 250, 238, 0.85);
+  border-radius: 50%;
+  background: #fbf3df;
+  color: #7b5c30;
+  box-shadow:
+    0 3px 0 rgba(110, 80, 40, 0.28),
+    0 7px 12px rgba(60, 40, 15, 0.22);
+  pointer-events: none;
+}
+
+.parking-exit .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.6;
+}
+
+.parking-exit--top {
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.parking-exit--right {
+  top: 50%;
+  right: -11px;
+  transform: translateY(-50%);
+}
+
+.parking-exit--bottom {
+  bottom: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.parking-exit--left {
+  top: 50%;
+  left: -11px;
+  transform: translateY(-50%);
+}
+
+/* ---------- 提示车道 ---------- */
+
+.parking-lane {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.parking-lane__fill {
+  position: absolute;
+  inset: 4px;
+  border-radius: 13px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(213, 243, 184, 0.5) 0 13px,
+    rgba(213, 243, 184, 0.14) 13px 26px
+  );
+  box-shadow:
+    inset 0 0 0 1.5px rgba(213, 243, 184, 0.55),
+    0 0 18px rgba(190, 232, 160, 0.16);
+  animation: parking-lane-h 0.85s linear infinite;
+}
+
+.parking-lane--v .parking-lane__fill {
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(213, 243, 184, 0.5) 0 13px,
+    rgba(213, 243, 184, 0.14) 13px 26px
+  );
+  animation-name: parking-lane-v;
+}
+
+@keyframes parking-lane-h {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 26px 0;
+  }
+}
+
+@keyframes parking-lane-v {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 26px;
+  }
+}
+
+.parking-lane__tip {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: clamp(18px, 24%, 24px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: #eaf6d6;
+  color: #315a3e;
+  box-shadow:
+    0 2px 6px rgba(8, 16, 12, 0.35),
+    inset 0 1px 0 #fff;
+}
+
+.parking-lane__tip .icon {
+  width: 66%;
+  height: 66%;
+  stroke-width: 2.6;
+}
+
+.parking-lane--right .parking-lane__tip {
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+}
+
+.parking-lane--left .parking-lane__tip {
+  top: 50%;
+  left: 9px;
+  transform: translateY(-50%);
+}
+
+.parking-lane--down .parking-lane__tip {
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.parking-lane--up .parking-lane__tip {
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* ---------- 车辆 ---------- */
+
+.parking-car {
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+  padding: 0.8%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transform: rotate(var(--rot, 0deg));
+  transform-origin: 50% 50%;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.parking-car:focus-visible {
+  z-index: 7;
+  outline: none;
+}
+
+.parking-car:focus-visible .parking-car__body {
+  box-shadow:
+    0 0 0 3px #fff2bf,
+    0 0 0 6px rgba(30, 74, 58, 0.55),
+    0 6px 10px rgba(8, 16, 12, 0.4);
+}
+
+.parking-car__rig {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.parking-car__shadow {
+  position: absolute;
+  z-index: 0;
+  inset: 8% 5% -2% 5%;
+  border-radius: 22px;
+  background: rgba(4, 10, 8, 0.5);
+  filter: blur(5px);
+  transform: translateY(7%);
+  pointer-events: none;
+}
+
+.parking-car__wheel {
+  position: absolute;
+  z-index: 1;
+  width: 7.5%;
+  min-width: 8px;
+  height: 18%;
+  border-radius: 38%;
+  background: linear-gradient(180deg, #3b413d 0%, #1a201c 55%, #0d1210 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 3px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.parking-car__wheel--fl {
+  top: -4%;
+  left: 14%;
+}
+
+.parking-car__wheel--fr {
+  top: -4%;
+  right: 14%;
+}
+
+.parking-car__wheel--rl {
+  bottom: -4%;
+  left: 14%;
+}
+
+.parking-car__wheel--rr {
+  bottom: -4%;
+  right: 14%;
+}
+
+.parking-car__body {
+  position: absolute;
+  z-index: 2;
+  inset: 2% 1.5% 5% 1.5%;
+  border-radius: clamp(13px, 2.7vw, 23px);
+  background: linear-gradient(180deg, var(--pk-light) 0%, var(--pk-mid) 46%, var(--pk-dark) 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.16),
+    0 6px 10px rgba(8, 16, 12, 0.38);
+  pointer-events: none;
+}
+
+.parking-car__body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.16) 0%,
+    transparent 14%,
+    transparent 86%,
+    rgba(0, 0, 0, 0.18) 100%
+  );
+  pointer-events: none;
+}
+
+.parking-car__gloss {
+  position: absolute;
+  top: 6%;
+  right: 7%;
+  left: 7%;
+  height: 24%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.02));
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.parking-car__stripe {
+  position: absolute;
+  top: 55%;
+  right: 8%;
+  left: 8%;
+  height: 10%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.parking-car__glass {
+  position: absolute;
+  top: 15%;
+  height: 36%;
+  background: linear-gradient(150deg, #4a6c70 0%, #20383c 55%, #122629 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.parking-car__glass::after {
+  content: '';
+  position: absolute;
+  top: 12%;
+  left: 14%;
+  width: 42%;
+  height: 26%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  transform: rotate(-12deg);
+}
+
+.parking-car__glass--front {
+  right: 13%;
+  width: 21%;
+  border-radius: 38% 48% 48% 38%;
+}
+
+.parking-car__glass--rear {
+  left: 13%;
+  width: 17%;
+  border-radius: 48% 38% 38% 48%;
+}
+
+.parking-car--len-3 .parking-car__glass--front {
+  right: 11%;
+  width: 17%;
+}
+
+.parking-car--len-3 .parking-car__glass--rear {
+  left: 11%;
+  width: 14%;
+}
+
+.parking-car--len-3 .parking-car__stripe {
+  right: 20%;
+  left: 20%;
+}
+
+.parking-car__lamp {
+  position: absolute;
+  z-index: 3;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.parking-car__lamp--hl {
+  right: 3%;
+  width: 6.5%;
+  height: 13%;
+  background: #fff4b6;
+  box-shadow: 0 0 8px rgba(255, 236, 150, 0.9);
+}
+
+.parking-car__lamp--hl1 {
+  top: 18%;
+}
+
+.parking-car__lamp--hl2 {
+  bottom: 18%;
+}
+
+.parking-car__lamp--tl {
+  left: 3%;
+  width: 5.5%;
+  height: 11%;
+  background: #ffab96;
+  box-shadow: 0 0 6px rgba(255, 130, 100, 0.55);
+  opacity: 0.9;
+}
+
+.parking-car__lamp--tl1 {
+  top: 20%;
+}
+
+.parking-car__lamp--tl2 {
+  bottom: 20%;
+}
+
+.parking-car__arrow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 55%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fffdf6 0%, #f8edd4 58%, #e7d3a8 100%);
+  color: #243a31;
+  box-shadow:
+    0 2px 0 rgba(92, 64, 28, 0.32),
+    0 4px 8px rgba(10, 20, 14, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.parking-car__arrow .icon {
+  width: 64%;
+  height: 64%;
+  stroke-width: 2.9;
+}
+
+/* 8 种暖陶车色 */
+.parking-car--tone-0 {
+  --pk-light: #f49a7c;
+  --pk-mid: #e56f50;
+  --pk-dark: #bd4b33;
+}
+
+.parking-car--tone-1 {
+  --pk-light: #f6d27e;
+  --pk-mid: #e9b65a;
+  --pk-dark: #bb8532;
+}
+
+.parking-car--tone-2 {
+  --pk-light: #b9d79f;
+  --pk-mid: #94bd7e;
+  --pk-dark: #5f8a55;
+}
+
+.parking-car--tone-3 {
+  --pk-light: #a9cfe6;
+  --pk-mid: #7fb1cf;
+  --pk-dark: #4c7f9d;
+}
+
+.parking-car--tone-4 {
+  --pk-light: #d4b8e8;
+  --pk-mid: #b28cd1;
+  --pk-dark: #7c5a9d;
+}
+
+.parking-car--tone-5 {
+  --pk-light: #9fd8cc;
+  --pk-mid: #6fb8ab;
+  --pk-dark: #3f8178;
+}
+
+.parking-car--tone-6 {
+  --pk-light: #f2b6c4;
+  --pk-mid: #df8fa4;
+  --pk-dark: #a85a70;
+}
+
+.parking-car--tone-7 {
+  --pk-light: #f3e3c2;
+  --pk-mid: #e2cda3;
+  --pk-dark: #b49b6e;
+}
+
+/* 提示高亮 */
+.parking-car.is-hint {
+  z-index: 6;
+}
+
+.parking-car.is-hint .parking-car__body {
+  animation: parking-hint-pulse 1.15s ease-in-out infinite;
+}
+
+.parking-car.is-hint .parking-car__arrow {
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #e6f6cf 60%, #c8e7a8 100%);
+  color: #1f4a2d;
+}
+
+@keyframes parking-hint-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(213, 243, 184, 0.95),
+      0 0 16px rgba(213, 243, 184, 0.5),
+      0 6px 10px rgba(8, 16, 12, 0.38);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(213, 243, 184, 0.9),
+      0 0 28px rgba(213, 243, 184, 0.75),
+      0 6px 10px rgba(8, 16, 12, 0.38);
+  }
+}
+
+/* 挡路车高亮 */
+.parking-car.is-blocker .parking-car__body {
+  box-shadow:
+    0 0 0 3px #ff9e83,
+    0 0 20px rgba(255, 120, 90, 0.55),
+    0 6px 10px rgba(8, 16, 12, 0.38);
+}
+
+.parking-car.is-blocker .parking-car__arrow {
+  background: #ffd9cf;
+  color: #7c2b1d;
+}
+
+/* 被挡住时摇头 */
+.parking-car.is-shaking {
+  animation: parking-shake 0.4s ease;
+}
+
+@keyframes parking-shake {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(var(--rot, 0deg));
+  }
+  15% {
+    transform: translate(-5px, 0) rotate(var(--rot, 0deg));
+  }
+  30% {
+    transform: translate(5px, 0) rotate(var(--rot, 0deg));
+  }
+  45% {
+    transform: translate(-4px, 0) rotate(var(--rot, 0deg));
+  }
+  60% {
+    transform: translate(4px, 0) rotate(var(--rot, 0deg));
+  }
+  75% {
+    transform: translate(-2px, 0) rotate(var(--rot, 0deg));
+  }
+}
+
+/* 驶出动画 */
+.parking-car.is-leaving {
+  z-index: 8;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(var(--rot, 0deg)) scale(1.02);
+  transition:
+    transform var(--pk-exit-ms, 460ms) cubic-bezier(0.32, 0.02, 0.22, 1),
+    opacity calc(var(--pk-exit-ms, 460ms) * 0.4) ease calc(var(--pk-exit-ms, 460ms) * 0.6);
+  will-change: transform, opacity;
+}
+
+.parking-float {
+  position: absolute;
+  z-index: 5;
+  color: #fff6d8;
+  font-family: var(--font-display);
+  font-size: clamp(14px, 2.2vw, 20px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 2px 0 rgba(40, 30, 10, 0.45),
+    0 4px 10px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: parking-float-up var(--pk-float-ms, 850ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes parking-float-up {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -190%) scale(1);
+  }
+}
+
+/* ---------- 舞台下方提示与按钮 ---------- */
+
+.parking-hint {
+  min-height: 40px;
+  padding: 4px 22px 16px;
+  color: #5b6458;
+  font-size: 12.5px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.parking-hint-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(216, 108, 69, 0.14);
+  color: var(--coral-deep);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.parking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.parking-actions p {
+  flex: 1 1 100%;
+  color: var(--ink-muted);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+
+.parking-actions .btn {
+  min-height: 38px;
+}
+
+.parking-actions .btn:disabled,
+.parking-actions .btn[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+/* ---------- 侧栏 ---------- */
+
+.parking-panel {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(233, 191, 87, 0.16), transparent 55%),
+    linear-gradient(165deg, #fdfaf3 0%, #f7f0e1 100%);
+  border-color: rgba(96, 72, 40, 0.15);
+}
+
+.parking-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.parking-stats > div {
+  padding: 10px 4px 9px;
+  border-radius: 14px;
+  background: rgba(30, 74, 58, 0.07);
+  text-align: center;
+}
+
+.parking-stats strong {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.parking-stats span {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.parking-steps li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.parking-steps li:first-child {
+  padding-top: 2px;
+}
+
+.parking-steps li:last-child {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.parking-steps li > span {
+  padding-top: 2px;
+  color: var(--coral-deep);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+}
+
+.parking-steps p {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+/* ---------- 结算浮层 ---------- */
+
+.parking-result {
+  background: rgba(22, 36, 29, 0.6);
+}
+
+.parking-result-card {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(233, 191, 87, 0.22), transparent 55%),
+    linear-gradient(170deg, #fefbf4 0%, #f6edda 100%);
+  border-color: rgba(255, 250, 238, 0.75);
+}
+
+.parking-result__eyebrow {
+  margin-bottom: 6px;
+  color: var(--coral-deep);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.parking-result-card .result-card__stat {
+  background: rgba(30, 74, 58, 0.075);
+}
+
+.parking-result-card .result-card__stat strong {
+  font-family: var(--font-display);
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 1020px) {
+  .parking-lot-wrap {
+    width: min(100%, 580px);
+  }
+}
+
+@media (max-width: 760px) {
+  .parking-bar {
+    padding: 13px 13px 0;
+  }
+
+  .parking-status {
+    min-height: 30px;
+    padding: 6px 11px;
+    font-size: 10.5px;
+  }
+
+  .parking-lot-wrap {
+    width: min(100%, 560px);
+    margin-top: 6px;
+    padding: 8px 14px 12px;
+    border-radius: 28px;
+  }
+
+  .parking-lot {
+    border-radius: 25px;
+  }
+
+  .parking-board {
+    border-radius: 18px;
+  }
+
+  .parking-slot::after {
+    inset: 3px;
+    border-radius: 9px;
+  }
+
+  .parking-hint {
+    padding: 2px 14px 13px;
+    font-size: 12px;
+  }
+
+  .parking-result-card {
+    width: min(410px, 100%);
+  }
+}
+
+@media (max-width: 620px) {
+  .parking-lot-wrap {
+    padding: 8px 12px 11px;
+  }
+
+  .parking-lot {
+    padding: 12px;
+  }
+
+  .parking-lot__sign {
+    top: -11px;
+    left: 18px;
+  }
+
+  .parking-lot__bush {
+    width: 17px;
+    height: 17px;
+  }
+
+  .parking-lot__bush--tr {
+    top: -9px;
+    right: 16px;
+  }
+
+  .parking-lot__bush--bl {
+    bottom: -9px;
+    left: 16px;
+  }
+
+  .parking-exit {
+    width: 21px;
+    height: 21px;
+  }
+
+  .parking-exit--top {
+    top: -9px;
+  }
+
+  .parking-exit--right {
+    right: -9px;
+  }
+
+  .parking-exit--bottom {
+    bottom: -9px;
+  }
+
+  .parking-exit--left {
+    left: -9px;
+  }
+
+  .parking-lane__tip {
+    width: clamp(16px, 26%, 21px);
+  }
+
+  .parking-lane__tip .icon {
+    width: 68%;
+    height: 68%;
+  }
+
+  .parking-lane--right .parking-lane__tip {
+    right: 6px;
+  }
+
+  .parking-lane--left .parking-lane__tip {
+    left: 6px;
+  }
+
+  .parking-lane--down .parking-lane__tip {
+    bottom: 6px;
+  }
+
+  .parking-lane--up .parking-lane__tip {
+    top: 6px;
+  }
+
+  .parking-steps li {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 8px;
+    padding: 7px 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .parking-lot-wrap {
+    padding: 6px 10px 9px;
+    border-radius: 26px;
+  }
+
+  .parking-lot {
+    padding: 10px;
+    border-radius: 23px;
+  }
+
+  .parking-board {
+    border-radius: 16px;
+  }
+
+  .parking-lot__sign {
+    top: -10px;
+    left: 14px;
+  }
+
+  .parking-lot__bush {
+    width: 15px;
+    height: 15px;
+  }
+
+  .parking-lot__bush--tr {
+    top: -8px;
+    right: 12px;
+  }
+
+  .parking-lot__bush--bl {
+    bottom: -8px;
+    left: 12px;
+  }
+
+  .parking-exit {
+    width: 19px;
+    height: 19px;
+  }
+
+  .parking-exit--top {
+    top: -8px;
+  }
+
+  .parking-exit--right {
+    right: -8px;
+  }
+
+  .parking-exit--bottom {
+    bottom: -8px;
+  }
+
+  .parking-exit--left {
+    left: -8px;
+  }
+
+  .parking-exit .icon {
+    width: 10px;
+    height: 10px;
+  }
+
+  .parking-slot::after {
+    inset: 2.5px;
+    border-radius: 8px;
+  }
+
+  .parking-status {
+    font-size: 10px;
+    padding: 5px 9px;
+  }
+
+  .parking-hint {
+    padding: 2px 10px 12px;
+    font-size: 11.5px;
+  }
+
+  .parking-actions {
+    gap: 7px;
+  }
+
+  .parking-actions .btn {
+    padding: 9px 14px;
+    font-size: 12.5px;
+  }
+
+  .parking-actions p {
+    font-size: 10.5px;
+  }
+
+  .parking-stats strong {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parking-lane__fill,
+  .parking-car.is-hint .parking-car__body,
+  .parking-float,
+  .parking-car.is-shaking,
+  .parking-stage .hud-pill.is-bump {
+    animation: none;
+  }
+
+  .parking-car.is-leaving {
+    transition:
+      transform 90ms linear,
+      opacity 90ms linear;
+  }
+}

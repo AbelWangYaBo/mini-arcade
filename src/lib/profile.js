@@ -25,6 +25,9 @@ export const GAME_PROGRESS = {
   sudoku: { name: '数独庭院', milestones: [300, 1000, 1800] },
   minesweeper: { name: '扫雷花园', milestones: [300, 1000, 1800] },
   watersort: { name: '水排序花园', milestones: [300, 1000, 2000] },
+  parking: { name: '一键挪车', milestones: [300, 1200, 3000] },
+  matchpark: { name: '四色车位', milestones: [300, 1200, 3000] },
+  robot: { name: '机器人棋阵', milestones: [300, 1200, 3000] },
 };
 
 export const TIER_NAMES = ['铜牌', '银牌', '金牌'];
