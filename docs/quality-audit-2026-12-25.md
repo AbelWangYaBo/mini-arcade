@@ -64,3 +64,10 @@
 ### v21.6 修正
 
 - 独立 QA 发现 `leftBefore` 在 `stepMarbleBall` 标记命中后才取 → 普通路径 Fever 永不触发；改为 `targetsAfterHit + 本次橙色命中数` 还原命中前数量，并补 `marbleTargetsBeforeHit` 回归测试。
+
+### v21.6 实机复测（独立 Chrome，5180 / index-D5k-YJOD.js）
+
+- 剩 1 橙 → 最后一击：score 1080→1330（+100 橙 +150 最后一颗）；浮字「最后一颗！+150」；feverMs 峰值 ~1084ms；慢镜头速度 ~0.40–0.42×；hint 切换正确。
+- 普通清场（debugClearTargets）不误触发 Fever；连击 5 橙 Δ1050 正常；下一关 feverMs=0、无残留。
+- 0 console error / 0 error log / 0 失败请求；证据 `.artifacts/v216-marble/`。
+- 结论：v21.6 修复有效，①–④ 全过。
