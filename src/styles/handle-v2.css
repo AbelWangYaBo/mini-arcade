@@ -332,6 +332,27 @@
   letter-spacing: 0.04em;
 }
 
+.handle-answer-meaning {
+  max-width: 380px;
+  margin: -4px auto 12px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.75;
+  text-align: center;
+}
+
+.handle-answer-meaning b {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(63, 110, 87, 0.1);
+  color: var(--sage);
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+
 .handle-result-overlay {
   z-index: 10;
 }

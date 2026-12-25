@@ -12,6 +12,7 @@ import { icon } from '../lib/icons.js';
 import { formatScore, clamp } from '../lib/utils.js';
 import { getLocalDateKey } from '../lib/profile.js';
 import { idiomModeNavMarkup } from './idiom-modes.js';
+import { IDIOMS } from '../logic/idiom.js';
 
 const STATE_LABEL = { green: '位置正确', yellow: '存在但位置不对', gray: '不在答案中' };
 let globalRound = 0;
@@ -213,6 +214,7 @@ export function mountHandle(root, ctx) {
   function resultOverlay() {
     const word = answer.word;
     const pinyin = answer.pinyin.join(' ');
+    const meaning = IDIOMS.find((item) => item.word === word)?.meaning || '';
     els.overlay.innerHTML = `
       <div class="result-overlay handle-result-overlay">
         <div class="result-card handle-result-card" role="dialog" aria-modal="true" aria-labelledby="handle-result-title">
@@ -224,6 +226,7 @@ export function mountHandle(root, ctx) {
             <strong>${word}</strong>
             <span>${pinyin}</span>
           </div>
+          ${meaning ? `<p class="handle-answer-meaning"><b>释义</b> ${meaning}</p>` : ''}
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${formatScore(score)}</strong><span>本局得分</span></div>
             <div class="result-card__stat"><strong>${guesses.length}</strong><span>猜的次数</span></div>
