@@ -1686,3 +1686,10 @@
 .new-strip--flagship .new-chip:hover {
   border-color: rgba(214, 109, 69, 0.6);
 }
+
+/* Keep the fifth-season title to two lines on narrow phones */
+@media (max-width: 780px) {
+  .new-strip--parking .new-strip__copy h2 {
+    font-size: clamp(24px, 7vw, 30px);
+  }
+}
