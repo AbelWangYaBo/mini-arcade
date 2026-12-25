@@ -170,3 +170,9 @@
 - 汉兜胜负 overlay 在答案/拼音下加「释义」（从 IDIOMS 查答案；base/generated 均显示，长释义 51 字与数据逐字一致）。
 - QA 发现 1440 长释义把卡撑高 50px，`focus()` 自动滚动后卡顶被 sticky 顶栏遮 46px；改 `.handle-result-overlay` 桌面也 fixed 全屏 + `padding-top:84px`，复测 scrollY=0、card top=84（顶栏底 69）、奖杯完整、按钮在视口。
 - 又发现 390 顶栏 z=90 > overlay z=10 遮住卡顶 29px；overlay z-index 提到 220。复测 card top=32 / icon top=54 完整、elementFromPoint 命中卡、按钮可点、375=375；1440 保持已修；复制战绩/再来一局不回归；0 console error / warning / 4xx。证据 `.artifacts/v2123-handle/`、`.artifacts/v2124-handle/`、`.artifacts/v2125-handle/`。
+
+## v21.26 / v21.27：字字成章 · 成语接龙（第 4 模式）
+
+- 新增 `src/logic/jielong.js` + `src/games/jielong.js` + `src/styles/jielong-v2.css` + `tests/jielong.test.mjs`：当前成语末字 → 4 选 1 以它开头的成语；6 棒 / 挑战 60s / 轻松 70s；首下开始计时；对 +100、连对每棒 +20；错 -5s 清连对；时间到/6 棒结算。入口：`#/play/idiom?mode=jielong`、顶部第 4 tab、首页第 3 卡。
+- QA v21.26 发现生成器高发自环（8 个首尾同字成语：为所欲为/日复一日… 52.8% 局中招）与 0.06% 空局；v21.27 修复：answer 禁止 === 当前词/已用词，无候选返回 null；起手只选有出边词 + 随机回溯 DFS 保证 6 棒不重复；连对计分改累计（接错不倒扣已得分）。
+- 复测：旧种子 v2126-1 / v2126x-13 均 6 棒、无自环/重复/空局；5000 局模拟 self=0/empty=0/dup=0/坏选项=0；2 对 220 → 错后仍 220 → 再对 320；6 连对 900；超时/再来一局/390（4 tab 等宽、overlay z220）均通过；0 console error。253 项测试。证据 `.artifacts/v2126-jielong/`、`.artifacts/v2127-jielong/`。
