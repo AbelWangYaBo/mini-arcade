@@ -211,3 +211,9 @@
 
 - HUD 目标胶囊改为「目标：<desc> · 当前/目标」；与侧栏 `（x / y）`、`primalTrialProgress` 三方一致；初始/合成/连锁/试炼切换/天穹王座均验证。
 - 1440/390 最长文案「同时拥有 2 只天穹兽 · 0/2」不裁切、不挤 HUD；390 pill 行数变化由得分数字变宽造成（与本次无关）；0 console error。253 tests。证据 `.artifacts/v2140-primal-chip/`。
+
+### v21.41：320 顶栏紧凑（WorkBuddy 反馈）
+
+- WorkBuddy v21.39 sanity：全项通过；唯一观察 320 下音效按钮 right=328 溢出 8px（doc scrollWidth 328）。
+- v21.41：≤360px `.game-topbar` 紧凑（inner gap 8 / actions gap 6 / icon 38 / pill 8×11 / 返回 12px）。
+- 复测 19 款 320：maxRight=320、docSW=320≤320；sound 38×38@185–223、help right 302≤305；真实点击 sound/help/back 18/19 通过（hero 初始 ready overlay 属既有设计，点开始后顶栏可点）；360/390 不回归；0 console error。253 tests。证据 `.artifacts/v2141-topbar/`。
