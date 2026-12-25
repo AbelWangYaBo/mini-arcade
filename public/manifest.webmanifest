@@ -26,6 +26,13 @@
       "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
+      "name": "成语接龙 · 首尾相接",
+      "short_name": "成语接龙",
+      "description": "6 棒限时接力：下一句要以当前成语末字开头",
+      "url": "./#/play/idiom?mode=jielong",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
       "name": "弹珠花园",
       "short_name": "弹珠花园",
       "description": "一球多橙连击与最后一颗慢镜头",

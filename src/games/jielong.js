@@ -12,7 +12,7 @@ import { idiomModeNavMarkup } from './idiom-modes.js';
 const JIELONG_EASY_SECONDS = 70;
 const JIELONG_STANDARD_SECONDS = 60;
 
-function template() {
+function template(seconds) {
   return `
     <div class="jielong-game">
       <div class="play-layout">
@@ -21,7 +21,7 @@ function template() {
           <section class="stage-wrap jielong-stage">
             <div class="stage-bar">
               <div class="hud-row">
-                <span class="hud-pill hud-pill--accent">${icon('clock', 15)} 时间 <strong id="jielong-time">60</strong>s</span>
+                <span class="hud-pill hud-pill--accent">${icon('clock', 15)} 时间 <strong id="jielong-time">${seconds}</strong>s</span>
                 <span class="hud-pill">${icon('star', 15)} 得分 <strong id="jielong-score">0</strong></span>
                 <span class="hud-pill">${icon('flame', 15)} 连对 <strong id="jielong-combo">×0</strong></span>
               </div>
@@ -42,7 +42,7 @@ function template() {
             <button class="btn btn--ghost" id="jielong-restart" type="button">${icon('restart', 16)} 重新开始</button>
             <a class="btn btn--ghost" href="#/play/idiom?mode=jielong&daily=${getLocalDateKey()}">${icon('clock', 16)} 每日接龙</a>
             <a class="btn btn--ghost" href="#/play/idiom">${icon('book', 16)} 换回限时拼字</a>
-            <p>接错会扣 5 秒并清空连对；60 秒内接完 6 棒过关。</p>
+            <p>接错会扣 5 秒并清空连对；挑战 60 秒 / 轻松 70 秒内接完 6 棒过关。</p>
           </div>
         </div>
         <aside class="play-side">
@@ -52,7 +52,7 @@ function template() {
               <strong>接满 6 棒</strong>
               <span>首尾相连的成语接力</span>
             </div>
-            <p class="panel__text">每棒给出一个当前成语和四个候选。选出以当前成语末字开头的那个，接上去，再进入下一棒；60 秒内接完 6 棒过关。</p>
+            <p class="panel__text">每棒给出一个当前成语和四个候选。选出以当前成语末字开头的那个，接上去，再进入下一棒；挑战 60 秒 / 轻松 70 秒内接完 6 棒过关。</p>
           </section>
           <section class="panel">
             <p class="panel__eyebrow">${icon('book', 15)} 怎么玩</p>
@@ -95,7 +95,7 @@ export function mountJielong(root, ctx) {
   let trail = [];
   let destroyed = false;
 
-  root.innerHTML = template();
+  root.innerHTML = template(seconds);
   const els = {
     time: root.querySelector('#jielong-time'),
     score: root.querySelector('#jielong-score'),

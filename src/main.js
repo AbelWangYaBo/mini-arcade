@@ -506,7 +506,7 @@ function freshModesMarkup() {
       <div class="new-strip__copy">
         <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> FRESH MODES · 字字成章</p>
         <h2 id="fresh-modes-title">猜成语，连诗句，<br />再接一棒。</h2>
-        <p>汉兜把四字成语变成 Wordle：字和拼音都会给绿黄灰线索；飞花令在 5×5 字阵里，按相邻格连出含关键字的五言唐诗；成语接龙要在 60 秒内首尾相接接满 6 棒。都藏在字字成章里，点开就能玩。</p>
+        <p>汉兜把四字成语变成 Wordle：字和拼音都会给绿黄灰线索；飞花令在 5×5 字阵里，按相邻格连出含关键字的五言唐诗；成语接龙要在限时内首尾相接接满 6 棒。都藏在字字成章里，点开就能玩。</p>
       </div>
       <div class="new-strip__list">
         <a class="new-chip new-chip--mode" href="#/play/idiom?mode=handle" aria-label="玩汉兜，成语 Wordle">
