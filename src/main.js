@@ -215,11 +215,11 @@ function questTargetGame(questId) {
   const notPlayed = GAMES.filter((game) => !played[game.id]);
   if (questId === 'daily-once') return { game: undone[0] || GAMES[0], daily: true };
   if (questId === 'logic-once') {
-    const logic = ['sudoku', 'minesweeper', 'watersort'];
+    const logic = ['sudoku', 'minesweeper', 'watersort', 'parking', 'matchpark'];
     return { game: gameById(logic.find((id) => !played[id]) || logic[0]) || GAMES[0], daily: false };
   }
   if (questId === 'arcade-once') {
-    const arcade = ['marble', 'primal', 'squad', 'hero', 'rush'];
+    const arcade = ['marble', 'primal', 'squad', 'hero', 'rush', 'robot'];
     return { game: gameById(arcade.find((id) => !played[id]) || arcade[0]) || GAMES[0], daily: false };
   }
   if (questId === 'three-rounds') {

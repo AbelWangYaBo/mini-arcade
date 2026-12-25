@@ -235,17 +235,18 @@ const DAILY_QUEST_POOL = [
   {
     id: 'logic-once',
     title: '逻辑时间',
-    desc: '今天玩 1 局数独 / 扫雷 / 水排序',
+    desc: '今天玩 1 局数独 / 扫雷 / 水排序 / 停车谜题',
     target: 1,
-    metric: (day) => ['sudoku', 'minesweeper', 'watersort'].some((id) => day.games?.[id] > 0) ? 1 : 0,
+    metric: (day) =>
+      ['sudoku', 'minesweeper', 'watersort', 'parking', 'matchpark'].some((id) => day.games?.[id] > 0) ? 1 : 0,
   },
   {
     id: 'arcade-once',
     title: '街机时间',
-    desc: '今天玩 1 局弹珠 / 原始超进化 / 动作游戏',
+    desc: '今天玩 1 局弹珠 / 原始超进化 / 机器人 / 动作游戏',
     target: 1,
     metric: (day) =>
-      ['marble', 'primal', 'squad', 'hero', 'rush', 'arrow', 'sokoban', 'tetris', 'gravity', 'jump', 'idiom', 'garden2048', 'spot'].some(
+      ['marble', 'primal', 'squad', 'hero', 'rush', 'robot', 'arrow', 'sokoban', 'tetris', 'gravity', 'jump', 'idiom', 'garden2048', 'spot'].some(
         (id) => day.games?.[id] > 0,
       )
         ? 1

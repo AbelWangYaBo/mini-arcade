@@ -113,3 +113,15 @@ test('weekly progress counts active days from Monday through Sunday', () => {
   assert.equal(weekly.target, 5);
   assert.equal(getWeeklyProgress(defaultProfile(), '2026-12-24').days, 0);
 });
+
+test('daily quests count the new parking games as logic and robot as arcade', () => {
+  const profile = defaultProfile();
+  recordPlay(profile, 'parking', { dateKey: '2026-12-24' });
+  recordPlay(profile, 'robot', { dateKey: '2026-12-24' });
+  const quests = getDailyQuests(profile, '2026-12-24');
+  assert.equal(quests.find((quest) => quest.id === 'logic-once').done, true);
+  assert.equal(quests.find((quest) => quest.id === 'arcade-once').done, true);
+  const matchProfile = defaultProfile();
+  recordPlay(matchProfile, 'matchpark', { dateKey: '2026-12-24' });
+  assert.equal(getDailyQuests(matchProfile, '2026-12-24').find((quest) => quest.id === 'logic-once').done, true);
+});
