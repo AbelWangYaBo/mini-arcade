@@ -404,6 +404,13 @@
   background: #3f6e5b;
 }
 
+@media (max-width: 760px) {
+  .primal-game--v2 .primal-cell.is-hint-from::after,
+  .primal-game--v2 .primal-cell.is-hint-to::after {
+    top: -8px;
+  }
+}
+
 @media (max-width: 620px) {
   .primal-rule {
     align-items: center;

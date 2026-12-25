@@ -463,10 +463,12 @@ export function mountPrimal(root, ctx) {
         if (!cell) {
           const classes = ['primal-cell', 'is-empty'];
           const isTarget = origin !== null && arePrimalAdjacent(origin, index);
+          const isHintTo = hintMove?.to === index;
           if (isTarget) classes.push('is-target');
           else if (origin !== null) classes.push('is-far');
+          if (isHintTo) classes.push('is-hint-to');
           return `
-            <button class="${classes.join(' ')}" data-index="${index}" type="button" aria-label="${cellLabel(index)}">
+            <button class="${classes.join(' ')}" data-index="${index}" type="button" aria-label="${cellLabel(index)}${isHintTo ? '，提示：滑到这里' : ''}">
               <span class="primal-cell__plus" aria-hidden="true">${icon('plus', 22)}</span>
               ${isTarget ? '<span class="primal-cell__target" aria-hidden="true">滑入</span>' : ''}
             </button>
