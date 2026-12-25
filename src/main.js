@@ -11,6 +11,7 @@ import './styles/feihua-v2.css';
 import './styles/idiom-modes.css';
 import './styles/jielong-v2.css';
 import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
+import { dailyPoemFor } from './logic/daily-poem.js';
 import { icon } from './lib/icons.js';
 import { createAudio } from './lib/audio.js';
 import { formatScore } from './lib/utils.js';
@@ -529,6 +530,20 @@ function freshModesMarkup() {
   `;
 }
 
+function dailyPoemMarkup() {
+  const poem = dailyPoemFor(getLocalDateKey());
+  return `
+    <section class="poem-strip container" id="daily-poem" aria-labelledby="daily-poem-title">
+      <div class="poem-strip__copy">
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> TODAY'S LINE · 今日诗签</p>
+        <h2 id="daily-poem-title">「${poem.line}」</h2>
+        <p>《${poem.title}》 · ${poem.author} · 每天一句，和今天的小片刻对上。</p>
+      </div>
+      <a class="btn btn--ghost poem-strip__link" href="#/play/idiom?mode=feihua">去飞花令连诗 ${icon('arrow-right', 16)}</a>
+    </section>
+  `;
+}
+
 function logicStripMarkup() {
   const logicGames = GAMES.filter((game) => game.season === 4);
   return `
@@ -631,6 +646,7 @@ function homeTemplate() {
 
         ${flagshipStripMarkup()}
         ${freshModesMarkup()}
+        ${dailyPoemMarkup()}
         ${newStripMarkup()}
         ${logicStripMarkup()}
         ${parkingStripMarkup()}
