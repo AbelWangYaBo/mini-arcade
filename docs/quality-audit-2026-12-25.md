@@ -76,3 +76,11 @@
 
 - 之前 999 关颜色数固定，后半程只是重复；现在每 100 关增加一种颜色：轻松 5→6→7，挑战 7→8→9，空管仍 2 根。
 - `createWaterSortLevel` 用 `waterSortLevelConfig`；新增高关测试（easy 100/200、standard 200/999），并加 `debugGo(index)` 供 QA 检查 9 色/11 管布局。
+
+### v21.7 实机复测（独立 Chrome，5180 / index-DcnF0W2h.js）
+
+- 曲线按实现：`extraColors = min(2, floor(index/100))`，`debugGo` 为 0-based（显示关卡 = index+1）。轻松：5→6 色在 index100（关卡101），→7 色在 index200（关卡201）；挑战：7→8 色在 index100，→9 色在 index200。空管恒 2。
+- 挑战 index200（关卡201）9 色 11 管：1440 与 390 宽均无横向溢出、不裁切、11 管中心全部可命中；真实点击倒水成功。1440 行 6+5，390 行 6+5（tube 40×160）。
+- 9 色关 `debugSolve()` 返回 true（390 视口 18 步/2554 分；1440 25 步/5052 分），结算/下一盘正常；轻松 7 色亦正常。
+- 0 console error / 0 error log / 0 失败请求；证据 `.artifacts/v217-watersort/`。
+- 备注：QA 脚本里的 199/200 期望值混用了轻松与挑战两个模式，实现/README/测试一致，非 bug。
