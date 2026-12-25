@@ -87,8 +87,32 @@
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: 0.01em;
-  opacity: 0.9;
   white-space: nowrap;
+}
+
+/* 拼音状态独立于字的状态：小胶囊在任意底色上都可读 */
+.handle-tile .handle-pinyin {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.handle-tile .handle-pinyin.is-green {
+  background: #d9f1e5;
+  color: #245c48;
+}
+
+.handle-tile .handle-pinyin.is-yellow {
+  background: #fbe9c2;
+  color: #785214;
+}
+
+.handle-tile .handle-pinyin.is-gray {
+  background: rgba(255, 252, 244, 0.82);
+  color: #777e78;
 }
 
 .handle-tile.is-empty {

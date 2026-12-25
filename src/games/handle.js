@@ -11,6 +11,7 @@ import { icon } from '../lib/icons.js';
 import { formatScore, clamp } from '../lib/utils.js';
 
 const STATE_LABEL = { green: '位置正确', yellow: '存在但位置不对', gray: '不在答案中' };
+let globalRound = 0;
 
 function template(limit) {
   return `
@@ -79,7 +80,8 @@ function template(limit) {
 
 function tileMarkup(item, submitted) {
   if (!submitted) return '<span class="handle-tile is-empty" aria-hidden="true"></span>';
-  return `<div class="handle-tile is-${item.state}" role="gridcell" aria-label="${item.char}，${STATE_LABEL[item.state]}"><strong>${item.char}</strong><small>${item.text}</small></div>`;
+  const pinyinState = item.pinyinState || 'gray';
+  return `<div class="handle-tile is-${item.state}" role="gridcell" aria-label="${item.char}，${STATE_LABEL[item.state]}；拼音 ${item.text}，${STATE_LABEL[pinyinState]}"><strong>${item.char}</strong><small class="handle-pinyin is-${pinyinState}">${item.text}</small></div>`;
 }
 
 export function mountHandle(root, ctx) {
@@ -118,7 +120,12 @@ export function mountHandle(root, ctx) {
       if (result) {
         rows.push(
           `<div class="handle-row is-submitted" role="row">${result.chars
-            .map((char, index) => tileMarkup({ ...char, text: result.pinyin[index].text, state: char.state }, true))
+            .map((char, index) =>
+              tileMarkup(
+                { ...char, text: result.pinyin[index].text, pinyinState: result.pinyin[index].state },
+                true,
+              ),
+            )
             .join('')}</div>`,
         );
       } else {
@@ -144,7 +151,8 @@ export function mountHandle(root, ctx) {
   }
 
   function startRound() {
-    roundCount += 1;
+    globalRound += 1;
+    roundCount = globalRound;
     answer = pickHandleAnswer(Math.random, usedWords);
     usedWords.add(answer.word);
     guesses = [];
@@ -240,7 +248,9 @@ export function mountHandle(root, ctx) {
     }
     const greenCount = result.chars.filter((item) => item.state === 'green').length;
     const yellowCount = result.chars.filter((item) => item.state === 'yellow').length;
-    els.hint.textContent = `收到 ${greenCount} 个绿色位置、${yellowCount} 个黄色提示；还有 ${limit - guesses.length} 次机会。`;
+    const pinyinGreen = result.pinyin.filter((item) => item.state === 'green').length;
+    const pinyinYellow = result.pinyin.filter((item) => item.state === 'yellow').length;
+    els.hint.textContent = `字：${greenCount} 绿 / ${yellowCount} 黄 · 拼音：${pinyinGreen} 绿 / ${pinyinYellow} 黄；还有 ${limit - guesses.length} 次机会。`;
     ctx.playSfx('click');
     return { ok: true, won: false, result };
   }
