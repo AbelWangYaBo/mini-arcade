@@ -231,3 +231,8 @@
 
 - 新增 `scripts/data/build_daily_poem.mjs` → `src/logic/daily-poem-data.js`（31 条日签，来自 313 首诗词库）+ `src/logic/daily-poem.js`（日期 hash 稳定选签）+ `tests/daily-poem.test.mjs`；首页 `#daily-poem` 条显示 line/《title》/author +「去飞花令连诗」链接。
 - 复测（index-CV-E9knx.js）：2026-12-26 = 江静潮初落 / 题大庾岭北驿 / 宋之问；Date override 12-25 / 2027-02-04 一致；1440/390/320 的 5 字/7 字/最长标题均不溢出、按钮可点、间距一致；真实点击进入飞花令；0 console error。255 tests。证据 `.artifacts/v2144-daily-poem/`。
+
+### v21.45：接龙结算 · 已接成语链条
+
+- 接龙结算 overlay 新增「已接」链条（trail 的词 + →；0 棒不渲染）；赢 6/6 / 输 3/6 / 0 棒三种结算与 `debug().trail` 逐项一致。
+- 1440/390/320：chain 在卡内、不溢出、不挤按钮；320 赢卡 698/568 可滚，滚到底 3 按钮 hit self；0 console error。255 tests。证据 `.artifacts/v2145-jielong-chain/`。
