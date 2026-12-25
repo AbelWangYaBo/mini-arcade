@@ -187,3 +187,10 @@
 - 新增「提示一步」按钮：`findPrimalMergeMove` 建议起点/落点；`.is-hint-from`（起点）+ `.is-hint-to`（落点）双高亮 + 标签 + aria；`debug().hintMove`；无候选时文案提示重来。
 - QA v21.29 发现落点永远不亮（空单元格分支提前 return，未算 isHintTo）；v21.30 空分支补 `.is-hint-to` + aria；390 起点标签 top -8 避开 Lv 徽章。
 - 复测：H1 摆盘 hintMove {4→5}，from/to 双 class/双标签/aria 正确；点起点选中后提示清；滑入/连锁/发现/重来清提示；1440/390 标签不压徽章/名字/不裁切；0 console error / warning / 4xx。证据 `.artifacts/v2129-primal/`、`.artifacts/v2130-primal/`。
+
+### v21.31–v21.34：窄屏（360 / 320）结算卡与 4 模式回归
+
+- 360×800：首页 3 卡、4 tab、接龙/汉兜/飞花令布局与按钮全部通过；320×568：首页 4 tab/3 卡/接龙选项/飞花令 5×5 无出界，但结算卡顶部被居中 flex 裁切。
+- v21.32：移动端 `.handle-result-overlay` / `.jielong-result-overlay` 改 `align-items:flex-start; padding:16px`；v21.33：结果按钮 focus 加 `preventScroll:true`（320 汉兜打开瞬间 scrollTop=0、card top=16、icon/title 可见）；v21.34：`.feihua-result-overlay` 同样顶对齐（320 card top=16）。
+- 复测：320 汉兜 lose/win、接龙、飞花令结算卡顶部/icon/标题可见、滚到底按钮可点、再来一局正常；390/1440 不回归；0 console error / warning / 4xx。253 tests。证据 `.artifacts/v2131-narrow/`–`.artifacts/v2134-feihua/`。
+- manifest description 更新为 19 款 + 字字成章 4 玩法。
