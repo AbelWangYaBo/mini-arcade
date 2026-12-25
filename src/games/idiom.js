@@ -13,6 +13,7 @@ import { formatScore, clamp } from '../lib/utils.js';
 import { mountHandle } from './handle.js';
 import { mountFeihua } from './feihua.js';
 import { idiomModeNavMarkup } from './idiom-modes.js';
+import { mountJielong } from './jielong.js';
 
 function template() {
   return `
@@ -82,6 +83,7 @@ function template() {
 export function mountIdiom(root, ctx) {
   if (ctx.variant === 'handle') return mountHandle(root, ctx);
   if (ctx.variant === 'feihua') return mountFeihua(root, ctx);
+  if (ctx.variant === 'jielong') return mountJielong(root, ctx);
   const config = idiomModeConfig(ctx.mode);
   let remaining = config.seconds;
   let score = 0;

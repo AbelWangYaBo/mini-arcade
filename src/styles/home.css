@@ -1737,6 +1737,10 @@
   background: linear-gradient(155deg, #5f8f79, #2f5144);
 }
 
+.mode-glyph--jielong {
+  background: linear-gradient(155deg, #e08a5c, #b45132);
+}
+
 /* Keep the fifth-season title to two lines on narrow phones */
 @media (max-width: 780px) {
   .new-strip--parking .new-strip__copy h2 {

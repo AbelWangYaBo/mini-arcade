@@ -9,6 +9,7 @@ import './styles/matchpark-v2.css';
 import './styles/handle-v2.css';
 import './styles/feihua-v2.css';
 import './styles/idiom-modes.css';
+import './styles/jielong-v2.css';
 import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
 import { icon } from './lib/icons.js';
 import { createAudio } from './lib/audio.js';
@@ -504,8 +505,8 @@ function freshModesMarkup() {
     <section class="new-strip new-strip--modes container" id="fresh-modes" aria-labelledby="fresh-modes-title">
       <div class="new-strip__copy">
         <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> FRESH MODES · 字字成章</p>
-        <h2 id="fresh-modes-title">猜成语，连诗句，<br />两种新玩法。</h2>
-        <p>汉兜把四字成语变成 Wordle：字和拼音都会给绿黄灰线索；飞花令在 5×5 字阵里，按相邻格连出含关键字的五言唐诗。都藏在字字成章里，点开就能玩。</p>
+        <h2 id="fresh-modes-title">猜成语，连诗句，<br />再接一棒。</h2>
+        <p>汉兜把四字成语变成 Wordle：字和拼音都会给绿黄灰线索；飞花令在 5×5 字阵里，按相邻格连出含关键字的五言唐诗；成语接龙要在 60 秒内首尾相接接满 6 棒。都藏在字字成章里，点开就能玩。</p>
       </div>
       <div class="new-strip__list">
         <a class="new-chip new-chip--mode" href="#/play/idiom?mode=handle" aria-label="玩汉兜，成语 Wordle">
@@ -516,6 +517,11 @@ function freshModesMarkup() {
         <a class="new-chip new-chip--mode" href="#/play/idiom?mode=feihua" aria-label="玩飞花令，连字成诗">
           <span class="mode-glyph mode-glyph--feihua">诗</span>
           <span><small>字字成章 · 连字成诗</small><strong>飞花令</strong></span>
+          ${icon('arrow-up-right', 16)}
+        </a>
+        <a class="new-chip new-chip--mode" href="#/play/idiom?mode=jielong" aria-label="玩成语接龙，首尾相接">
+          <span class="mode-glyph mode-glyph--jielong">龙</span>
+          <span><small>字字成章 · 成语接龙</small><strong>成语接龙</strong></span>
           ${icon('arrow-up-right', 16)}
         </a>
       </div>
@@ -1261,7 +1267,7 @@ function syncRoute() {
     const dailyParam = params.get('daily') || '';
     const dailyDate = /^\d{4}-\d{2}-\d{2}$/.test(dailyParam) ? dailyParam : null;
     const modeParam = params.get('mode');
-    const variant = modeParam === 'handle' || modeParam === 'feihua' ? modeParam : null;
+    const variant = modeParam === 'handle' || modeParam === 'feihua' || modeParam === 'jielong' ? modeParam : null;
     if (game) {
       if (
         state.view !== 'game' ||
