@@ -5236,3 +5236,11 @@ kbd {
     font-size: 12px;
   }
 }
+
+/* 320px：每日完成后按钮文案变长，heading controls 允许换行，避免 restart 溢出 */
+@media (max-width: 360px) {
+  .game-heading__controls {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+}
