@@ -127,3 +127,8 @@
 - 「提示一个字」每局一次：显示第 N 位字 + 拼音，不消耗猜测次数；已猜出的绿色位会被避开；按钮禁用、下一局/重开恢复、同局重复点击无效。
 - 「每日汉兜」链接 `#/play/idiom?mode=handle&daily=2026-12-25` → 答案脚踏实地（与 dailySeed 推算一致）；同 URL 重载 2 次一致；换日期答案变本加厉；非每日答案随机且不同。
 - 0 console error / 0 失败请求；证据 `.artifacts/v2114-handle/`。
+
+## v21.15：字字成章 · 飞花令（连字成诗）
+
+- 新增 `src/logic/feihua.js` + `src/games/feihua.js` + `src/styles/feihua-v2.css`：关键字（月/花/风/山…）+ 5×5 字阵；按 8 方向相邻格连出五言诗；连对展开整首诗；5 句结算；提示下一步/清空重连/重新开局/每日飞花令。路由 `#/play/idiom?mode=feihua`。
+- 实机（独立 Chrome，5180 / index-CQPhcNOB.js）：真实点 `debug().path` 连对《望月怀远》并展开；5 句结算 455 分（500−3×15 提示）；提示/回退/非相邻/连错清空均正确；390 5×5 字阵 60×60 无溢出；每日同种子一致；0 console error / 0 失败请求。247 项测试。证据 `.artifacts/v2115-feihua/`。

@@ -108,7 +108,8 @@ export function mountFeihua(root, ctx) {
     els.keyword.textContent = puzzle?.keyword || '';
     els.keywordBig.textContent = puzzle?.keyword || '';
     els.round.textContent = `第 ${Math.min(FEIHUA_ROUNDS, roundIndex + 1)} / ${FEIHUA_ROUNDS} 句`;
-    els.score.textContent = formatScore(feihuaScore({ rounds: solvedRounds, hints: hintsUsed }));
+    score = feihuaScore({ rounds: solvedRounds, hints: hintsUsed });
+    els.score.textContent = formatScore(score);
     els.hintBtn.disabled = finished || paused || phase !== 'playing';
     els.clearBtn.disabled = finished || paused || phase !== 'playing';
   }
@@ -351,6 +352,7 @@ export function mountFeihua(root, ctx) {
       if (finished || phase !== 'playing') return false;
       selected = [...puzzle.path];
       solvedRounds += 1;
+      els.hint.textContent = '连对了！这是一句真实的五言诗。';
       renderAll();
       revealPoem();
       return true;
