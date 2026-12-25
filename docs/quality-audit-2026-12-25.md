@@ -206,3 +206,8 @@
 - 扫雷发现 4 款：robot 顶栏压在 overlay 上（`.robot-stage{isolation:isolate}`）；jump card top -5、parking -4、primal 失败卡 -13（居中溢出）。
 - v21.39：robot 去掉 stage isolation（overlay z220 盖过顶栏；棋盘/操作不回归）；≤780 给 `.jump-stage` / `.parking-stage` / `.primal-stage` 的 `.result-overlay` 顶对齐 + 16px。
 - 复测：320 robot topbarHit 0、icon 46–102 完整、点第 4 列落子正常；jump/parking/primal-fail card top 16、滚到底按钮可点；primal complete 16–520；390/1440 不回归；0 console error。253 tests。证据 `.artifacts/v2138-sweep/`、`.artifacts/v2139-fix/`。
+
+### v21.40：原始超进化 HUD 目标进度
+
+- HUD 目标胶囊改为「目标：<desc> · 当前/目标」；与侧栏 `（x / y）`、`primalTrialProgress` 三方一致；初始/合成/连锁/试炼切换/天穹王座均验证。
+- 1440/390 最长文案「同时拥有 2 只天穹兽 · 0/2」不裁切、不挤 HUD；390 pill 行数变化由得分数字变宽造成（与本次无关）；0 console error。253 tests。证据 `.artifacts/v2140-primal-chip/`。

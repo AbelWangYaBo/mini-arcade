@@ -5,8 +5,8 @@
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`c8da4cc`（v21.39）；docs 最新见 git log。
-- 主包：`index-EPMRwesZ.js`；**253 tests pass**；19 款 / 95 成就。
+- 最新代码 commit：`bfdf1e3`（v21.40）；docs 最新见 git log。
+- 主包：`index-C_jHx7cY.js`；**253 tests pass**；19 款 / 95 成就。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`（都服务 `dist`；不要重启/HMR）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）。
