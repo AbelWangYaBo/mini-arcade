@@ -10,6 +10,7 @@ import {
 } from '../logic/idiom.js';
 import { icon } from '../lib/icons.js';
 import { formatScore, clamp } from '../lib/utils.js';
+import { poemSpeechText } from '../logic/daily-poem.js';
 import { mountHandle } from './handle.js';
 import { mountFeihua } from './feihua.js';
 import { idiomModeNavMarkup } from './idiom-modes.js';
@@ -145,6 +146,7 @@ export function mountIdiom(root, ctx) {
   }
 
   function nextRound() {
+    window.speechSynthesis?.cancel?.();
     checking = false;
     chosen = [];
     revealOpen = false;
@@ -276,9 +278,33 @@ export function mountIdiom(root, ctx) {
             )
             .join('')}
         </div>
-        <button class="btn btn--coral" id="idiom-poem-continue" type="button">继续答题 ${icon('arrow-right', 16)}</button>
+        <div class="idiom-poem-actions">
+          <button class="btn btn--ghost btn--small" id="idiom-poem-read" type="button">${icon('volume', 15)} 朗读全诗</button>
+          <button class="btn btn--coral" id="idiom-poem-continue" type="button">继续答题 ${icon('arrow-right', 16)}</button>
+        </div>
       </div>
     `;
+    els.reveal.querySelector('#idiom-poem-read')?.addEventListener('click', () => {
+      const synth = window.speechSynthesis;
+      if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
+        ctx.toast?.('当前浏览器不支持朗读，可以读一读文字');
+        return;
+      }
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        ctx.toast?.('已停止朗读');
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(poemSpeechText(round));
+      utterance.lang = 'zh-CN';
+      utterance.rate = 0.86;
+      const voices = synth.getVoices?.() || [];
+      const zhVoice = voices.find((voice) => /^zh(-|_)?(CN|Hans)/i.test(voice.lang)) || voices.find((voice) => /^zh/i.test(voice.lang));
+      if (zhVoice) utterance.voice = zhVoice;
+      synth.cancel();
+      synth.speak(utterance);
+      ctx.toast?.('正在朗读这一首…');
+    });
     els.reveal.querySelector('#idiom-poem-continue')?.addEventListener('click', () => {
       revealOpen = false;
       els.reveal.hidden = true;
@@ -304,6 +330,7 @@ export function mountIdiom(root, ctx) {
   function finish() {
     if (finished) return;
     finished = true;
+    window.speechSynthesis?.cancel?.();
     checking = false;
     revealOpen = false;
     els.reveal.hidden = true;

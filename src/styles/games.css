@@ -4228,6 +4228,14 @@ kbd {
   font-weight: 800;
 }
 
+.idiom-poem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
 /* Marble garden expedition tools */
 .marble-tool-panel {
   width: min(760px, 100%);
