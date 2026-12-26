@@ -305,3 +305,7 @@
 - Windows Chrome 强刷 `?v=round30&qa=1`，包名一致 index-CEunBUfE.js；0 console error / 0 exception / 0 加载失败。
 - 跨日自动切到「归卧南山陲」/《送别》/王维；朗读按钮 320/1280 与复制并排不溢出；Windows 中文语音 22 条、选中 Microsoft Huihui；utterance 全诗 6 句、lang zh-CN、rate 0.86；再点/切路由 cancel；API fallback；复制诗签无回归。
 - 结论：全通过，可以交付，无观察。
+
+### v21.61：v21.60 主包冷缓存离线 quick
+
+- 全新 profile：cache 47 条（26 shell + 21 assets），断网重载首页 19 卡；12-27 诗签「归卧南山陲」6 行展开/复制/朗读（speaking=true、text=poemSpeechText、再点停）全部正常；飞花令、一箭清空离线挂载；0 console error/4xx/netFailures，26 请求 fromSW；恢复在线正常。证据 `.artifacts/v2161-pwa-quick/`。
