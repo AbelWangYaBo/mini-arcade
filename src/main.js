@@ -188,30 +188,8 @@ function buildShareCardText() {
 }
 
 async function copyShareCard() {
-  const text = buildShareCardText();
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-    } else {
-      const area = document.createElement('textarea');
-      area.value = text;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.appendChild(area);
-      area.select();
-      let copied = false;
-      try {
-        copied = document.execCommand('copy');
-      } finally {
-        area.remove();
-      }
-      if (!copied) throw new Error('copy failed');
-    }
-    showToast('成绩卡已复制，去分享吧');
-  } catch {
-    showToast('复制失败，请手动截图分享');
-  }
+  const copied = await copyText(buildShareCardText());
+  showToast(copied ? '成绩卡已复制，去分享吧' : '复制失败，请手动截图分享');
 }
 
 function questTargetGame(questId) {
