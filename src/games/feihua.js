@@ -11,6 +11,7 @@ import { icon } from '../lib/icons.js';
 import { copyText } from '../lib/clipboard.js';
 import { formatScore } from '../lib/utils.js';
 import { getLocalDateKey } from '../lib/profile.js';
+import { poemSpeechText } from '../logic/daily-poem.js';
 import { idiomModeNavMarkup } from './idiom-modes.js';
 
 function template() {
@@ -148,6 +149,7 @@ export function mountFeihua(root, ctx) {
 
   function startPuzzle() {
     if (finished) return;
+    window.speechSynthesis?.cancel?.();
     puzzle = buildFeihuaPuzzle(Math.random, usedLines);
     usedLines.add(`${puzzle.title}::${puzzle.author}::${puzzle.lineIndex}`);
     selected = [];
@@ -200,9 +202,33 @@ export function mountFeihua(root, ctx) {
             )
             .join('')}
         </div>
-        <button class="btn btn--coral" type="button" id="feihua-next">${solvedRounds >= FEIHUA_ROUNDS ? '看看本局成绩' : '下一句'} ${icon('arrow-right', 16)}</button>
+        <div class="feihua-poem-actions">
+          <button class="btn btn--ghost btn--small" type="button" id="feihua-read">${icon('volume', 15)} 朗读全诗</button>
+          <button class="btn btn--coral" type="button" id="feihua-next">${solvedRounds >= FEIHUA_ROUNDS ? '看看本局成绩' : '下一句'} ${icon('arrow-right', 16)}</button>
+        </div>
       </div>
     `;
+    els.reveal.querySelector('#feihua-read')?.addEventListener('click', () => {
+      const synth = window.speechSynthesis;
+      if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
+        ctx.toast?.('当前浏览器不支持朗读，可以读一读文字');
+        return;
+      }
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        ctx.toast?.('已停止朗读');
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(poemSpeechText(puzzle));
+      utterance.lang = 'zh-CN';
+      utterance.rate = 0.86;
+      const voices = synth.getVoices?.() || [];
+      const zhVoice = voices.find((voice) => /^zh(-|_)?(CN|Hans)/i.test(voice.lang)) || voices.find((voice) => /^zh/i.test(voice.lang));
+      if (zhVoice) utterance.voice = zhVoice;
+      synth.cancel();
+      synth.speak(utterance);
+      ctx.toast?.('正在朗读这一首…');
+    });
     els.reveal.querySelector('#feihua-next')?.addEventListener('click', () => {
       if (solvedRounds >= FEIHUA_ROUNDS) {
         finish();
@@ -220,6 +246,7 @@ export function mountFeihua(root, ctx) {
     if (finished) return;
     finished = true;
     phase = 'done';
+    window.speechSynthesis?.cancel?.();
     els.reveal.hidden = true;
     els.reveal.innerHTML = '';
     score = feihuaScore({ rounds: solvedRounds, hints: hintsUsed });
