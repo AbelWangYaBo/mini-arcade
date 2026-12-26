@@ -309,3 +309,8 @@
 ### v21.61：v21.60 主包冷缓存离线 quick
 
 - 全新 profile：cache 47 条（26 shell + 21 assets），断网重载首页 19 卡；12-27 诗签「归卧南山陲」6 行展开/复制/朗读（speaking=true、text=poemSpeechText、再点停）全部正常；飞花令、一箭清空离线挂载；0 console error/4xx/netFailures，26 请求 fromSW；恢复在线正常。证据 `.artifacts/v2161-pwa-quick/`。
+
+### v21.62：飞花令连对后「朗读全诗」
+
+- 连对一句 reveal 全诗卡新增「朗读全诗」按钮（与下一句并排）；speechSynthesis 文本 `poemSpeechText(puzzle)`（全诗 lines）、zh-CN、rate 0.86；再点停、下一句/看成绩 cancel。
+- 复测：1–5 句逐句 textOk、speaking=true；再点停；4 次切下一句与第 5 句进结算均 cancel；320/390/1440 两按钮同行不挤不溢出；0 console error。258 tests。证据 `.artifacts/v2162-feihua-read/`。
