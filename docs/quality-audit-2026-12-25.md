@@ -257,3 +257,7 @@
 
 - 首页诗签新增「复制诗签」按钮：clipboard 文本 `「line」——《title》author\n四两游乐场 · 今日诗签\nhttps://abelwangyabo.github.io/mini-arcade/`；点按钮中心或 svg 图标一致；toast 正常，不误触飞花令链接。
 - 320/390/1440 按钮 105×36、不重叠不溢出；展开/收起后仍可点；0 console error。257 tests。证据 `.artifacts/v2151-poem-copy/`。
+
+### v21.52：首页分享成绩卡统一共享 clipboard
+
+- `copyShareCard` 改用 `copyText`（-24 行重复回退）；1440/390/320 点击 → clipboard === `buildShareCardText` 6 行；非零档案复核通过；LAN http 回退 execCommand 成功、textarea 残留 0；toast 正常；0 console error。257 tests。证据 `.artifacts/v2152-sharecard/`。
