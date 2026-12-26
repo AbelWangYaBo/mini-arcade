@@ -12,6 +12,7 @@ import './styles/idiom-modes.css';
 import './styles/jielong-v2.css';
 import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
 import { dailyPoemFor } from './logic/daily-poem.js';
+import { copyText } from './lib/clipboard.js';
 import { icon } from './lib/icons.js';
 import { createAudio } from './lib/audio.js';
 import { formatScore } from './lib/utils.js';
@@ -542,6 +543,7 @@ function dailyPoemMarkup() {
           <summary>展开全诗</summary>
           <div class="poem-strip__lines">${poem.lines.map((line) => `<span>${line}</span>`).join('')}</div>
         </details>
+        <button class="btn btn--ghost btn--small poem-strip__copy-btn" type="button" data-copy-daily-poem>${icon('sparkles', 15)} 复制诗签</button>
       </div>
       <a class="btn btn--ghost poem-strip__link" href="#/play/idiom?mode=feihua">去飞花令连诗 ${icon('arrow-right', 16)}</a>
     </section>
@@ -989,6 +991,16 @@ function renderHome() {
   app.innerHTML = homeTemplate();
   const home = document.getElementById('home-view');
   home?.addEventListener('click', (event) => {
+    const copyPoem = event.target.closest('[data-copy-daily-poem]');
+    if (copyPoem) {
+      void (async () => {
+        const poem = dailyPoemFor(getLocalDateKey());
+        const text = `「${poem.line}」——《${poem.title}》${poem.author}\n四两游乐场 · 今日诗签\nhttps://abelwangyabo.github.io/mini-arcade/`;
+        const copied = await copyText(text);
+        showToast(copied ? '已复制今日诗签，去分享吧' : '复制失败，可以截图分享');
+      })();
+      return;
+    }
     const card = event.target.closest('[data-game]');
     if (card) {
       const id = card.getAttribute('data-game');

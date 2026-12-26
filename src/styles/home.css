@@ -1814,6 +1814,10 @@
   line-height: 1.7;
 }
 
+.poem-strip__copy-btn {
+  margin-top: 10px;
+}
+
 @media (max-width: 780px) {
   .poem-strip {
     align-items: flex-start;
