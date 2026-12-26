@@ -280,3 +280,8 @@
 - Windows Chrome：为 LAN 非安全上下文起只读转发代理（127.0.0.1:5180 → 192.168.1.184:5180），透传 `vary: Origin`；全新 profile，unregister + 删 cache，仅加载首页 → SW ready。
 - 缓存 four-ounces-v6 47 条（21 hashed + 26 shell）；断网 reload 首页完整（19 卡/诗签/复制成绩卡）；4 tab 各启动一局（限时拼字/汉兜/飞花令/接龙）通过；断网 robot 也正常；在线无回归；0 console error。
 - 结论：严格冷启动断网复现全通过，可以交付，无观察。
+
+### v21.57：PWA 冷缓存离线 19 款全游戏挂载
+
+- 全新 profile → 首次只开首页 → SW v6 ready（cache 47 条、21 assets 全在）→ offline → 逐张真点 19 张 `.game-card` 再返回：19/19 `.game-view[data-game]` 挂载、#game-title 正确、无 .game-error/加载失败。
+- 离线阶段 0 console error / 0 4xx / 0 netFailures；62 请求 fromSW；20 个 JS chunk（index + 19 游戏）全部 fromSW。证据 `.artifacts/v2156-pwa-19games/`。

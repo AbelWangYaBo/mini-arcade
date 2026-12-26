@@ -1,4 +1,4 @@
-# mini-arcade · 持续运行状态（2026-12-26 13:10）
+# mini-arcade · 持续运行状态（2026-12-26 14:00）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
@@ -22,7 +22,7 @@
   3. **飞花令**：`#/play/idiom?mode=feihua`（5×5 字阵连五言诗；5 句；提示下一步；每日）
   4. **成语接龙**：`#/play/idiom?mode=jielong`（4 选 1 首尾相接；6 棒；挑战 60s/轻松 70s；累计连对分；每日）
 - 首页：编辑精选（marble/primal/watersort）→ FRESH MODES 3 卡（汉兜/飞花令/接龙）→ 今日诗签（31 条日签）→ 后续区块。
-- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v6**；19 张封面 + 全部 hashed JS/CSS chunk（构建 manifest 21 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式；`ignoreVary:true` 解决 `Vary: Origin` 失配。
+- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v6**；19 张封面 + 全部 hashed JS/CSS chunk（构建 manifest 21 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，19 款全游戏离线挂载 19/19 通过；`ignoreVary:true` 解决 `Vary: Origin` 失配。
 
 ## 最近质量修复（320 窄屏）
 
