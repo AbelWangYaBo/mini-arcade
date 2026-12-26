@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DAILY_POEMS, dailyPoemFor } from '../src/logic/daily-poem.js';
+import { DAILY_POEMS, dailyPoemFor, poemSpeechText } from '../src/logic/daily-poem.js';
 
 test('daily poem bank has 31 unique valid lines with title and author', () => {
   assert.equal(DAILY_POEMS.length, 31);
@@ -22,4 +22,11 @@ test('daily poem selection is stable per date and rotates across dates', () => {
   const picked = dates.map((date) => dailyPoemFor(date).line);
   assert.ok(new Set(picked).size >= 5);
   assert.equal(dailyPoemFor('').line, dailyPoemFor('').line);
+});
+
+test('poem speech text reads title, author and all lines', () => {
+  const poem = dailyPoemFor('2026-12-26');
+  const text = poemSpeechText(poem);
+  assert.ok(text.startsWith(`《${poem.title}》，${poem.author}。`));
+  for (const line of poem.lines) assert.ok(text.includes(line));
 });

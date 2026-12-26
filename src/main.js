@@ -11,7 +11,7 @@ import './styles/feihua-v2.css';
 import './styles/idiom-modes.css';
 import './styles/jielong-v2.css';
 import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
-import { dailyPoemFor } from './logic/daily-poem.js';
+import { dailyPoemFor, poemSpeechText } from './logic/daily-poem.js';
 import { copyText } from './lib/clipboard.js';
 import { icon } from './lib/icons.js';
 import { createAudio } from './lib/audio.js';
@@ -522,6 +522,7 @@ function dailyPoemMarkup() {
           <div class="poem-strip__lines">${poem.lines.map((line) => `<span>${line}</span>`).join('')}</div>
         </details>
         <button class="btn btn--ghost btn--small poem-strip__copy-btn" type="button" data-copy-daily-poem>${icon('sparkles', 15)} 复制诗签</button>
+        <button class="btn btn--ghost btn--small poem-strip__speak-btn" type="button" data-speak-daily-poem>${icon('volume', 15)} 朗读诗签</button>
       </div>
       <a class="btn btn--ghost poem-strip__link" href="#/play/idiom?mode=feihua">去飞花令连诗 ${icon('arrow-right', 16)}</a>
     </section>
@@ -969,6 +970,30 @@ function renderHome() {
   app.innerHTML = homeTemplate();
   const home = document.getElementById('home-view');
   home?.addEventListener('click', (event) => {
+    const speakPoem = event.target.closest('[data-speak-daily-poem]');
+    if (speakPoem) {
+      const synth = window.speechSynthesis;
+      if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
+        showToast('当前浏览器不支持朗读，可以读一读文字');
+        return;
+      }
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        showToast('已停止朗读');
+        return;
+      }
+      const poem = dailyPoemFor(getLocalDateKey());
+      const utterance = new SpeechSynthesisUtterance(poemSpeechText(poem));
+      utterance.lang = 'zh-CN';
+      utterance.rate = 0.86;
+      const voices = synth.getVoices?.() || [];
+      const zhVoice = voices.find((voice) => /^zh(-|_)?(CN|Hans)/i.test(voice.lang)) || voices.find((voice) => /^zh/i.test(voice.lang));
+      if (zhVoice) utterance.voice = zhVoice;
+      synth.cancel();
+      synth.speak(utterance);
+      showToast('正在朗读今日诗签…');
+      return;
+    }
     const copyPoem = event.target.closest('[data-copy-daily-poem]');
     if (copyPoem) {
       void (async () => {

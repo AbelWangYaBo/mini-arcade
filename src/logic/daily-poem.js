@@ -12,3 +12,7 @@ export function dailyPoemFor(dateKey) {
   }
   return DAILY_POEMS[(hash >>> 0) % DAILY_POEMS.length];
 }
+
+export function poemSpeechText(poem) {
+  return `《${poem.title}》，${poem.author}。${poem.lines.join('，')}。`;
+}

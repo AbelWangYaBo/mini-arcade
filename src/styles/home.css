@@ -1818,6 +1818,11 @@
   margin-top: 10px;
 }
 
+.poem-strip__speak-btn {
+  margin-top: 10px;
+  margin-left: 6px;
+}
+
 @media (max-width: 780px) {
   .poem-strip {
     align-items: flex-start;
