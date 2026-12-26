@@ -261,3 +261,9 @@
 ### v21.52：首页分享成绩卡统一共享 clipboard
 
 - `copyShareCard` 改用 `copyText`（-24 行重复回退）；1440/390/320 点击 → clipboard === `buildShareCardText` 6 行；非零档案复核通过；LAN http 回退 execCommand 成功、textarea 残留 0；toast 正常；0 console error。257 tests。证据 `.artifacts/v2152-sharecard/`。
+
+### v21.53：WorkBuddy 第二十八轮（v21.52）轻量 sanity
+
+- 强刷 `?v=round28&qa=1`，包名一致 index-SjZGH0Sa.js；0 console error / 0 加载失败。
+- 今日诗签展开 8 句与选句/标题一致；复制诗签 LAN http 回退实际文本正确、无 textarea 残留；分享成绩卡 6 行文本正确；320 每日完成 heading 修复确认；飞花令复制回归正常。
+- 结论：全通过，可以交付，无观察。
