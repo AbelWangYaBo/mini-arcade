@@ -299,3 +299,9 @@
 ### v21.60：离开首页自动停止朗读
 
 - 新增 `hashchange → speechSynthesis.cancel()`；复测：朗读中真点「去飞花令连诗」/游戏卡「一箭清空」→ 新路由挂载、speaking=false、cancel 被调；回首页再点朗读仍正常、再点一次停止；320/390 布局无变化；0 console error。258 tests。证据 `.artifacts/v2160-speak-stop/`。
+
+### v21.61：WorkBuddy 第三十轮（v21.60）朗读诗签 sanity
+
+- Windows Chrome 强刷 `?v=round30&qa=1`，包名一致 index-CEunBUfE.js；0 console error / 0 exception / 0 加载失败。
+- 跨日自动切到「归卧南山陲」/《送别》/王维；朗读按钮 320/1280 与复制并排不溢出；Windows 中文语音 22 条、选中 Microsoft Huihui；utterance 全诗 6 句、lang zh-CN、rate 0.86；再点/切路由 cancel；API fallback；复制诗签无回归。
+- 结论：全通过，可以交付，无观察。
