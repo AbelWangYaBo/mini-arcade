@@ -285,3 +285,8 @@
 
 - 全新 profile → 首次只开首页 → SW v6 ready（cache 47 条、21 assets 全在）→ offline → 逐张真点 19 张 `.game-card` 再返回：19/19 `.game-view[data-game]` 挂载、#game-title 正确、无 .game-error/加载失败。
 - 离线阶段 0 console error / 0 4xx / 0 netFailures；62 请求 fromSW；20 个 JS chunk（index + 19 游戏）全部 fromSW。证据 `.artifacts/v2156-pwa-19games/`。
+
+### v21.58：precache 构建期自检
+
+- 新增 `scripts/check_precache.mjs`，`pnpm build` 变为 `vite build && node scripts/check_precache.mjs`：校验 `dist/precache-manifest.json` 覆盖 dist/assets 全部 JS/CSS、文件存在、`sw.js` 消费 manifest 且带 `four-ounces-v*` 版本。
+- 实测：`precache OK: 21 assets (21 JS/CSS), sw.js v6`；257 tests；部署成功，线上仍 index-SjZGH0Sa.js。
