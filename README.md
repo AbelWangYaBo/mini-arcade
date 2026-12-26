@@ -200,7 +200,7 @@ pnpm preview   # 预览构建，默认 http://127.0.0.1:5179/
 - **浏览器存档**：最佳成绩、游玩次数、难度、静音、原始超进化图鉴保存在本机浏览器。
 - **导入导出**：首页右上角的云朵按钮可以打开「存档与导入」，复制、下载 JSON，或者把存档粘贴到另一台设备导入。
 - **平台存储适配**：`src/lib/storage.js` 会自动检测 `wx.getStorageSync / wx.setStorageSync`（微信）或 `tt.getStorageSync / tt.setStorageSync`（抖音）；也支持宿主注入 `globalThis.__arcadePlatformStorage`。当前默认是浏览器本地存储，没有假装已经接通微信 / 抖音云存档。
-- **PWA**：有 `manifest.webmanifest`、Service Worker、桌面图标；生产构建在线加载并刷新一次后，断网也能打开十九款游戏。Service Worker 只在生产环境注册。
+- **PWA**：有 `manifest.webmanifest`、Service Worker（v6）、桌面图标；生产构建**首次加载首页**后，断网也能打开并游玩全部十九款游戏（构建期 `precache-manifest.json` 列出 21 个 hashed JS/CSS，SW 安装时预缓存）。Service Worker 只在生产环境注册。
 - **部署**：纯静态 H5 / PWA，`dist/` 可直接托管；Dockerfile 和 nginx 配置已备好。微信 / 抖音的小程序 WebView 路线和原生小游戏移植边界写在 [docs/deployment.md](docs/deployment.md)。
 
 ## 技术说明
@@ -255,7 +255,7 @@ mini-arcade/
 - 用本机 Chrome（独立 profile，CDP）检查了 1440×1000 桌面和 390×844 手机布局，无横向溢出。
 - 实际操作验证：十九款游戏的加载、基础交互、难度切换、结果弹层、下一关 / 再来一局；原始超进化试炼与祝福选择；进化小兵随机波次与三种主动技能；跳跳云真实按住蓄力、落点预览与蓄满循环；字字成章挑战模式诗词题与整首展开；一箭清空 / 小小搬运工扩关；方块庭院旋转与落底；弹珠花园拖动发射与过关；挪车逃生随机关卡求解与提示。
 - 检查了帮助弹层暂停与恢复、首页分类筛选、随机开玩、存档导出 / 导入、生产预览的 manifest / Service Worker / 断网加载。
-- PWA 离线验证：在线加载并刷新一次后，断网仍能打开首页十三张封面、切换游戏路由。
+- PWA 离线验证：全新 profile 首次加载首页 → 断网重载 → 19 卡/诗签正常，4 个 idiom 模式各启动一局；v6 缓存 47 条，0 console error/4xx。
 
 ## 下一步调研与架构
 

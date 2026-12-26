@@ -39,10 +39,10 @@ docker run --rm -p 8080:80 four-ounces-playroom
 ### PWA 与离线
 
 - `public/manifest.webmanifest` 声明应用名、图标、`standalone` 显示模式和主题色。
-- `public/sw.js` 会在生产构建里注册：导航请求网络优先，静态资源缓存优先；`index.html`、十三张封面和图标会预缓存。
+- `public/sw.js`（v6）会在生产构建里注册：导航请求网络优先，静态资源缓存优先；`index.html`、19 张封面和图标会预缓存。构建时 `vite.config.js` 的 `precache-manifest` 插件生成 `dist/precache-manifest.json`，列出全部 21 个 hashed JS/CSS；SW 安装时一并预缓存，所以**首次只打开首页**后断网也能玩全部十九款游戏。
 - 浏览器需要 HTTPS（或 localhost）才允许 Service Worker；安装到桌面 / 主屏幕后可以像单机应用一样打开。
 - 首页「存档与导入」里有一个安装按钮；如果浏览器没有弹出安装提示，可以在浏览器菜单里选择“安装应用 / 添加到主屏幕”。
-- 当前 Service Worker 的缓存名为 `four-ounces-v3`。发布新版本后请改这个版本号，旧的缓存会被清掉。
+- 当前 Service Worker 的缓存名为 `four-ounces-v6`。发布新版本后请改这个版本号，旧的缓存会被清掉；资产匹配用 `caches.match(..., { ignoreVary: true })`，避免 `Vary: Origin` 导致离线 chunk 失配。
 
 ## 存档
 
