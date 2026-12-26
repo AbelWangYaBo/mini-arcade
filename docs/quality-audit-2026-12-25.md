@@ -295,3 +295,7 @@
 
 - 首页诗签条新增「朗读诗签」按钮（浏览器 speechSynthesis，文本 `《title》，author。line1，line2…。`；lang zh-CN、rate 0.86、优先 zh-CN voice）；不支持 API 时 toast fallback。
 - 复测：320/390/1440 与「复制诗签」并排 105×36、不挤不溢出；真点 `cancel → speak`，utterance 文本 === `poemSpeechText(dailyPoemFor('2026-12-26'))`、zh-CN voice；speaking 时再点 cancel +「已停止朗读」；mock pending 同样；不支持 API fallback；0 console error。限制：CDP 无法录真实声音，实际听感未验证。258 tests。证据 `.artifacts/v2159-poem-speak/`。
+
+### v21.60：离开首页自动停止朗读
+
+- 新增 `hashchange → speechSynthesis.cancel()`；复测：朗读中真点「去飞花令连诗」/游戏卡「一箭清空」→ 新路由挂载、speaking=false、cancel 被调；回首页再点朗读仍正常、再点一次停止；320/390 布局无变化；0 console error。258 tests。证据 `.artifacts/v2160-speak-stop/`。
