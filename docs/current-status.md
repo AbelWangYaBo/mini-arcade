@@ -1,12 +1,12 @@
-# mini-arcade · 持续运行状态（2026-12-26 07:00）
+# mini-arcade · 持续运行状态（2026-12-26 08:00）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`c5ea4f1`（v21.50）；docs 最新见 git log。
-- 主包：`index-33lRhupd.js`；**257 tests pass**；19 款 / 95 成就。
+- 最新代码 commit：`589f818`（v21.51）；docs 最新见 git log。
+- 主包：`index-CtnZZXih.js`；**257 tests pass**；19 款 / 95 成就。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`（都服务 `dist`；不要重启/HMR）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）。
@@ -32,7 +32,7 @@
 
 ## 2026-12-26 新增
 
-- **今日诗签**：首页 `#daily-poem`，31 条日签按日期稳定选句；可「展开全诗」；`scripts/data/build_daily_poem.mjs` 生成；255→257 tests。
+- **今日诗签**：首页 `#daily-poem`，31 条日签按日期稳定选句；可「展开全诗」「复制诗签」；`scripts/data/build_daily_poem.mjs` 生成；255→257 tests。
 - **复制战绩**：飞花令/接龙（与汉兜共享 `src/lib/clipboard.js`）；接龙结算显示已接成语链条。
 - **320 收尾**：顶栏紧凑（v21.41）、每日完成后 heading 仅长文案换行（v21.48）、全游戏结算卡扫雷。
 

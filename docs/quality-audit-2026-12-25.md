@@ -252,3 +252,8 @@
 
 - `daily-poem-data.js` 31 条日签补全 `lines`；首页诗签条内原生 `<details>`「展开全诗」。
 - 复测 12-26 8 行与 `dailyPoemFor(...).lines` 逐项一致；1440/390/320 展开后不溢出、不压按钮/相邻区块、可收起；320 压力 10 行诗 / 7 字 8 行均通过；「去飞花令连诗」仍可点；0 console error。257 tests。证据 `.artifacts/v2150-poem-details/`。
+
+### v21.51：今日诗签「复制诗签」
+
+- 首页诗签新增「复制诗签」按钮：clipboard 文本 `「line」——《title》author\n四两游乐场 · 今日诗签\nhttps://abelwangyabo.github.io/mini-arcade/`；点按钮中心或 svg 图标一致；toast 正常，不误触飞花令链接。
+- 320/390/1440 按钮 105×36、不重叠不溢出；展开/收起后仍可点；0 console error。257 tests。证据 `.artifacts/v2151-poem-copy/`。
