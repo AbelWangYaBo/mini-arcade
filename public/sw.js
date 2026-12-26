@@ -1,4 +1,4 @@
-const CACHE_NAME = 'four-ounces-v5';
+const CACHE_NAME = 'four-ounces-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -74,13 +74,13 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           return response;
         })
-        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html'))),
+        .catch(() => caches.match(event.request, { ignoreVary: true }).then((cached) => cached || caches.match('./index.html', { ignoreVary: true }))),
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { ignoreVary: true }).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((response) => {
         if (response.ok) {
