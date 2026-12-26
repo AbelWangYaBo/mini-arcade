@@ -319,3 +319,8 @@
 
 - 挑战模式诗词补完弹层新增「朗读全诗」按钮（与继续答题并排）；speechSynthesis 文本 `poemSpeechText(round)`；再点停；继续答题/结算 cancel。
 - 复测：第 1 题《古意》李颀 12 行 textOk、zh-CN、speaking=true；再点停；继续答题 round 1→2 cancel；结算 cancel；1440/390 同行、320 换 2 行无溢出；0 console error。258 tests。证据 `.artifacts/v2163-idiom-read/`。
+
+### v21.64：朗读共享 helper 重构
+
+- 抽出 `src/lib/speech.js`（speechSupported / cancelSpeech / toggleSpeech，统一 zh-CN voice、rate 0.86、toggle/stop），三处调用改为共享；-62/+47 行。
+- 回归：今日诗签朗读/再点停/离页 cancel；飞花令 reveal 朗读/下一句 cancel；限时拼字诗词弹层朗读/继续答题 cancel；不支持 API fallback；全部通过；0 console error。258 tests。证据 `.artifacts/v2164-speech-shared/`。
