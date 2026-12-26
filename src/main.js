@@ -1335,6 +1335,10 @@ function syncRoute() {
 }
 
 window.addEventListener('hashchange', syncRoute);
+window.addEventListener('hashchange', () => {
+  // 离开首页时停止诗签朗读，避免切到飞花令/游戏后后台还在念。
+  window.speechSynthesis?.cancel?.();
+});
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && state.modalOpen) {
     closeModal();
