@@ -267,3 +267,10 @@
 - 强刷 `?v=round28&qa=1`，包名一致 index-SjZGH0Sa.js；0 console error / 0 加载失败。
 - 今日诗签展开 8 句与选句/标题一致；复制诗签 LAN http 回退实际文本正确、无 textarea 残留；分享成绩卡 6 行文本正确；320 每日完成 heading 修复确认；飞花令复制回归正常。
 - 结论：全通过，可以交付，无观察。
+
+### v21.53–v21.55：PWA 冷缓存离线阻塞修复
+
+- v21.53 离线回归发现：冷缓存（首次只开首页）断网后，游戏 lazy chunk 不在 SW 预缓存，4 个 idiom 模式全部「这一局没有加载起来」；暖缓存（访问过游戏）正常。
+- v21.54：`vite.config.js` 增加 `precache-manifest` 插件，构建生成 `dist/precache-manifest.json`（21 个 hashed JS/CSS）；`public/sw.js` v5 安装时预缓存全部 chunk。复测：cache 47 条、manifest assets 全在；但 5180 `Vary: Origin` 导致 `caches.match` 失配，仍阻塞。
+- v21.55：SW v6，导航两处 + 资产分支 `caches.match(..., { ignoreVary: true })`。
+- 复测（全新 profile，5180）：v6 cache 47 条、v5/v4 假 cache 被清；断网重载首页 19 卡/35 图 broken 0/诗签全诗+复制正常；4 tab 各启动一局（飞花令/限时拼字/汉兜/接龙）均挂载；离线重载 jielong URL；320 离线首页+飞花令；离线阶段 0 console error / 0 4xx / 0 netFailures，49 请求 fromSW。证据 `.artifacts/v2153-pwa-offline/`、`.artifacts/v2154-pwa-cold/`、`.artifacts/v2155-pwa-v6/`。
