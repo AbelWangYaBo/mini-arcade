@@ -290,3 +290,8 @@
 
 - 新增 `scripts/check_precache.mjs`，`pnpm build` 变为 `vite build && node scripts/check_precache.mjs`：校验 `dist/precache-manifest.json` 覆盖 dist/assets 全部 JS/CSS、文件存在、`sw.js` 消费 manifest 且带 `four-ounces-v*` 版本。
 - 实测：`precache OK: 21 assets (21 JS/CSS), sw.js v6`；257 tests；部署成功，线上仍 index-SjZGH0Sa.js。
+
+### v21.59：今日诗签「朗读诗签」
+
+- 首页诗签条新增「朗读诗签」按钮（浏览器 speechSynthesis，文本 `《title》，author。line1，line2…。`；lang zh-CN、rate 0.86、优先 zh-CN voice）；不支持 API 时 toast fallback。
+- 复测：320/390/1440 与「复制诗签」并排 105×36、不挤不溢出；真点 `cancel → speak`，utterance 文本 === `poemSpeechText(dailyPoemFor('2026-12-26'))`、zh-CN voice；speaking 时再点 cancel +「已停止朗读」；mock pending 同样；不支持 API fallback；0 console error。限制：CDP 无法录真实声音，实际听感未验证。258 tests。证据 `.artifacts/v2159-poem-speak/`。
