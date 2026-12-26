@@ -1,4 +1,4 @@
-const CACHE_NAME = 'four-ounces-v4';
+const CACHE_NAME = 'four-ounces-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -30,10 +30,25 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.addAll(APP_SHELL);
+      // All hashed JS/CSS chunks are listed by the build-time manifest so a
+      // cold first load (home only) can still open every game offline.
+      try {
+        const response = await fetch('./precache-manifest.json', { cache: 'no-store' });
+        if (response.ok) {
+          const manifest = await response.json();
+          const assets = Array.isArray(manifest.assets) ? manifest.assets : [];
+          const results = await Promise.allSettled(assets.map((asset) => cache.add(asset)));
+          const failed = results.filter((result) => result.status === 'rejected').length;
+          if (failed) console.warn(`[sw] ${failed} precache assets failed`);
+        }
+      } catch (error) {
+        console.warn('[sw] precache manifest unavailable', error);
+      }
+      await self.skipWaiting();
+    })(),
   );
 });
 
