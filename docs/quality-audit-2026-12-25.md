@@ -314,3 +314,8 @@
 
 - 连对一句 reveal 全诗卡新增「朗读全诗」按钮（与下一句并排）；speechSynthesis 文本 `poemSpeechText(puzzle)`（全诗 lines）、zh-CN、rate 0.86；再点停、下一句/看成绩 cancel。
 - 复测：1–5 句逐句 textOk、speaking=true；再点停；4 次切下一句与第 5 句进结算均 cancel；320/390/1440 两按钮同行不挤不溢出；0 console error。258 tests。证据 `.artifacts/v2162-feihua-read/`。
+
+### v21.63：限时拼字诗词补完「朗读全诗」
+
+- 挑战模式诗词补完弹层新增「朗读全诗」按钮（与继续答题并排）；speechSynthesis 文本 `poemSpeechText(round)`；再点停；继续答题/结算 cancel。
+- 复测：第 1 题《古意》李颀 12 行 textOk、zh-CN、speaking=true；再点停；继续答题 round 1→2 cancel；结算 cancel；1440/390 同行、320 换 2 行无溢出；0 console error。258 tests。证据 `.artifacts/v2163-idiom-read/`。
