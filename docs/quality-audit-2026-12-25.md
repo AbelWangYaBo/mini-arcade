@@ -274,3 +274,9 @@
 - v21.54：`vite.config.js` 增加 `precache-manifest` 插件，构建生成 `dist/precache-manifest.json`（21 个 hashed JS/CSS）；`public/sw.js` v5 安装时预缓存全部 chunk。复测：cache 47 条、manifest assets 全在；但 5180 `Vary: Origin` 导致 `caches.match` 失配，仍阻塞。
 - v21.55：SW v6，导航两处 + 资产分支 `caches.match(..., { ignoreVary: true })`。
 - 复测（全新 profile，5180）：v6 cache 47 条、v5/v4 假 cache 被清；断网重载首页 19 卡/35 图 broken 0/诗签全诗+复制正常；4 tab 各启动一局（飞花令/限时拼字/汉兜/接龙）均挂载；离线重载 jielong URL；320 离线首页+飞花令；离线阶段 0 console error / 0 4xx / 0 netFailures，49 请求 fromSW。证据 `.artifacts/v2153-pwa-offline/`、`.artifacts/v2154-pwa-cold/`、`.artifacts/v2155-pwa-v6/`。
+
+### v21.56：WorkBuddy 第二十九轮（v21.55）PWA 冷缓存离线
+
+- Windows Chrome：为 LAN 非安全上下文起只读转发代理（127.0.0.1:5180 → 192.168.1.184:5180），透传 `vary: Origin`；全新 profile，unregister + 删 cache，仅加载首页 → SW ready。
+- 缓存 four-ounces-v6 47 条（21 hashed + 26 shell）；断网 reload 首页完整（19 卡/诗签/复制成绩卡）；4 tab 各启动一局（限时拼字/汉兜/飞花令/接龙）通过；断网 robot 也正常；在线无回归；0 console error。
+- 结论：严格冷启动断网复现全通过，可以交付，无观察。
