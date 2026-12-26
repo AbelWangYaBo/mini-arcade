@@ -245,7 +245,7 @@ mini-arcade/
 
 ## 美术
 
-十三张封面用本机 `mmx image generate --model MiniMax-H3-Image --size 1536x1024` 生成，再转成 WebP 放进 `public/assets/covers/`。完整提示词见 [docs/art-prompts.md](docs/art-prompts.md)。游戏内的神兽、小兵、宝石、敌人、弓箭手、云台、字块、箭头、木箱、方块、花苞、车辆和观察图案都是代码绘制的，不依赖外部位图；封面只用于首页与游戏入口。
+19 张封面里，多数用本机 `mmx image generate --model MiniMax-H3-Image --size 1536x1024` 生成，另有三张（matchpark / robot / parking）由 Blender 渲染；统一转成 WebP 放进 `public/assets/covers/`。完整提示词见 [docs/art-prompts.md](docs/art-prompts.md)。游戏内的神兽、小兵、宝石、敌人、弓箭手、云台、字块、箭头、木箱、方块、花苞、车辆和观察图案都是代码绘制的，不依赖外部位图；封面只用于首页与游戏入口。
 
 ## 验证记录
 
