@@ -13,6 +13,7 @@ import './styles/jielong-v2.css';
 import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
 import { dailyPoemFor, poemSpeechText } from './logic/daily-poem.js';
 import { copyText } from './lib/clipboard.js';
+import { cancelSpeech, toggleSpeech } from './lib/speech.js';
 import { icon } from './lib/icons.js';
 import { createAudio } from './lib/audio.js';
 import { formatScore } from './lib/utils.js';
@@ -972,26 +973,11 @@ function renderHome() {
   home?.addEventListener('click', (event) => {
     const speakPoem = event.target.closest('[data-speak-daily-poem]');
     if (speakPoem) {
-      const synth = window.speechSynthesis;
-      if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
-        showToast('当前浏览器不支持朗读，可以读一读文字');
-        return;
-      }
-      if (synth.speaking || synth.pending) {
-        synth.cancel();
-        showToast('已停止朗读');
-        return;
-      }
       const poem = dailyPoemFor(getLocalDateKey());
-      const utterance = new SpeechSynthesisUtterance(poemSpeechText(poem));
-      utterance.lang = 'zh-CN';
-      utterance.rate = 0.86;
-      const voices = synth.getVoices?.() || [];
-      const zhVoice = voices.find((voice) => /^zh(-|_)?(CN|Hans)/i.test(voice.lang)) || voices.find((voice) => /^zh/i.test(voice.lang));
-      if (zhVoice) utterance.voice = zhVoice;
-      synth.cancel();
-      synth.speak(utterance);
-      showToast('正在朗读今日诗签…');
+      const result = toggleSpeech(poemSpeechText(poem));
+      if (result === 'unsupported') showToast('当前浏览器不支持朗读，可以读一读文字');
+      else if (result === 'stopped') showToast('已停止朗读');
+      else showToast('正在朗读今日诗签…');
       return;
     }
     const copyPoem = event.target.closest('[data-copy-daily-poem]');
@@ -1337,7 +1323,7 @@ function syncRoute() {
 window.addEventListener('hashchange', syncRoute);
 window.addEventListener('hashchange', () => {
   // 离开首页时停止诗签朗读，避免切到飞花令/游戏后后台还在念。
-  window.speechSynthesis?.cancel?.();
+  cancelSpeech();
 });
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && state.modalOpen) {
