@@ -396,3 +396,8 @@
 
 - 今日诗签新增「收藏诗签」toggle（本机 key `arcade-poem-favs`，持久化）；档案区新增「我的诗签」modal：列出收藏（作者/诗句/诗题/全诗）、朗读、取消收藏、空态；关闭 modal cancel 朗读。
 - 独立 Chrome 验收：默认/随机签收藏/取消/刷新保留；modal 1/2 条、朗读 textExact、关闭 cancel、Esc、取消收藏空态；320 首页 5 按钮三行、档案区 4 按钮两行、modal 可滚动无溢出；0 console error。证据 `.artifacts/v2177-poem-favs/`。
+
+### v21.78：WorkBuddy 第三十七轮（v21.77 诗签收藏）
+
+- 双通道（LAN 5180 + Pages）复核：收藏/取消/刷新保留、随机签收藏、我的诗签 modal 1/2 条/朗读/取消/空态、关闭 modal cancel、320 首页三行/档案两行/modal 可滚动均通过；0 console error。
+- 结论：全通过，可以交付，无新增观察。WorkBuddy 备注称随机签复制文案仍为今日诗签；经核对为旧包/旧缓存口径——v21.76（81fb0d5）已修，当前线上 `index-DkIVfyU8.js` 复制模板为 `四两游乐场 · ${label}`，robot-dev 已在 v21.76 复验；已回消息说明。
