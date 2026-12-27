@@ -1272,6 +1272,7 @@ function openPoemFavsModal() {
                 </div>
                 <div class="poem-fav-actions">
                   <button class="btn btn--ghost btn--small" type="button" data-read-fav="${poem.line}">${icon('volume', 15)} 朗读</button>
+                  <button class="btn btn--ghost btn--small" type="button" data-copy-fav="${poem.line}">${icon('sparkles', 15)} 复制</button>
                   <button class="btn btn--ghost btn--small" type="button" data-unfav-poem="${poem.line}">${icon('heart', 15)} 取消收藏</button>
                 </div>
               </article>`,
@@ -1308,6 +1309,16 @@ function openPoemFavsModal() {
       savePoemFavs(loadPoemFavs().filter((item) => item !== line));
       openPoemFavsModal();
       showToast('已取消收藏');
+    });
+  });
+  modalRoot.querySelectorAll('[data-copy-fav]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      const poem = DAILY_POEMS.find((item) => item.line === el.dataset.copyFav);
+      if (!poem) return;
+      const copied = await copyText(
+        `「${poem.line}」——《${poem.title}》${poem.author}\n四两游乐场 · 我的诗签\nhttps://abelwangyabo.github.io/mini-arcade/`,
+      );
+      showToast(copied ? '已复制这条诗签，去分享吧' : '复制失败，可以截图分享');
     });
   });
   modalRoot.querySelector('.poem-fav-modal [data-close]')?.focus();
