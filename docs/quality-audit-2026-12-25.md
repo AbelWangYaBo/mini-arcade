@@ -352,3 +352,8 @@
 - 强刷 `?v=round32&qa=1`，包名一致 index-BhDQKz7X.js；0 console error / 0 exception / 0 加载失败。
 - meta 339；题库 35 手写 + 26 宋词 + 278 去重唐诗 = 339；飞花令 5 言池 1093 唐 + 60 宋词 = 1153，宋词可达 29 行；今日诗签《章台夜思》韦庄 8 行；挑战抽到 3 首宋词、飞花令抽到 5 首宋词（词牌/作者/keyword 对应正确）。
 - 结论：全通过，可以交付，无观察。
+
+### v21.70：GitHub secret scanning 告警处理（2 条公开参考链接误报）
+
+- 2 条 open，类型 Tencent WeChat API App ID：`src/games/meta.js`/`docs/research.md`/`README.md`（原始超进化应用宝链接）与 `docs/research-2026-12-25.md`（水排序应用宝链接）；均为公开详情页里的第三方小游戏 AppID，非本仓库凭证；全仓/历史无 AppSecret、token、私钥。
+- 4 个文件改 `sj.qq.com/search?q=…` 搜索入口；commit `0c67bdc` 部署 `index-CY9i67Xe.js`，线上 bundle AppID 0 / appdetail 0；2 条告警 resolved / false_positive，open=0；push protection 已 enabled；新增 `tests/no-wechat-appid.test.mjs`（262 tests）；记录 `docs/security-scanning-2026-12-27.md`；已回执 BlueLake/WorkBuddy。未改写历史（仅公开参考链接）。

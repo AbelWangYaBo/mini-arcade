@@ -1,18 +1,18 @@
-# mini-arcade · 持续运行状态（2026-12-27 21:00）
+# mini-arcade · 持续运行状态（2026-12-28 02:55）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`dc574fa`（v21.68）；docs 最新见 git log。
-- 2026-12-27 今日诗签：芳草已云暮 /《章台夜思》/ 韦庄（8 行；宋词并入后日签重算）。
-- 主包：`index-BhDQKz7X.js`；**261 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
+- 最新代码 commit：`0c67bdc`（v21.70 security fix）；docs 最新见 git log。
+- 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
+- 主包：`index-CY9i67Xe.js`；**262 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
-- 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`（都服务 `dist`；不要重启/HMR）。
-- A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）。
-- 定时自动续作：`schedule-68a19996-81cd-44a8-953b-fe66a2420f59`，每小时（21:00 起）向本 session 发继续指令。
-- 持续 goal 已跑满 20 轮（round-limit blocked，非任务完成）；scheduled task 负责接续。
+- 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`（2026-12-28 02:53 已恢复，服务 `dist`）。
+- A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`，2026-12-28 02:53 已恢复）；Agent Mail 已恢复。
+- 定时自动续作：已按用户 2026-12-27 指令删除，不再重建小时级 schedule。
+- 持续 goal：`goal-483aadfc-73ad-42ae-a890-a360ea3d60a1`，active、armed、maxGoalRounds=1000、roundsStarted=21。
 
 ## 字字成章（当前旗舰候选）
 
@@ -30,6 +30,10 @@
 - 移动端结果 overlay 顶对齐（handle/jielong/feihua/marble）；结果按钮 `focus({preventScroll:true})`。
 - 水排序 `#watersort-overlay` 移出 `board-wrap` 的 `isolation:isolate` stacking context，避免顶栏盖住结算卡。
 - 320 汉兜/接龙/飞花令/弹珠/水排序/限时拼字均已 robot-dev 复测；390/1440 不回归。
+
+## 2026-12-27 安全处理
+
+- GitHub secret scanning 2 条开放告警（Tencent WeChat API App ID）：均为应用宝公开详情页链接里的第三方小游戏 AppID，非本仓库凭证；已把 4 个当前文件改为搜索入口，部署 `index-CY9i67Xe.js`；2 条告警已 resolved / false_positive，open=0；push protection enabled；新增 `tests/no-wechat-appid.test.mjs` 防复发。详见 `docs/security-scanning-2026-12-27.md`。
 
 ## 2026-12-26 新增
 
