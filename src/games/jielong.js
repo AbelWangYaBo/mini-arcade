@@ -7,6 +7,7 @@ import {
 } from '../logic/jielong.js';
 import { icon } from '../lib/icons.js';
 import { copyText } from '../lib/clipboard.js';
+import { cancelSpeech, toggleSpeech } from '../lib/speech.js';
 import { formatScore } from '../lib/utils.js';
 import { getLocalDateKey } from '../lib/profile.js';
 import { idiomModeNavMarkup } from './idiom-modes.js';
@@ -216,6 +217,7 @@ export function mountJielong(root, ctx) {
           </div>
           <div class="result-card__actions">
             <button class="btn btn--coral" type="button" id="jielong-again">再来一局 ${icon('restart', 16)}</button>
+            ${trail.length ? `<button class="btn btn--ghost" type="button" id="jielong-read">${icon('volume', 16)} 朗读成语链</button>` : ''}
             <button class="btn btn--ghost" type="button" id="jielong-share">${icon('sparkles', 16)} 复制战绩</button>
             <a class="btn btn--ghost" href="#/play/idiom">换回限时拼字</a>
             <button class="btn btn--ghost" type="button" id="jielong-exit">回到游乐场</button>
@@ -224,6 +226,12 @@ export function mountJielong(root, ctx) {
       </div>
     `;
     els.overlay.querySelector('#jielong-again')?.addEventListener('click', () => ctx.restart());
+    els.overlay.querySelector('#jielong-read')?.addEventListener('click', () => {
+      const result = toggleSpeech(`成语接龙：${trail.join('，')}`);
+      if (result === 'unsupported') ctx.toast?.('当前浏览器不支持朗读，可以读一读文字');
+      else if (result === 'stopped') ctx.toast?.('已停止朗读');
+      else ctx.toast?.('正在朗读成语链…');
+    });
     els.overlay.querySelector('#jielong-share')?.addEventListener('click', async () => {
       const text = jielongShareText({ trail, correct: correctCount, wrong: wrongCount, score, daily: Boolean(ctx.dailyDate) });
       const copied = await copyText(text);
@@ -277,6 +285,7 @@ export function mountJielong(root, ctx) {
   }
 
   function startGame() {
+    cancelSpeech();
     game = buildJielongGame(Math.random);
     stepIndex = 0;
     correctCount = 0;
@@ -318,6 +327,7 @@ export function mountJielong(root, ctx) {
       destroyed = true;
       if (pending) window.clearTimeout(pending);
       if (tickId) window.clearInterval(tickId);
+      cancelSpeech();
     },
     pause() {
       paused = true;
