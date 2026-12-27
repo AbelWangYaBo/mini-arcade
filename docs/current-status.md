@@ -1,11 +1,11 @@
-# mini-arcade · 持续运行状态（2026-12-28 02:55）
+# mini-arcade · 持续运行状态（2026-12-28 03:45）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`81fb0d5`（v21.76 随机签文案统一）；docs 最新见 git log。
+- 最新代码 commit：`81fb0d5`（v21.76 随机签文案统一）；docs 最新 `3694d8c`。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
 - 主包：`index-BWVoWZCR.js`；**262 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
