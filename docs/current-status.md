@@ -5,9 +5,9 @@
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`5a5a782`（v21.77 诗签收藏）；docs 最新见 git log。
+- 最新代码 commit：`e290852`（v21.79 诗签复制）；docs 最新见 git log。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
-- 主包：`index-DkIVfyU8.js`；**263 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
+- 主包：`index-CacnGwC1.js`；**263 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`；LAN `http://192.168.1.184:5178/`、`:5180/`（2026-12-28 02:53 已恢复并绑 `0.0.0.0`，服务 `dist`）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`，2026-12-28 02:53 已恢复）；Agent Mail 已恢复。

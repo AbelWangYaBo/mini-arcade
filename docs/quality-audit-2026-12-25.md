@@ -401,3 +401,8 @@
 
 - 双通道（LAN 5180 + Pages）复核：收藏/取消/刷新保留、随机签收藏、我的诗签 modal 1/2 条/朗读/取消/空态、关闭 modal cancel、320 首页三行/档案两行/modal 可滚动均通过；0 console error。
 - 结论：全通过，可以交付，无新增观察。WorkBuddy 备注称随机签复制文案仍为今日诗签；经核对为旧包/旧缓存口径——v21.76（81fb0d5）已修，当前线上 `index-DkIVfyU8.js` 复制模板为 `四两游乐场 · ${label}`，robot-dev 已在 v21.76 复验；已回消息说明。
+
+### v21.79：我的诗签「复制」按钮
+
+- 「我的诗签」modal 每条新增「复制」：payload = 诗句/诗题/作者 + 四两游乐场 · 我的诗签 + 链接；LAN http 走 `clipboard.js` execCommand 回退。
+- 独立 Chrome 验收：2 条收藏分别复制 exact、toast「已复制这条诗签，去分享吧」；LAN http 回退成功、textarea 残留 0；320 modal 3 按钮两行无溢出；0 console error。证据 `.artifacts/v2179-fav-copy/`。
