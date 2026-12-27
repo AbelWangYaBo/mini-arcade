@@ -1819,6 +1819,7 @@
 }
 
 .poem-strip__speak-btn,
+.poem-strip__fav-btn,
 .poem-strip__shuffle-btn,
 .poem-strip__reset-btn {
   margin-top: 10px;
@@ -1827,9 +1828,91 @@
 
 .poem-strip__copy-btn,
 .poem-strip__speak-btn,
+.poem-strip__fav-btn,
 .poem-strip__shuffle-btn,
 .poem-strip__reset-btn {
   vertical-align: middle;
+}
+
+.poem-fav-modal {
+  width: min(760px, calc(100vw - 28px));
+}
+
+.poem-fav-lead {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.poem-fav-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.poem-fav-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid rgba(63, 110, 91, 0.18);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.poem-fav-item h3 {
+  margin: 6px 0 4px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.6vw, 26px);
+  line-height: 1.2;
+}
+
+.poem-fav-meta {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.poem-fav-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.poem-fav-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.poem-fav-empty {
+  margin: 20px 0;
+  padding: 22px;
+  border: 1px dashed rgba(63, 110, 91, 0.3);
+  border-radius: 20px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.8;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .poem-fav-item {
+    flex-direction: column;
+  }
+
+  .poem-fav-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 }
 
 @media (max-width: 780px) {

@@ -80,6 +80,7 @@ const toastRoot = document.getElementById('toast-root');
 const audio = createAudio();
 let deferredInstallPrompt = null;
 let dailyPoemPreview = null;
+const POEM_FAV_KEY = 'arcade-poem-favs';
 
 const storedMode = getItem('arcade-mode');
 const state = {
@@ -165,6 +166,7 @@ function profileStripMarkup() {
       <div class="profile-strip__actions">
         <button class="btn btn--coral btn--small" id="daily-random" type="button">${icon('target', 16)} 今日随机挑战</button>
         <button class="btn btn--ghost btn--small" id="open-achievements" type="button">${icon('trophy', 16)} 成就墙</button>
+        <button class="btn btn--ghost btn--small" id="open-poem-favs" type="button">${icon('heart', 16)} 我的诗签</button>
         <button class="btn btn--ghost btn--small" id="share-card" type="button">${icon('download', 16)} 复制成绩卡</button>
       </div>
     </section>
@@ -515,6 +517,31 @@ function currentDailyPoem() {
   return dailyPoemPreview || dailyPoemFor(getLocalDateKey());
 }
 
+function loadPoemFavs() {
+  try {
+    const raw = JSON.parse(getItem(POEM_FAV_KEY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return [...new Set(raw)].filter((line) => DAILY_POEMS.some((poem) => poem.line === line));
+  } catch {
+    return [];
+  }
+}
+
+function savePoemFavs(list) {
+  setItem(POEM_FAV_KEY, JSON.stringify([...new Set(list)]));
+}
+
+function isPoemFav(poem) {
+  return loadPoemFavs().includes(poem.line);
+}
+
+function togglePoemFav(poem) {
+  const favs = loadPoemFavs();
+  const exists = favs.includes(poem.line);
+  savePoemFavs(exists ? favs.filter((line) => line !== poem.line) : [...favs, poem.line]);
+  return !exists;
+}
+
 function refreshDailyPoem() {
   const strip = document.getElementById('daily-poem');
   if (strip) strip.outerHTML = dailyPoemMarkup();
@@ -535,6 +562,7 @@ function dailyPoemMarkup() {
         </details>
         <button class="btn btn--ghost btn--small poem-strip__copy-btn" type="button" data-copy-daily-poem>${icon('sparkles', 15)} 复制诗签</button>
         <button class="btn btn--ghost btn--small poem-strip__speak-btn" type="button" data-speak-daily-poem>${icon('volume', 15)} 朗读诗签</button>
+        <button class="btn btn--ghost btn--small poem-strip__fav-btn" type="button" data-fav-daily-poem>${icon('heart', 15)} ${isPoemFav(poem) ? '已收藏' : '收藏诗签'}</button>
         <button class="btn btn--ghost btn--small poem-strip__shuffle-btn" type="button" data-shuffle-daily-poem>${icon('restart', 15)} ${preview ? '再换一签' : '换一签'}</button>
         ${preview ? `<button class="btn btn--ghost btn--small poem-strip__reset-btn" type="button" data-reset-daily-poem>回到今日</button>` : ''}
       </div>
@@ -1023,6 +1051,13 @@ function renderHome() {
       showToast('回到今日诗签');
       return;
     }
+    const favPoem = event.target.closest('[data-fav-daily-poem]');
+    if (favPoem) {
+      const added = togglePoemFav(currentDailyPoem());
+      refreshDailyPoem();
+      showToast(added ? '已收藏诗签，可在「我的诗签」里再看' : '已取消收藏');
+      return;
+    }
     const card = event.target.closest('[data-game]');
     if (card) {
       const id = card.getAttribute('data-game');
@@ -1046,6 +1081,7 @@ function renderHome() {
   });
   document.getElementById('open-save')?.addEventListener('click', openSaveModal);
   document.getElementById('open-achievements')?.addEventListener('click', openAchievementsModal);
+  document.getElementById('open-poem-favs')?.addEventListener('click', openPoemFavsModal);
   document.getElementById('share-card')?.addEventListener('click', copyShareCard);
   document.getElementById('daily-random')?.addEventListener('click', () => {
     const today = getLocalDateKey();
@@ -1203,6 +1239,80 @@ function openAchievementsModal() {
   modalRoot.querySelector('.achievement-modal [data-close]')?.focus();
 }
 
+function openPoemFavsModal() {
+  state.lastFocus = document.activeElement;
+  state.modalOpen = true;
+  state.handle?.pause?.();
+  document.body.classList.add('modal-open');
+  const favs = loadPoemFavs()
+    .map((line) => DAILY_POEMS.find((poem) => poem.line === line))
+    .filter(Boolean);
+  modalRoot.innerHTML = `
+    <div class="modal-backdrop" data-close="true">
+      <section class="help-modal poem-fav-modal" role="dialog" aria-modal="true" aria-labelledby="poem-fav-title" tabindex="-1">
+        <div class="help-modal__top">
+          <div>
+            <p class="eyebrow">MY POEM SLIPS</p>
+            <h2 id="poem-fav-title">我的诗签 · ${favs.length}</h2>
+          </div>
+          <button class="icon-btn" type="button" data-close="true" aria-label="关闭我的诗签">${icon('close', 20)}</button>
+        </div>
+        <p class="poem-fav-lead">在首页「今日诗签」点一下「收藏诗签」，喜欢的句子会留在这里；只保存在本机。</p>
+        ${
+          favs.length
+            ? `<div class="poem-fav-list">${favs
+                .map(
+                  (poem) => `
+              <article class="poem-fav-item">
+                <div>
+                  <p class="eyebrow">${poem.author}</p>
+                  <h3>「${poem.line}」</h3>
+                  <p class="poem-fav-meta">《${poem.title}》</p>
+                  <div class="poem-fav-lines">${poem.lines.map((line) => `<span>${line}</span>`).join('')}</div>
+                </div>
+                <div class="poem-fav-actions">
+                  <button class="btn btn--ghost btn--small" type="button" data-read-fav="${poem.line}">${icon('volume', 15)} 朗读</button>
+                  <button class="btn btn--ghost btn--small" type="button" data-unfav-poem="${poem.line}">${icon('heart', 15)} 取消收藏</button>
+                </div>
+              </article>`,
+                )
+                .join('')}</div>`
+            : `<p class="poem-fav-empty">还没有收藏。回到首页，在「今日诗签」里点一下「收藏诗签」吧。</p>`
+        }
+        <div class="help-modal__bottom">
+          <span>${icon('heart', 16)} 共 ${favs.length} 条诗签</span>
+          <button class="btn btn--coral" type="button" data-close="true">知道了</button>
+        </div>
+      </section>
+    </div>
+  `;
+  modalRoot.querySelectorAll('[data-close]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      if (el.classList.contains('modal-backdrop') && event.target !== el) return;
+      closeModal();
+    });
+  });
+  modalRoot.querySelectorAll('[data-read-fav]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const poem = DAILY_POEMS.find((item) => item.line === el.dataset.readFav);
+      if (!poem) return;
+      const result = toggleSpeech(poemSpeechText(poem));
+      if (result === 'unsupported') showToast('当前浏览器不支持朗读，可以读一读文字');
+      else if (result === 'stopped') showToast('已停止朗读');
+      else showToast('正在朗读这一签…');
+    });
+  });
+  modalRoot.querySelectorAll('[data-unfav-poem]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const line = el.dataset.unfavPoem;
+      savePoemFavs(loadPoemFavs().filter((item) => item !== line));
+      openPoemFavsModal();
+      showToast('已取消收藏');
+    });
+  });
+  modalRoot.querySelector('.poem-fav-modal [data-close]')?.focus();
+}
+
 function openSaveModal() {
   state.lastFocus = document.activeElement;
   state.modalOpen = true;
@@ -1300,6 +1410,7 @@ function installApp() {
 }
 
 function closeModal(silent = false) {
+  cancelSpeech();
   if (!state.modalOpen) {
     modalRoot.innerHTML = '';
     document.body.classList.remove('modal-open');
