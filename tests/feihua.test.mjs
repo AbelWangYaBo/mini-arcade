@@ -75,6 +75,11 @@ test('feihua skips used lines until the keyword pool is exhausted', () => {
   }
 });
 
+test('feihua line pool includes 5-char Song ci lines', () => {
+  const pool = feihuaLinePool('桥');
+  assert.ok(pool.some((item) => item.title === '卜算子' && item.author === '陆游' && item.line === '驿外断桥边'));
+});
+
 test('feihua score rewards solved lines and subtracts hints', () => {
   assert.equal(feihuaScore({ rounds: FEIHUA_ROUNDS, hints: 0 }), 500);
   assert.equal(feihuaScore({ rounds: FEIHUA_ROUNDS, hints: 2 }), 470);

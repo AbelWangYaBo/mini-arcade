@@ -1,5 +1,6 @@
 // 飞花令 · 连字成诗：给定关键字，在 5×5 字阵中按 8 方向相邻格连出一句五言诗。
 import { GENERATED_POEMS } from './idiom-data.js';
+import { SONGCI_POEMS } from './songci-data.js';
 
 export const FEIHUA_SIZE = 5;
 export const FEIHUA_ROUNDS = 5;
@@ -8,7 +9,7 @@ export const FEIHUA_KEYWORDS = [
   '白', '青', '红', '绿', '心', '草', '鸟', '树', '海', '沙', '星', '光', '客', '乡', '楼', '舟',
 ];
 
-const LINE_POOL = GENERATED_POEMS.flatMap((poem) =>
+const LINE_POOL = [...GENERATED_POEMS, ...SONGCI_POEMS].flatMap((poem) =>
   poem.lines.map((line, lineIndex) => ({ line, title: poem.title, author: poem.author, lineIndex, lines: poem.lines })),
 ).filter((item) => [...item.line].length === FEIHUA_SIZE);
 
