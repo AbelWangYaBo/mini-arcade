@@ -406,3 +406,8 @@
 
 - 「我的诗签」modal 每条新增「复制」：payload = 诗句/诗题/作者 + 四两游乐场 · 我的诗签 + 链接；LAN http 走 `clipboard.js` execCommand 回退。
 - 独立 Chrome 验收：2 条收藏分别复制 exact、toast「已复制这条诗签，去分享吧」；LAN http 回退成功、textarea 残留 0；320 modal 3 按钮两行无溢出；0 console error。证据 `.artifacts/v2179-fav-copy/`。
+
+### v21.80：存档说明纳入诗签收藏
+
+- `arcade-poem-favs` 本就在 `exportSaveData` 的 `arcade-` 前缀内，会随存档导出/导入；补上存档弹层文案与 README「浏览器存档」说明，避免用户误以为收藏不随存档走。
+- 构建部署 `index-Dchvvjbs.js`；线上 bundle 复核含「诗签收藏」1 处；263 tests。
