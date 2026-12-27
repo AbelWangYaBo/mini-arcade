@@ -1825,6 +1825,13 @@
   margin-left: 6px;
 }
 
+.poem-strip__copy-btn,
+.poem-strip__speak-btn,
+.poem-strip__shuffle-btn,
+.poem-strip__reset-btn {
+  vertical-align: middle;
+}
+
 @media (max-width: 780px) {
   .poem-strip {
     align-items: flex-start;
