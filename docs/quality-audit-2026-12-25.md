@@ -391,3 +391,8 @@
 
 - WorkBuddy 双通道（LAN 5180 + Pages）复核：默认/随机/回到今日、随机签朗读、复制、320 四按钮对齐均通过；1 条非阻塞文案观察：随机签复制仍称「今日诗签」。
 - v21.76：复制模板/toast 按当前签区分「随机一签」/「今日诗签」；robot-dev 复验：随机签 clipboard 含「四两游乐场 · 随机一签」、toast「已复制随机一签，去分享吧」；今日签 exact；0 console error。证据 `.artifacts/v2176-random-copy/`。
+
+### v21.77：今日诗签收藏 + 「我的诗签」收藏夹
+
+- 今日诗签新增「收藏诗签」toggle（本机 key `arcade-poem-favs`，持久化）；档案区新增「我的诗签」modal：列出收藏（作者/诗句/诗题/全诗）、朗读、取消收藏、空态；关闭 modal cancel 朗读。
+- 独立 Chrome 验收：默认/随机签收藏/取消/刷新保留；modal 1/2 条、朗读 textExact、关闭 cancel、Esc、取消收藏空态；320 首页 5 按钮三行、档案区 4 按钮两行、modal 可滚动无溢出；0 console error。证据 `.artifacts/v2177-poem-favs/`。
