@@ -5,9 +5,9 @@
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`c3b20b5`（v21.70 security fix + guard test + BlueLake 确认）；docs 最新见 git log。
+- 最新代码 commit：`2086a20`（v21.71 汉兜朗读）；docs 最新见 git log。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
-- 主包：`index-CY9i67Xe.js`；**262 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
+- 主包：`index-Bauk9u8-.js`；**262 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`；LAN `http://192.168.1.184:5178/`、`:5180/`（2026-12-28 02:53 已恢复并绑 `0.0.0.0`，服务 `dist`）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`，2026-12-28 02:53 已恢复）；Agent Mail 已恢复。
@@ -38,7 +38,7 @@
 ## 2026-12-26 新增
 
 - **今日诗签**：首页 `#daily-poem`，31 条日签按日期稳定选句；可「展开全诗」「复制诗签」「朗读诗签」（浏览器 speechSynthesis，离页自动停）；`scripts/data/build_daily_poem.mjs` 生成；255→257 tests。
-- **朗读**：今日诗签 / 飞花令 reveal / 限时拼字诗词弹层 / 汉兜结算（成语+释义），共享 `src/lib/speech.js`；再点停、离页/继续/重开自动 cancel。
+- **朗读**：今日诗签 / 飞花令 reveal / 限时拼字诗词弹层 / 汉兜结算（成语+释义），共享 `src/lib/speech.js`；再点停、离页/继续/重开自动 cancel；v21.71 已验收。
 - **共享剪贴板**：`src/lib/clipboard.js` 统一汉兜/飞花令/接龙/诗签/分享成绩卡，LAN http 回退。
 - **复制战绩**：飞花令/接龙（与汉兜共享 `src/lib/clipboard.js`）；接龙结算显示已接成语链条。
 - **320 收尾**：顶栏紧凑（v21.41）、每日完成后 heading 仅长文案换行（v21.48）、全游戏结算卡扫雷。

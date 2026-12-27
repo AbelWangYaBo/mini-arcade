@@ -357,3 +357,9 @@
 
 - 2 条 open，类型 Tencent WeChat API App ID：`src/games/meta.js`/`docs/research.md`/`README.md`（原始超进化应用宝链接）与 `docs/research-2026-12-25.md`（水排序应用宝链接）；均为公开详情页里的第三方小游戏 AppID，非本仓库凭证；全仓/历史无 AppSecret、token、私钥。
 - 4 个文件改 `sj.qq.com/search?q=…` 搜索入口；commit `0c67bdc` 部署 `index-CY9i67Xe.js`，线上 bundle AppID 0 / appdetail 0；2 条告警 resolved / false_positive，open=0；push protection 已 enabled；新增 `tests/no-wechat-appid.test.mjs`（262 tests）；记录 `docs/security-scanning-2026-12-27.md`；已回执 BlueLake/WorkBuddy。未改写历史（仅公开参考链接）。
+
+### v21.71：汉兜结算朗读成语+释义（朗读第 4 个场景）
+
+- `handle.js` 接入共享 `speech.js`；结果卡新增「朗读成语」，读 `成语。释义`，再点停；再来一局/回游乐场/换回限时拼字/重开均 cancel；不支持 API fallback；`destroy()` cancel。
+- 独立 Chrome 验收：赢《轻而易举》/输《道听途说》text 与 IDIOMS 一致、zh-CN、rate 0.86、toast 正确；320×568 结果卡 5 按钮竖排无溢出；0 console error。证据 `.artifacts/v2171-handle-read/`。
+- 观察（非本次引入）：全屏结果层遮住 `#handle-restart`，但结果卡内「再来一局」可用且 cancel 正常；`#handle-restart` 的 cancel handler 已接。
