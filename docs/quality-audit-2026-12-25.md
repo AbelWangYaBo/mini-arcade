@@ -386,3 +386,8 @@
 - 默认仍按日期稳定选今日签；「换一签」随机换到另一条（eyebrow 变「随机一签」，按钮变「再换一签」+「回到今日」）；复制/朗读/展开全诗跟随当前签；换签/回今日 cancel 朗读；离开首页再回恢复今日签。
 - 独立 Chrome 验收：默认 12-28《送魏万之京》、随机《溪居》/《横吹曲辞关山月》文本/复制/朗读正确；320 四按钮两行无溢出；0 console error。证据 `.artifacts/v2174-poem-shuffle/`。
 - v21.75：按 QA 的 4px 观察给四按钮加 `vertical-align: middle`，复验 row2 top/bottom 差值 0px，无溢出；证据 `.artifacts/v2175-align/`。
+
+### v21.76：WorkBuddy 第三十六轮（v21.75 换一签）+ 随机签文案统一
+
+- WorkBuddy 双通道（LAN 5180 + Pages）复核：默认/随机/回到今日、随机签朗读、复制、320 四按钮对齐均通过；1 条非阻塞文案观察：随机签复制仍称「今日诗签」。
+- v21.76：复制模板/toast 按当前签区分「随机一签」/「今日诗签」；robot-dev 复验：随机签 clipboard 含「四两游乐场 · 随机一签」、toast「已复制随机一签，去分享吧」；今日签 exact；0 console error。证据 `.artifacts/v2176-random-copy/`。
