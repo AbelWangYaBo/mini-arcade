@@ -10,12 +10,13 @@ export function cancelSpeech() {
 // Returns 'unsupported' | 'stopped' | 'started'.
 export function toggleSpeech(text, { lang = 'zh-CN', rate = 0.86 } = {}) {
   const synth = window.speechSynthesis;
-  if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return 'unsupported';
+  const Utterance = window.SpeechSynthesisUtterance;
+  if (!synth || typeof Utterance !== 'function') return 'unsupported';
   if (synth.speaking || synth.pending) {
     synth.cancel();
     return 'stopped';
   }
-  const utterance = new SpeechSynthesisUtterance(text);
+  const utterance = new Utterance(text);
   utterance.lang = lang;
   utterance.rate = rate;
   const voices = synth.getVoices?.() || [];
