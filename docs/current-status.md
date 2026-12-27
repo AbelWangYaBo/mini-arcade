@@ -5,7 +5,7 @@
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`81fb0d5`（v21.76 随机签文案统一）；docs 最新 `3694d8c`。
+- 最新代码 commit：`109916a`（v21.76 + Song ci guard test）；docs 最新 `7bb7509`。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
 - 主包：`index-BWVoWZCR.js`；**263 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
