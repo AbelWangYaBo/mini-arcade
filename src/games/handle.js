@@ -14,6 +14,7 @@ import { getLocalDateKey } from '../lib/profile.js';
 import { idiomModeNavMarkup } from './idiom-modes.js';
 import { IDIOMS } from '../logic/idiom.js';
 import { copyText } from '../lib/clipboard.js';
+import { cancelSpeech, toggleSpeech } from '../lib/speech.js';
 
 const STATE_LABEL = { green: '位置正确', yellow: '存在但位置不对', gray: '不在答案中' };
 let globalRound = 0;
@@ -163,6 +164,7 @@ export function mountHandle(root, ctx) {
   }
 
   function startRound() {
+    cancelSpeech();
     globalRound += 1;
     roundCount = globalRound;
     answer = pickHandleAnswer(Math.random, usedWords);
@@ -207,6 +209,7 @@ export function mountHandle(root, ctx) {
           </div>
           <div class="result-card__actions">
             <button class="btn btn--coral" type="button" id="handle-again">再来一局 ${icon('restart', 16)}</button>
+            <button class="btn btn--ghost" type="button" id="handle-read">${icon('volume', 16)} 朗读成语</button>
             <button class="btn btn--ghost" type="button" id="handle-share">${icon('sparkles', 16)} 复制战绩</button>
             <a class="btn btn--ghost" href="#/play/idiom">换回限时拼字</a>
             <button class="btn btn--ghost" type="button" id="handle-exit">回到游乐场</button>
@@ -215,6 +218,12 @@ export function mountHandle(root, ctx) {
       </div>
     `;
     els.overlay.querySelector('#handle-again')?.addEventListener('click', () => ctx.restart());
+    els.overlay.querySelector('#handle-read')?.addEventListener('click', () => {
+      const result = toggleSpeech(meaning ? `${word}。${meaning}` : word);
+      if (result === 'unsupported') ctx.toast?.('当前浏览器不支持朗读，可以读一读文字');
+      else if (result === 'stopped') ctx.toast?.('已停止朗读');
+      else ctx.toast?.('正在朗读这个成语…');
+    });
     els.overlay.querySelector('#handle-share')?.addEventListener('click', async () => {
       const text = handleShareText({ results, guesses: guesses.length, limit, daily: Boolean(ctx.dailyDate) });
       const copied = await copyText(text);
@@ -308,6 +317,7 @@ export function mountHandle(root, ctx) {
     destroy() {
       destroyed = true;
       if (pending) window.clearTimeout(pending);
+      cancelSpeech();
     },
     pause() {
       paused = true;
