@@ -998,9 +998,10 @@ function renderHome() {
     if (copyPoem) {
       void (async () => {
         const poem = currentDailyPoem();
-        const text = `「${poem.line}」——《${poem.title}》${poem.author}\n四两游乐场 · 今日诗签\nhttps://abelwangyabo.github.io/mini-arcade/`;
+        const label = dailyPoemPreview ? '随机一签' : '今日诗签';
+        const text = `「${poem.line}」——《${poem.title}》${poem.author}\n四两游乐场 · ${label}\nhttps://abelwangyabo.github.io/mini-arcade/`;
         const copied = await copyText(text);
-        showToast(copied ? '已复制今日诗签，去分享吧' : '复制失败，可以截图分享');
+        showToast(copied ? `已复制${label}，去分享吧` : '复制失败，可以截图分享');
       })();
       return;
     }
