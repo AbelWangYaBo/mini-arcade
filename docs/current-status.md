@@ -5,9 +5,9 @@
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`72feadb`（v21.60）；docs 最新见 git log。
-- 2026-12-27 今日诗签：归卧南山陲 /《送别》/ 王维（6 行）。
-- 主包：`index-CEunBUfE.js`；**258 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
+- 最新代码 commit：`92660d1`（v21.67）；docs 最新见 git log。
+- 2026-12-27 今日诗签：芳草已云暮 /《章台夜思》/ 韦庄（8 行；宋词并入后日签重算）。
+- 主包：`index-BzWxwfIm.js`；**260 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`（都服务 `dist`；不要重启/HMR）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）。
