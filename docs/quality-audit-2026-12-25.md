@@ -346,3 +346,9 @@
 
 - v21.67 QA 发现 feihua.js 仍 import 旧 `GENERATED_POEMS`（宋词只进 POEMS）；v21.68 补 `SONGCI_POEMS` 并入 LINE_POOL，加单测 `feihuaLinePool('桥')` 含陆游《卜算子》「驿外断桥边」。
 - 复测：合并 5 言句 1153 行 = 1093 唐 + 60 宋词；经 FEIHUA_KEYWORDS 可达 584 行含宋词 29 行；2 万次模拟宋词 round 4.3%；真抽到陈克《菩萨蛮》8 行，reveal/朗读/下一句 cancel 正常；0 console error。261 tests。证据 `.artifacts/v2167-songci/`、`.artifacts/v2168-feihua-songci/`。
+
+### v21.69：WorkBuddy 第三十二轮（v21.68）宋词题库 sanity
+
+- 强刷 `?v=round32&qa=1`，包名一致 index-BhDQKz7X.js；0 console error / 0 exception / 0 加载失败。
+- meta 339；题库 35 手写 + 26 宋词 + 278 去重唐诗 = 339；飞花令 5 言池 1093 唐 + 60 宋词 = 1153，宋词可达 29 行；今日诗签《章台夜思》韦庄 8 行；挑战抽到 3 首宋词、飞花令抽到 5 首宋词（词牌/作者/keyword 对应正确）。
+- 结论：全通过，可以交付，无观察。
