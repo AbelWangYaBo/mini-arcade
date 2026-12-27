@@ -335,3 +335,9 @@
 
 - 新增 `tests/speech.test.mjs` 2 项：started（zh-CN voice、rate 0.86、cancel→speak）、stopped（speaking/pending）、cancelSpeech、unsupported；`toggleSpeech` 改用 `window.SpeechSynthesisUtterance` 便于 Node fake 测试（浏览器等价）。
 - 复测三处朗读 + fallback 全部通过；0 console error。260 tests。证据 `.artifacts/v2166-speech-uttr/`。
+
+### v21.67：宋词 26 首并入诗词题库（313 → 339）
+
+- `scripts/data/build_songci_data.mjs` 从公开宋词库筛出 26 首全篇 5/7 言、与现有 313 首零重复的宋词（陆游《卜算子》、苏轼《卜算子》、晏殊/欧阳修《浣溪沙》等），生成 `src/logic/songci-data.js`。
+- `POEMS` = 手写经典 + 26 宋词 + 285 唐诗 = 339；`feihua` 字池加入宋词 5 言句（60 行）；`daily-poem` 重新生成 31 条；meta/README/data-sources 计数同步 339（285 唐 + 26 宋词）。
+- 测试 260 pass；build precache OK 21 assets；poem 339 / songci 26 / keyword 花 pool 22。待独立 QA 抽检宋词题目与飞花令。

@@ -1,4 +1,5 @@
 import { BASE_PINYIN, GENERATED_IDIOMS, GENERATED_POEMS } from './idiom-data.js';
+import { SONGCI_POEMS } from './songci-data.js';
 
 export const IDIOM_MODES = {
   easy: {
@@ -261,6 +262,7 @@ export const IDIOMS = [
 const basePoemSignatures = new Set(BASE_POEMS.map((poem) => poem.lines.join('|')));
 export const POEMS = [
   ...BASE_POEMS,
+  ...SONGCI_POEMS,
   ...GENERATED_POEMS.filter((poem) => !basePoemSignatures.has(poem.lines.join('|'))),
 ];
 
