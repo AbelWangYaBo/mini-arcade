@@ -34,4 +34,4 @@ GitHub secret scanning 当时有 **2 条开放告警**，类型均为 **Tencent 
 ## 外部核对
 
 - BlueLake 已核对线上主包 `index-CY9i67Xe.js`：`wx` 形态串 0、`appdetail` 0、`sj.qq.com/search` 1，与处理结论一致，并已转告用户。
-- WorkBuddy 独立复核中。
+- WorkBuddy 独立复核通过：线上 `index-CY9i67Xe.js` + 21 个 hashed 资源 + sw/manifest/404/index 全量扫描，`wx` 形态串 0、appdetail 0、ghp_/github_pat_/私钥/AKIA/sk-/appsecret 均 0；SW 缓存 47 条、断网重载通过；仅 1 个非阻塞观察（当时 LAN 5180 未起）。随后已把 previews 改绑 `0.0.0.0`，`127.0.0.1` 与 `192.168.1.184` 的 5178/5180 均 200。
