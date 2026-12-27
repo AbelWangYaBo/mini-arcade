@@ -363,3 +363,8 @@
 - `handle.js` 接入共享 `speech.js`；结果卡新增「朗读成语」，读 `成语。释义`，再点停；再来一局/回游乐场/换回限时拼字/重开均 cancel；不支持 API fallback；`destroy()` cancel。
 - 独立 Chrome 验收：赢《轻而易举》/输《道听途说》text 与 IDIOMS 一致、zh-CN、rate 0.86、toast 正确；320×568 结果卡 5 按钮竖排无溢出；0 console error。证据 `.artifacts/v2171-handle-read/`。
 - 观察（非本次引入）：全屏结果层遮住 `#handle-restart`，但结果卡内「再来一局」可用且 cancel 正常；`#handle-restart` 的 cancel handler 已接。
+
+### v21.72：接龙结算朗读成语链（朗读第 5 个场景）
+
+- `jielong.js` 接入共享 `speech.js`；结算在 trail 非空时显示「朗读成语链」，读 `成语接龙：word1，word2，…`；再点停；再来一局/回游乐场/换回限时拼字/重开 cancel；无已接成语不显示按钮。
+- 独立 Chrome 验收：赢 6 棒链与输 1 棒链 text 正确、zh-CN、rate 0.86、toast 正确；0 棒无按钮；320×568 五按钮竖排无溢出；0 console error。证据 `.artifacts/v2172-jielong-read/`。
