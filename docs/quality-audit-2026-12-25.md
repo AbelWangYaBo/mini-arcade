@@ -324,3 +324,9 @@
 
 - 抽出 `src/lib/speech.js`（speechSupported / cancelSpeech / toggleSpeech，统一 zh-CN voice、rate 0.86、toggle/stop），三处调用改为共享；-62/+47 行。
 - 回归：今日诗签朗读/再点停/离页 cancel；飞花令 reveal 朗读/下一句 cancel；限时拼字诗词弹层朗读/继续答题 cancel；不支持 API fallback；全部通过；0 console error。258 tests。证据 `.artifacts/v2164-speech-shared/`。
+
+### v21.65：WorkBuddy 第三十一轮（v21.64）朗读扩展 sanity
+
+- 强刷 `?v=round31&qa=1`，包名一致 index-ptI_vMQG.js；0 console error / 0 exception / 0 加载失败。
+- 飞花令 reveal 朗读《次北固山下》王湾全诗、下一句 cancel；限时拼字《春宫怨》杜荀鹤朗读、继续答题 cancel；今日诗签《送别》王维回归；320 三处无横向溢出。
+- 结论：全通过，可以交付，无观察。
