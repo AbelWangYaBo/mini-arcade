@@ -368,3 +368,8 @@
 
 - `jielong.js` 接入共享 `speech.js`；结算在 trail 非空时显示「朗读成语链」，读 `成语接龙：word1，word2，…`；再点停；再来一局/回游乐场/换回限时拼字/重开 cancel；无已接成语不显示按钮。
 - 独立 Chrome 验收：赢 6 棒链与输 1 棒链 text 正确、zh-CN、rate 0.86、toast 正确；0 棒无按钮；320×568 五按钮竖排无溢出；0 console error。证据 `.artifacts/v2172-jielong-read/`。
+
+### v21.73：v21.72 最新包 PWA 冷缓存离线复核
+
+- 全新 profile 首次只开首页 → SW 预缓存 → 断网重载：离线挂载 **19/19**、SW 缓存 47 条（21 manifest assets 全在）、非预期错误 0；81 请求 fromSW、20 个 JS chunk。
+- 首页 339×2、今日诗签《送魏万之京》8/8、复制 exact、朗读 textExact/zh-CN/speaking/再点停均正常。证据 `.artifacts/v2172-pwa-offline/`。
