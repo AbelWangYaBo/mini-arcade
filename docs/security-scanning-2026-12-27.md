@@ -30,3 +30,8 @@ GitHub secret scanning 当时有 **2 条开放告警**，类型均为 **Tencent 
 - 仓库 `secret_scanning` 与 `secret_scanning_push_protection` 均已 **enabled**（处理时核对）。
 - 后续调研来源链接使用搜索入口或不含 AppID 的页面；不把任何 AppID/AppSecret/Token 写进源码、文档或构建产物。
 - 用户侧：**无需操作**（不需要在微信开放平台重置，也不需要手动 dismiss）。
+
+## 外部核对
+
+- BlueLake 已核对线上主包 `index-CY9i67Xe.js`：`wx` 形态串 0、`appdetail` 0、`sj.qq.com/search` 1，与处理结论一致，并已转告用户。
+- WorkBuddy 独立复核中。

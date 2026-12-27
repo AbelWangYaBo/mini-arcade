@@ -5,7 +5,7 @@
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`0c67bdc`（v21.70 security fix）；docs 最新见 git log。
+- 最新代码 commit：`253d74a`（v21.70 security fix + guard test）；docs 最新见 git log。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
 - 主包：`index-CY9i67Xe.js`；**262 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
@@ -33,7 +33,7 @@
 
 ## 2026-12-27 安全处理
 
-- GitHub secret scanning 2 条开放告警（Tencent WeChat API App ID）：均为应用宝公开详情页链接里的第三方小游戏 AppID，非本仓库凭证；已把 4 个当前文件改为搜索入口，部署 `index-CY9i67Xe.js`；2 条告警已 resolved / false_positive，open=0；push protection enabled；新增 `tests/no-wechat-appid.test.mjs` 防复发。详见 `docs/security-scanning-2026-12-27.md`。
+- GitHub secret scanning 2 条开放告警（Tencent WeChat API App ID）：均为应用宝公开详情页链接里的第三方小游戏 AppID，非本仓库凭证；已把 4 个当前文件改为搜索入口，部署 `index-CY9i67Xe.js`；2 条告警已 resolved / false_positive，open=0；push protection enabled；新增 `tests/no-wechat-appid.test.mjs` 防复发。BlueLake 已核对线上主包 wx 形态串 0 / appdetail 0 / sj.qq.com/search 1，结论已转告用户；WorkBuddy 复核中。详见 `docs/security-scanning-2026-12-27.md`。
 
 ## 2026-12-26 新增
 
