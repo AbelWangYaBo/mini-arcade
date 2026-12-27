@@ -197,7 +197,7 @@ pnpm preview   # 预览构建，默认 http://127.0.0.1:5179/
 
 ## 存档、离线与多端
 
-- **浏览器存档**：最佳成绩、游玩次数、难度、静音、原始超进化图鉴保存在本机浏览器。
+- **浏览器存档**：最佳成绩、游玩次数、难度、静音、诗签收藏、原始超进化图鉴保存在本机浏览器。
 - **导入导出**：首页右上角的云朵按钮可以打开「存档与导入」，复制、下载 JSON，或者把存档粘贴到另一台设备导入。
 - **平台存储适配**：`src/lib/storage.js` 会自动检测 `wx.getStorageSync / wx.setStorageSync`（微信）或 `tt.getStorageSync / tt.setStorageSync`（抖音）；也支持宿主注入 `globalThis.__arcadePlatformStorage`。当前默认是浏览器本地存储，没有假装已经接通微信 / 抖音云存档。
 - **PWA**：有 `manifest.webmanifest`、Service Worker（v6）、桌面图标；生产构建**首次加载首页**后，断网也能打开并游玩全部十九款游戏（构建期 `precache-manifest.json` 列出 21 个 hashed JS/CSS，SW 安装时预缓存）。Service Worker 只在生产环境注册。

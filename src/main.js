@@ -1346,7 +1346,7 @@ function openSaveModal() {
           <div><strong>${backend.label}</strong><small>${backend.detail}</small></div>
         </div>
         <p class="save-modal__lead">
-          成绩、成就、每日挑战、连续天数、设置和原始超进化图鉴会保存在本机。换设备、换浏览器或想留个底时，把下面的存档文字带走就行。
+          成绩、成就、每日挑战、连续天数、设置、诗签收藏和原始超进化图鉴会保存在本机。换设备、换浏览器或想留个底时，把下面的存档文字带走就行。
           在微信 / 抖音小游戏环境里，会自动改用 wx / tt 的存储接口。
         </p>
         <label class="save-field">
