@@ -154,10 +154,12 @@ TapTap 的《小人大作战》条目：
 
 | 来源 | 用于 | 证据强度 |
 | --- | --- | --- |
-| [应用宝 · 原始超进化](https://sj.qq.com/appdetail/wx65938a04f166d5cc) | 名称、微信小游戏形态、宣传语 | 只确认入口与宣传语，玩法信息弱 |
+| [应用宝 · 原始超进化](https://sj.qq.com/search?q=%E5%8E%9F%E5%A7%8B%E8%B6%85%E8%BF%9B%E5%8C%96) | 名称、微信小游戏形态、宣传语 | 只确认入口与宣传语，玩法信息弱 |
 | [66 街机网 · 菜鸡超进化](https://m.66game.cn/newgame/xin388361/) | 同类合成进化玩法参考 | 中：有较完整玩法介绍 |
 | [4399 · 进化小小兵](http://www.4399.com/flash/259945.htm) | 塔防 + 进化养成定位 | 中：平台官方玩法摘要 |
 | [TapTap · 无敌消消乐](https://www.taptap.cn/app/901948) | 多层重力、紫线整行、橙爆、截图 | 高：开发者官方介绍与截图 |
+
+> 应用宝链接已改为搜索入口（不含 AppID）；原 appdetail 链接里的公开小游戏 AppID 曾被 GitHub secret scanning 误报，见 `docs/security-scanning-2026-12-27.md`。
 | [TapTap · 小人大作战](https://www.taptap.cn/app/1049090) | 顶视角 Roguelike、弓箭手、三选一、掩体 | 高：开发者官方介绍 |
 | [GameLook · 2026 年 11 月微信小游戏畅销榜](http://www.gamelook.com.cn/2026/12/607627/) | 近期小游戏品类分布与头部产品 | 中：行业榜单报道 |
 | [腾讯网 · 12 月 17 日微信小游戏人气榜 Top 100](https://view.inews.qq.com/k/20261218A0HW3Y00?no-redirect=1) | 人气榜里的箭头迷宫、找不同、消除等玩法 | 中：榜单摘要与平台分类 |

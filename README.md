@@ -265,7 +265,7 @@ mini-arcade/
 
 ## 参考来源
 
-- [应用宝 · 原始超进化](https://sj.qq.com/appdetail/wx65938a04f166d5cc)
+- [应用宝 · 原始超进化](https://sj.qq.com/search?q=%E5%8E%9F%E5%A7%8B%E8%B6%85%E8%BF%9B%E5%8C%96)
 - [66 街机网 · 菜鸡超进化（同类合成进化玩法参考）](https://m.66game.cn/newgame/xin388361/)
 - [4399 · 进化小小兵](http://www.4399.com/flash/259945.htm)
 - [TapTap · 无敌消消乐](https://www.taptap.cn/app/901948)

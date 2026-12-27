@@ -787,7 +787,7 @@ export const gameById = (id) => GAMES.find((game) => game.id === id) || null;
 export const RESEARCH_SOURCES = [
   {
     label: '应用宝 · 原始超进化',
-    href: 'https://sj.qq.com/appdetail/wx65938a04f166d5cc',
+    href: 'https://sj.qq.com/search?q=%E5%8E%9F%E5%A7%8B%E8%B6%85%E8%BF%9B%E5%8C%96',
   },
   {
     label: '66 街机网 · 菜鸡超进化（同类合成进化玩法参考）',
