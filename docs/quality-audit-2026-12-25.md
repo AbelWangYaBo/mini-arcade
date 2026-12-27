@@ -373,3 +373,10 @@
 
 - 全新 profile 首次只开首页 → SW 预缓存 → 断网重载：离线挂载 **19/19**、SW 缓存 47 条（21 manifest assets 全在）、非预期错误 0；81 请求 fromSW、20 个 JS chunk。
 - 首页 339×2、今日诗签《送魏万之京》8/8、复制 exact、朗读 textExact/zh-CN/speaking/再点停均正常。证据 `.artifacts/v2172-pwa-offline/`。
+
+### v21.74：WorkBuddy 第三十五轮（v21.72）汉兜/接龙朗读 sanity
+
+- 强刷 `?v=round34&qa=1`，包名一致 index-C1Hq5v4m.js；0 console error / 0 exception / 0 加载失败；Windows Chrome 22 条语音（中文 6 条，选中 zh-CN Microsoft Huihui）。
+- 汉兜赢《三天两头》/输《闷闷不乐》朗读文本=成语。释义；再点停；再来一局/换回限时拼字/回游乐场 cancel。
+- 接龙 6 棒链朗读 `成语接龙：幸灾乐祸，…，道听途说`；再点停；0 棒时无按钮；320 两游戏结果卡 5 按钮竖排无溢出；飞花令/拼字/诗签朗读回归正常。
+- 结论：全通过，可以交付，无观察。
