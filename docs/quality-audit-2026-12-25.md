@@ -411,3 +411,8 @@
 
 - `arcade-poem-favs` 本就在 `exportSaveData` 的 `arcade-` 前缀内，会随存档导出/导入；补上存档弹层文案与 README「浏览器存档」说明，避免用户误以为收藏不随存档走。
 - 构建部署 `index-Dchvvjbs.js`；线上 bundle 复核含「诗签收藏」1 处；263 tests。
+
+### v21.81：WorkBuddy 复核确认随机签复制文案已修复
+
+- WorkBuddy 在 `index-DkIVfyU8.js` 实测：今日签 payload/toast 为「今日诗签」；换一签后为「四两游乐场 · 随机一签」/「已复制随机一签，去分享吧」；回到今日恢复。此前 #448 的「仍存在」为旧包推断，已正式撤回并关闭观察。
+- 与 v21.76 修复、robot-dev 复验、线上 bundle 静态核对一致；无需再改。
