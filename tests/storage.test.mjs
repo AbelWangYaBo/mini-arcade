@@ -45,3 +45,10 @@ test('save export includes the marble meta key used by dew and gardeners', () =>
   assert.match(parsed.data['arcade-marble-meta'], /"active":"dew"/);
   removeItem('arcade-marble-meta');
 });
+
+test('save export includes poem favorites so they travel with the save file', () => {
+  setItem('arcade-poem-favs', JSON.stringify(['关城树色催寒近', '不要人夸好颜色']));
+  const parsed = JSON.parse(exportSaveData());
+  assert.deepEqual(JSON.parse(parsed.data['arcade-poem-favs']), ['关城树色催寒近', '不要人夸好颜色']);
+  removeItem('arcade-poem-favs');
+});
