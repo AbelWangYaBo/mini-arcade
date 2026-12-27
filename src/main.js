@@ -11,7 +11,7 @@ import './styles/feihua-v2.css';
 import './styles/idiom-modes.css';
 import './styles/jielong-v2.css';
 import { GAMES, RESEARCH_SOURCES, gameById } from './games/meta.js';
-import { dailyPoemFor, poemSpeechText } from './logic/daily-poem.js';
+import { DAILY_POEMS, dailyPoemFor, poemSpeechText } from './logic/daily-poem.js';
 import { copyText } from './lib/clipboard.js';
 import { cancelSpeech, toggleSpeech } from './lib/speech.js';
 import { icon } from './lib/icons.js';
@@ -79,6 +79,7 @@ const modalRoot = document.getElementById('modal-root');
 const toastRoot = document.getElementById('toast-root');
 const audio = createAudio();
 let deferredInstallPrompt = null;
+let dailyPoemPreview = null;
 
 const storedMode = getItem('arcade-mode');
 const state = {
@@ -510,12 +511,22 @@ function freshModesMarkup() {
   `;
 }
 
+function currentDailyPoem() {
+  return dailyPoemPreview || dailyPoemFor(getLocalDateKey());
+}
+
+function refreshDailyPoem() {
+  const strip = document.getElementById('daily-poem');
+  if (strip) strip.outerHTML = dailyPoemMarkup();
+}
+
 function dailyPoemMarkup() {
-  const poem = dailyPoemFor(getLocalDateKey());
+  const poem = currentDailyPoem();
+  const preview = Boolean(dailyPoemPreview);
   return `
     <section class="poem-strip container" id="daily-poem" aria-labelledby="daily-poem-title">
       <div class="poem-strip__copy">
-        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> TODAY'S LINE · 今日诗签</p>
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> TODAY'S LINE · ${preview ? '随机一签' : '今日诗签'}</p>
         <h2 id="daily-poem-title">「${poem.line}」</h2>
         <p>《${poem.title}》 · ${poem.author} · 每天一句，和今天的小片刻对上。</p>
         <details class="poem-strip__full">
@@ -524,6 +535,8 @@ function dailyPoemMarkup() {
         </details>
         <button class="btn btn--ghost btn--small poem-strip__copy-btn" type="button" data-copy-daily-poem>${icon('sparkles', 15)} 复制诗签</button>
         <button class="btn btn--ghost btn--small poem-strip__speak-btn" type="button" data-speak-daily-poem>${icon('volume', 15)} 朗读诗签</button>
+        <button class="btn btn--ghost btn--small poem-strip__shuffle-btn" type="button" data-shuffle-daily-poem>${icon('restart', 15)} ${preview ? '再换一签' : '换一签'}</button>
+        ${preview ? `<button class="btn btn--ghost btn--small poem-strip__reset-btn" type="button" data-reset-daily-poem>回到今日</button>` : ''}
       </div>
       <a class="btn btn--ghost poem-strip__link" href="#/play/idiom?mode=feihua">去飞花令连诗 ${icon('arrow-right', 16)}</a>
     </section>
@@ -968,26 +981,45 @@ function showHome() {
 
 function renderHome() {
   state.view = 'home';
+  dailyPoemPreview = null;
   app.innerHTML = homeTemplate();
   const home = document.getElementById('home-view');
   home?.addEventListener('click', (event) => {
     const speakPoem = event.target.closest('[data-speak-daily-poem]');
     if (speakPoem) {
-      const poem = dailyPoemFor(getLocalDateKey());
+      const poem = currentDailyPoem();
       const result = toggleSpeech(poemSpeechText(poem));
       if (result === 'unsupported') showToast('当前浏览器不支持朗读，可以读一读文字');
       else if (result === 'stopped') showToast('已停止朗读');
-      else showToast('正在朗读今日诗签…');
+      else showToast(dailyPoemPreview ? '正在朗读这一签…' : '正在朗读今日诗签…');
       return;
     }
     const copyPoem = event.target.closest('[data-copy-daily-poem]');
     if (copyPoem) {
       void (async () => {
-        const poem = dailyPoemFor(getLocalDateKey());
+        const poem = currentDailyPoem();
         const text = `「${poem.line}」——《${poem.title}》${poem.author}\n四两游乐场 · 今日诗签\nhttps://abelwangyabo.github.io/mini-arcade/`;
         const copied = await copyText(text);
         showToast(copied ? '已复制今日诗签，去分享吧' : '复制失败，可以截图分享');
       })();
+      return;
+    }
+    const shufflePoem = event.target.closest('[data-shuffle-daily-poem]');
+    if (shufflePoem) {
+      cancelSpeech();
+      const today = dailyPoemFor(getLocalDateKey());
+      const pool = DAILY_POEMS.filter((poem) => poem !== today && poem !== dailyPoemPreview);
+      dailyPoemPreview = pool[Math.floor(Math.random() * pool.length)] || today;
+      refreshDailyPoem();
+      showToast('换了一签，看看这首');
+      return;
+    }
+    const resetPoem = event.target.closest('[data-reset-daily-poem]');
+    if (resetPoem) {
+      cancelSpeech();
+      dailyPoemPreview = null;
+      refreshDailyPoem();
+      showToast('回到今日诗签');
       return;
     }
     const card = event.target.closest('[data-game]');

@@ -37,7 +37,7 @@
 
 ## 2026-12-26 新增
 
-- **今日诗签**：首页 `#daily-poem`，31 条日签按日期稳定选句；可「展开全诗」「复制诗签」「朗读诗签」（浏览器 speechSynthesis，离页自动停）；`scripts/data/build_daily_poem.mjs` 生成；255→257 tests。
+- **今日诗签**：首页 `#daily-poem`，31 条日签按日期稳定选句；可「展开全诗」「复制诗签」「朗读诗签」（浏览器 speechSynthesis，离页自动停）、「换一签 / 回到今日」；`scripts/data/build_daily_poem.mjs` 生成；255→257 tests。
 - **朗读**：今日诗签 / 飞花令 reveal / 限时拼字诗词弹层 / 汉兜结算（成语+释义）/ 接龙结算（成语链），共享 `src/lib/speech.js`；再点停、离页/继续/重开自动 cancel；5 处均已独立验收。
 - **共享剪贴板**：`src/lib/clipboard.js` 统一汉兜/飞花令/接龙/诗签/分享成绩卡，LAN http 回退。
 - **复制战绩**：飞花令/接龙（与汉兜共享 `src/lib/clipboard.js`）；接龙结算显示已接成语链条。

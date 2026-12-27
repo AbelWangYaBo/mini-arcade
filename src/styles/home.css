@@ -1818,7 +1818,9 @@
   margin-top: 10px;
 }
 
-.poem-strip__speak-btn {
+.poem-strip__speak-btn,
+.poem-strip__shuffle-btn,
+.poem-strip__reset-btn {
   margin-top: 10px;
   margin-left: 6px;
 }
