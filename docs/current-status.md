@@ -1,13 +1,13 @@
-# mini-arcade · 持续运行状态（2026-12-27 13:00）
+# mini-arcade · 持续运行状态（2026-12-27 13:30）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`92660d1`（v21.67）；docs 最新见 git log。
+- 最新代码 commit：`dc574fa`（v21.68）；docs 最新见 git log。
 - 2026-12-27 今日诗签：芳草已云暮 /《章台夜思》/ 韦庄（8 行；宋词并入后日签重算）。
-- 主包：`index-BzWxwfIm.js`；**260 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
+- 主包：`index-BhDQKz7X.js`；**261 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`（都服务 `dist`；不要重启/HMR）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）。

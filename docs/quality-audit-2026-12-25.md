@@ -341,3 +341,8 @@
 - `scripts/data/build_songci_data.mjs` 从公开宋词库筛出 26 首全篇 5/7 言、与现有 313 首零重复的宋词（陆游《卜算子》、苏轼《卜算子》、晏殊/欧阳修《浣溪沙》等），生成 `src/logic/songci-data.js`。
 - `POEMS` = 手写经典 + 26 宋词 + 285 唐诗 = 339；`feihua` 字池加入宋词 5 言句（60 行）；`daily-poem` 重新生成 31 条；meta/README/data-sources 计数同步 339（285 唐 + 26 宋词）。
 - 测试 260 pass；build precache OK 21 assets；poem 339 / songci 26 / keyword 花 pool 22。待独立 QA 抽检宋词题目与飞花令。
+
+### v21.68：补飞花令宋词字池
+
+- v21.67 QA 发现 feihua.js 仍 import 旧 `GENERATED_POEMS`（宋词只进 POEMS）；v21.68 补 `SONGCI_POEMS` 并入 LINE_POOL，加单测 `feihuaLinePool('桥')` 含陆游《卜算子》「驿外断桥边」。
+- 复测：合并 5 言句 1153 行 = 1093 唐 + 60 宋词；经 FEIHUA_KEYWORDS 可达 584 行含宋词 29 行；2 万次模拟宋词 round 4.3%；真抽到陈克《菩萨蛮》8 行，reveal/朗读/下一句 cancel 正常；0 console error。261 tests。证据 `.artifacts/v2167-songci/`、`.artifacts/v2168-feihua-songci/`。
