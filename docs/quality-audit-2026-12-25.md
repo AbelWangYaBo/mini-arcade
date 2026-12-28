@@ -449,3 +449,8 @@
 - 美术：mmx 生成 12 张神兽图（1024² → 256² webp，合计约 80 KB）落盘 `public/assets/primal/creatures/`，SW v8 预缓存；提示词记入 `docs/art-prompts.md`。
 - 单测重写 15 项（259 pass）；QA（`.artifacts/v2185-primal-evolution/`）：初始 3 只微尘菌 / 目标「还差 2 阶」/ 图鉴 1/12；点选合体 微尘菌→单细胞 +40；拖拽合体 单细胞→绿藻球 +90（修掉 `<img>` 原生拖拽触发 pointercancel 的 bug：`draggable=false` + `pointer-events:none` + pointerdown preventDefault）；不同阶 toast「要两只同阶神兽才能合体」；过关「试炼通过！」+ 三选一祝福进入第 2 试炼；发现神兽 12→11、格子 3→4；第 11 试炼 Lv.8 小猿猴→太空殖民者（还差 4 阶、发现 24、16 露珠）；第 20 试炼 Boss 星海王座（2 只太空殖民者）；满盘失败「棋盘被填满了」、无同阶失败「没有可合体的同阶了」；离线 1 小时 → +24 露珠 toast、能量 12→36；320 `docSW=320`、棋盘 262²、格子 60²、图 50² 全部加载；0 console error / 0 失败请求。
 - 构建部署 `index-BId8r0Hq.js` + `primal-CJVLAFWn.js`，SW v8；Pages 复核。
+
+### v21.86：A2A watcher 修复 + SW v8 冷缓存离线复测
+
+- A2A watcher 自 2026-12-28 02:55 起持续 `watch_error: Server returned an error response`（`state` 被写成 error）。定位：raw curl initialize 200，但 bundled fastmcp/mcp SDK 的 initialize 拿到 `MCPError -32603`（SDK 与 mcp-agent-mail 4.2.4 不兼容）；且 LAN 仅接受 config token、房间 registration_token 被 401。处理：新增 `.a2a-tmp/a2a_rpc.py`（stdlib raw JSON-RPC tools/call，stateless，带 `Authorization: Bearer CONFIG.token`），两个 watcher 改用 `call_tool`；把 state 重置到已处理位置（本地 #452、远程 #454）后重启；6 个服务进程齐全，本地/远程 state 均 `status=ok`。远程向 BlueLake 发新版通知 #455 成功；本地向 Windows-Worker 发送被 server 新角色名校验拒绝（`Windows-Worker` 为旧角色名，非生成式名），已记录为外部限制。
+- 离线：新 Chrome profile（31339）冷缓存首开首页 → SW v8 缓存 71 条、manifest 21 项 + 24 张新图全在；断网重载 19/19 挂载、0 失败请求；原始超进化 16 格/3 图/规则/12 图鉴，一键挪车 5 车/5 司机图/章节横幅均离线成功。证据 `.artifacts/v2186-pwa-offline/smoke.json`。
