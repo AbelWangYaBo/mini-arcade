@@ -480,4 +480,5 @@
 - UI：`src/games/primal.js` + `src/styles/primal-v3.css`：2.5D 战场（视差背景、3D 黏土角色、血条、飘字、投射物、掉落物、Boss、战吼、陨石、受击/死亡/攻击动画）；5×4 CSS 立体黏土方块；托盘/购买/刷新/回收/拖拽/点选；侧栏战役/增益/玩法/贴士；增益三选一、时代进化、失败、通关、离线、部落进化（兵种/营地/图腾/时代图鉴/重置）弹层；320 响应式与面板滚动。
 - 美术：mmx 生成 30 张（10 兵种、5 敌人 + 时空恶霸、5 战场、5 建筑、3 货币图标、1 封面）；`scripts/chroma-key.mjs` 纯 Node 绿幕抠透明；`docs/art-prompts.md` 记录提示词。
 - QA（`.artifacts/v2200-primal-idle/`）：初始/战斗/战吼/拾取/购买/拖拽放置/锁格/拖拽合体/回收/陨石/三选一/强敌/跳过/Boss 80/时代进化/青铜-封建-蒸汽-星际背景/失败重整/部落进化升级/离线/999 通关/重置/每日/旧微尘合体/首页 20 卡/320 布局与点选放置全部通过；0 console error / 0 失败请求。旧 `primal-CFtAEJU3.js` 报错为构建前残留页，新构建复测无报错。
-- 构建 `index-Bh3C7uB-.js` + `primal-BgMuK4VG.js` + `merge-CrKPw7mL.js`，SW v12；Pages 复核。
+- 离线：全新 Chrome profile 冷缓存首开首页 → SW v12 缓存 103 条（manifest 22 项 + 30 张原始超进化素材 + 12 张微尘合体神兽图 + 封面/司机/章节全在）→ 断网重载 20/20 挂载；原始超进化离线战斗 10.5s（3 友 2 敌、背景/角色图全加载）、微尘合体 16 格/3 神兽图加载；0 失败请求。证据 `.artifacts/v2200-primal-idle/offline.json`。
+- 构建 `index-Bh3C7uB-.js` + `primal-BgMuK4VG.js` + `merge-CrKPw7mL.js`，SW v12；Pages 复核：线上初始 20 格/4 锁/1 方块、debugStep 7s 2 友 2 敌、微尘合体 16 格、首页 20 卡/20 徽章、0 console error。
