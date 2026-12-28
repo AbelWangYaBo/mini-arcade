@@ -1,13 +1,13 @@
-# mini-arcade · 持续运行状态（2026-12-31 14:20）
+# mini-arcade · 持续运行状态（2026-12-31 14:25）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`3364304`（v21.85 原始超进化 按调研重做：拖拽合体 + 12 阶进化 + 离线露珠 + mmx 神兽图）；docs 最新见 git log。
+- 最新代码 commit：`c6cc3a1`（v21.88 水排序 冰封管 / 迷雾管 / 检查站 / 1–3 星集星）；docs 最新见 git log。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
-- 主包：`index-BId8r0Hq.js`；**259 tests pass**；19 款 / 95 成就；SW v9；`pnpm build` 带 precache 自检。
+- 主包：`index-CezMJMNr.js`（`watersort-FEchso_C.js`）；**263 tests pass**；19 款 / 95 成就；SW v10；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`；LAN `http://192.168.1.184:5178/`、`:5180/`（2026-12-28 02:53 已恢复并绑 `0.0.0.0`，服务 `dist`）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）；2026-12-28 10:16 修复：fastmcp/mcp SDK 与 mcp-agent-mail 4.2.4 的 initialize 不兼容（MCPError -32603），watcher 改用 `.a2a-tmp/a2a_rpc.py` raw JSON-RPC 并重启，本地/远程 state 均 `status=ok`；远程已向 BlueLake 发新版通知（#455），本地向 Windows-Worker 发送被 server 的角色名校验拒绝（旧房间名 `Windows-Worker` 不符合新命名规则），暂只能等对方主动拉取/经 BlueLake 转达。
@@ -23,7 +23,7 @@
   3. **飞花令**：`#/play/idiom?mode=feihua`（5×5 字阵连五言诗；5 句；提示下一步；每日）
   4. **成语接龙**：`#/play/idiom?mode=jielong`（4 选 1 首尾相接；6 棒；挑战 60s/轻松 70s；累计连对分；每日）
 - 首页：编辑精选（marble/primal/watersort）→ FRESH MODES 3 卡（汉兜/飞花令/接龙）→ 今日诗签（31 条日签）→ 后续区块。
-- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v9**；19 张封面 + 12 张一键挪车司机/章节图 + 12 张原始超进化神兽图 + 全部 hashed JS/CSS chunk（构建 manifest 21 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，19 款全游戏离线挂载 19/19 通过（v21.86 复测 19/19、SW v8 缓存 71 条，神兽图/挪车图离线全部加载；v21.87 仅换封面并升 SW v9）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
+- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v10**；19 张封面 + 12 张一键挪车司机/章节图 + 12 张原始超进化神兽图 + 全部 hashed JS/CSS chunk（构建 manifest 21 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，19 款全游戏离线挂载 19/19 通过（v21.86 复测 19/19、SW v8 缓存 71 条，神兽图/挪车图离线全部加载；v21.87 换封面升 SW v9；v21.88 水排序升 SW v10）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
 
 ## 最近质量修复（320 窄屏）
 
@@ -75,6 +75,13 @@
 - 同步更新 `docs/screenshots/primal.webp`（新版拖拽合体界面）、`home-desktop.webp`、`home-mobile.webp`；SW 升 v9 让旧客户端刷新封面缓存。
 - 构建 `index-BId8r0Hq.js` 不变（仅静态图与 SW 变更）；`precache OK 21 assets, sw.js v9`。
 
+### v21.88：水排序 冰封管 / 迷雾管 / 检查站 / 1–3 星集星
+
+- 逻辑：`waterSortSpecialConfig`（第 1–4 关纯基础盘；第 5 关起每 5 关检查站保证 1 根冰封管；第 10 关起迷雾管；每 25 关冰雾挑战 = 1 冰封 + 1 迷雾）；`applyWaterSortSpecials` 在生成后按确定性 rng 分配，不改变解法与参考步数；`waterSortBreakIce` / `waterSortRevealFog` 纯函数；`waterSortStars(moves, par)`（≤ 参考步数 3 星、≤ 1.5 倍 2 星、否则 1 星）；`cloneWaterSortState` 保留 frozen/fog。
+- UI：冰封管显示冰晶 + 雪花钱 + 「冰封」标签，迷雾管显示磨砂 + 「? 迷雾」遮住颜色；先点一下破冰 / 揭晓（不移动液体、不计步），再点才选中/倒水；选中别的管时点到冰封/迷雾管也只会破冰/揭晓而不会倒水；提示会先提示破冰/揭晓；右侧新增「星星」统计，结算卡显示本盘 1–3 星、参考步数、历史最佳，并按 mode:level 存 `arcade-watersort-stars`；玩法步骤补第 05 条。
+- 单测 +4（263 pass）；独立 Chrome QA（`.artifacts/v2188-watersort-specials/`）：第 5 关冰封管破冰（moves 0）/ 选中其他管时点冰封只破冰 / 破冰后选中倒水 moves 1；第 25 关冰封 + 迷雾（破冰 + 揭晓 / 选中其他管时点迷雾只揭晓 / 揭晓后倒水 moves 1）；debugSolve 第 1 关 11 步 = par → ★★★、星星 3、刷新后仍 3；320 docSW=320、右侧 4 列统计 252 宽、冰/雾覆盖层都在试管边界内；0 console error / 0 失败请求。
+- 构建 `index-CezMJMNr.js` + `watersort-FEchso_C.js`，SW v10。
+
 ## 2026-12-26 新增
 
 - **今日诗签**：首页 `#daily-poem`，31 条日签按日期稳定选句；可「展开全诗」「复制诗签」「朗读诗签」（浏览器 speechSynthesis，离页自动停）、「收藏诗签」、「换一签 / 回到今日」；档案区「我的诗签」可回看/朗读/复制/取消收藏（本机 key `arcade-poem-favs`）；`scripts/data/build_daily_poem.mjs` 生成；255→257 tests。
@@ -86,7 +93,7 @@
 ## 其他已做
 
 - 弹珠：一球多橙连击、最后一颗慢镜头 +150。
-- 水排序：999 关颜色曲线、9 色 11 管。
+- 水排序：999 关颜色曲线、9 色 11 管；v21.88 冰封管 / 迷雾管 / 检查站 / 冰雾挑战 + 1–3 星集星。
 - 原始超进化：v21.85 按调研重做——拖拽/点选两只同阶合体、12 阶进化链（微尘菌→太空殖民者）、自动露珠 + 发现神兽、999 试炼 + 三选一祝福 + 每 10 试炼 Boss、离线露珠、12 张 mmx 神兽图。
 - 三张 Blender 新封面（matchpark/robot/parking）；编辑精选；首页 3 卡。
 
@@ -95,7 +102,7 @@
 - **320 全游戏结算卡扫雷**：已完成（16 款 + 先前 modes）；修了 robot/jump/parking/primal-fail；见 v21.38/39；320 顶栏、首页顶栏、首页 3 卡/4 tab 也已通过（v21.41/43）。当前无已知阻塞项。
 - 原始超进化：v21.85 已按调研重做；后续可补点击生物掉金币/购买新生物/战斗占地的放置挂机层，以及按 12 阶新神兽更新封面。
 - 一键挪车：司机、章节（v21.83）、冰封车/问号车/检查站/BOSS（v21.84）已补；隧道、红绿灯、倒计时警报、独立无尽模式仍缺。
-- 水排序：冰封管、锁瓶、雾遮颜色、集星与独立成就仍缺（调研《水排序挑战》有）。
+- 水排序：v21.88 已补冰封管、迷雾管、检查站、冰雾挑战与 1–3 星集星；锁瓶（按条件解锁试管）与独立成就仍缺。
 - BGM：`mmx` 1.0.31 实测无 `music` 子命令；需换 music 通道或正版素材库。
 - 音频：`mmx` 1.0.31 CLI 无 `music` 子命令，BGM 暂缓；现有 WebAudio SFX 保留（见 `docs/requirements.md`）。
 - 旧弱项游戏：无敌消除/进化小兵/小人大作战/火眼金睛等，按质量优先不平均投入。

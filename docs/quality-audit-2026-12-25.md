@@ -461,3 +461,12 @@
 - 原始超进化封面：mmx 生成「12 阶进化游行」插画（微尘菌→…→太空殖民者），替换旧 6 阶神兽封面；一键挪车封面：mmx 生成「小动物司机车队 + 箭头 + 出口」插画，替换旧 Blender 无司机封面。提示词记入 `docs/art-prompts.md`。
 - 截图：`docs/screenshots/primal.webp` 换成新版拖拽合体界面；`home-desktop.webp` / `home-mobile.webp` 重新截取（390×844）。
 - SW v9（让旧客户端刷新封面缓存）；构建 `index-BId8r0Hq.js` 不变，precache 21 assets。
+
+
+### v21.88：水排序 冰封管 / 迷雾管 / 检查站 / 1–3 星集星
+
+- 调研对照：《水排序挑战》有冰封管、锁瓶、雾遮颜色、通关集星与成就；v21.88 先落地冰封管、迷雾管、检查站/冰雾挑战、1–3 星集星。
+- 逻辑：`waterSortSpecialConfig`（1–4 关无特殊；第 5 关起每 5 关检查站必出 1 冰封；第 10 关起迷雾；每 25 关 1 冰封 + 1 迷雾）；`applyWaterSortSpecials` 确定性分配且不改解法/参考步数；`waterSortBreakIce` / `waterSortRevealFog` 纯函数；`waterSortStars(moves, par)`；clone 保留 frozen/fog。
+- UI：冰封管（冰晶 + 雪花钱 + 「冰封」）与迷雾管（磨砂 + 「? 迷雾」遮色）；先点破冰/揭晓、再点选中/倒水；选中其他管时点特殊管不会误倒；提示先提示破冰/揭晓；右侧「星星」、结算卡星级/参考步数/历史最佳、`arcade-watersort-stars` 持久化；玩法第 05 条。
+- 单测 +4 → 263 pass；QA（`.artifacts/v2188-watersort-specials/`）：第 5 关破冰 moves 0、选中其他管时点冰封只破冰、破冰后倒水 moves 1；第 25 关冰+雾（揭晓 moves 0、选中其他管时点迷雾只揭晓、揭晓后倒水 moves 1）；第 1 关 debugSolve 11 步 = par → ★★★、星星 3、刷新持久化；320 `docSW=320`、4 列统计 252 宽、冰/雾覆盖层均在试管内；0 console error / 0 失败请求。
+- 构建 `index-CezMJMNr.js` + `watersort-FEchso_C.js`，SW v10；Pages 复核。
