@@ -142,3 +142,13 @@ Wide banner illustration of {主题描述}; modern tactile clay diorama, soft st
 ```
 
 主题描述：晨光停车场（a cozy miniature parking lot at dawn, rows of rounded toy cars in cream and terracotta, soft golden morning sunlight, small trees and a little parking sign, distant hills, warm cream and moss green palette）、森林木屋（a cozy miniature forest clearing with a small wooden cabin and a little parking area, tall pine trees, ferns and mossy ground, soft afternoon light, warm cream and moss green palette）、海边小镇（a pastel seaside town parking area with rounded toy cars, calm sea, a tiny lighthouse and sailboats in the distance, soft morning light, cream, sage green and coral palette）、夜市灯火（a warm evening night market parking area with glowing paper lanterns, tiny stalls and string lights, rounded toy cars, soft twilight blue and amber palette）。
+
+## 原始超进化 · 12 阶神兽图（2026-12-28，mmx MiniMax-H3-Image）
+
+12 张 1024×1024，落盘为 `public/assets/primal/creatures/creature-{1..12}.webp`（256×256，q85）。统一模板：
+
+```text
+Cute chibi {角色描述}, soft clay and vinyl toy style, matte material, soft studio lighting, warm cream background, terracotta and moss green accents, centered character, front view, adorable big eyes, no text, no letters, no logos, no watermark, square composition
+```
+
+角色描述：微尘菌（a tiny cute fuzzy microbe germ with little flagella and two shiny eyes, pale green and cream）、单细胞（a cute round translucent single-cell creature with a glowing nucleus and tiny cilia, jade green and cream）、绿藻球（a cute round fuzzy moss-green algae ball with a tiny leaf sprout and two shiny eyes）、小水母（a cute tiny translucent jellyfish with a soft glowing bell and little tentacles, pale blue and lavender）、小鱼苗（a cute tiny round orange fish fry with big shiny eyes and a little tail, coral orange and cream）、小青蛙（a cute round green frog with big shiny eyes and a tiny smile, moss green and cream）、小蜥蜴（a cute round orange lizard with a little crest and big shiny eyes, terracotta and moss green）、小猿猴（a cute baby ape with big round ears and a tiny leaf on its head, warm brown and cream）、原始人（a cute chibi caveman with a fur tunic and a tiny bone hairpin, holding a small glowing torch, warm brown and terracotta）、现代人（a cute chibi modern person with a little backpack and headphones, holding a tiny plant, cream and moss green）、电子人（a cute chibi cyborg with one glowing blue robotic arm and tiny circuit lines, teal and cream）、太空殖民者（a cute chibi space colonist in a rounded astronaut helmet with a tiny flag and a small sprout, teal, cream and gold）。

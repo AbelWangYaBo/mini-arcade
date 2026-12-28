@@ -1,13 +1,13 @@
-# mini-arcade · 持续运行状态（2026-12-31 14:05）
+# mini-arcade · 持续运行状态（2026-12-31 14:10）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`9e35af0`（v21.84 一键挪车 冰封车/问号车/检查站/Boss）；docs 最新见 git log。
+- 最新代码 commit：`3364304`（v21.85 原始超进化 按调研重做：拖拽合体 + 12 阶进化 + 离线露珠 + mmx 神兽图）；docs 最新见 git log。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
-- 主包：`index-fAOpjWmH.js`；**272 tests pass**；19 款 / 95 成就；SW v7；`pnpm build` 带 precache 自检。
+- 主包：`index-BId8r0Hq.js`；**259 tests pass**；19 款 / 95 成就；SW v8；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`；LAN `http://192.168.1.184:5178/`、`:5180/`（2026-12-28 02:53 已恢复并绑 `0.0.0.0`，服务 `dist`）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`，2026-12-28 02:53 已恢复）；Agent Mail 已恢复。
@@ -23,7 +23,7 @@
   3. **飞花令**：`#/play/idiom?mode=feihua`（5×5 字阵连五言诗；5 句；提示下一步；每日）
   4. **成语接龙**：`#/play/idiom?mode=jielong`（4 选 1 首尾相接；6 棒；挑战 60s/轻松 70s；累计连对分；每日）
 - 首页：编辑精选（marble/primal/watersort）→ FRESH MODES 3 卡（汉兜/飞花令/接龙）→ 今日诗签（31 条日签）→ 后续区块。
-- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v7**；19 张封面 + 12 张一键挪车司机/章节图 + 全部 hashed JS/CSS chunk（构建 manifest 21 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，19 款全游戏离线挂载 19/19 通过（v21.72 最新包复测 19/19、SW 47 条）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
+- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v8**；19 张封面 + 12 张一键挪车司机/章节图 + 12 张原始超进化神兽图 + 全部 hashed JS/CSS chunk（构建 manifest 21 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，19 款全游戏离线挂载 19/19 通过（v21.72 最新包复测 19/19、SW 47 条）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
 
 ## 最近质量修复（320 窄屏）
 
@@ -57,6 +57,13 @@
 - 单测新增 3 项（特殊车配置、生成与确定性、破冰/揭晓状态转移），总 **272 pass**；Chrome 1440/320 QA 0 console error；证据 `.artifacts/v2184-parking-specials/`。
 - 仍缺：隧道、红绿灯、倒计时警报与独立无尽模式入口。
 
+### v21.85：原始超进化 按调研重做（拖拽合体 + 12 阶进化链 + 离线露珠）
+
+- 起因：用户指出「原始超进化」做出来的和调研不是一回事。复核 `docs/research.md` / `docs/research-2026-12-25.md` 与 66 街机《菜鸡超进化》资料后确认：调研的规则是「拖拽两只同阶生物合体、自动产出金币、关卡三选一 buff、离线收益、从单细胞/原始人一路进化到未来形态」，而 v21 的实现是「只能滑一格 + 相邻自动合并」的滑动解谜，且只有 6 阶幻想神兽。
+- 重做：`primalMergePair` 拖拽/点选两只同阶合体（目标格升一阶、来源格清空）；`spawnPrimalWithUpgrades` 在任意空格召唤当前试炼初始阶神兽；`primalFailReason` 改为「棋盘满且无同阶对 / 发现用完且无同阶对」；12 阶进化链（微尘菌→单细胞→绿藻球→小水母→小鱼苗→小青蛙→小蜥蜴→小猿猴→原始人→现代人→电子人→太空殖民者）；11 个手写试炼 + 回响 + 每 10 试炼 Boss「星海王座」；`primalOfflineBonus` 离线露珠（5 分钟起，每 5 分钟 +2，封顶 40）；`findPrimalMergeMove` 提示改找最佳合体对。
+- 美术：`mmx image generate --model MiniMax-H3-Image` 生成 12 张神兽图（1024² → 256² webp），落盘 `public/assets/primal/creatures/`，提示词见 `docs/art-prompts.md`；SW v8 预缓存。
+- 单测重写为 15 项（259 pass 总量）；独立 Chrome QA 1440/320：点选合体、拖拽合体（修掉 `<img>` 原生拖拽导致 pointercancel 的 bug）、不同阶 toast、过关三选一、发现神兽、第 11/20 试炼、满盘失败、无同阶失败、离线 +24 露珠 toast、320 无溢出，0 console error；证据 `.artifacts/v2185-primal-evolution/`。
+
 ## 2026-12-26 新增
 
 - **今日诗签**：首页 `#daily-poem`，31 条日签按日期稳定选句；可「展开全诗」「复制诗签」「朗读诗签」（浏览器 speechSynthesis，离页自动停）、「收藏诗签」、「换一签 / 回到今日」；档案区「我的诗签」可回看/朗读/复制/取消收藏（本机 key `arcade-poem-favs`）；`scripts/data/build_daily_poem.mjs` 生成；255→257 tests。
@@ -69,13 +76,13 @@
 
 - 弹珠：一球多橙连击、最后一颗慢镜头 +150。
 - 水排序：999 关颜色曲线、9 色 11 管。
-- 原始超进化：相邻同阶自动合并/连锁；合并预览（v21.20/21）；提示一步（v21.29/30）；连锁进化路径 toast（`连锁 ×N · 叶耳兽 → 火尾狐 · +分`）、侧栏「最高神兽 / 本局最佳连锁」、目标引导（`还差 N 阶` / `还差 N 只` / `已达成`）（v21.82）。
+- 原始超进化：v21.85 按调研重做——拖拽/点选两只同阶合体、12 阶进化链（微尘菌→太空殖民者）、自动露珠 + 发现神兽、999 试炼 + 三选一祝福 + 每 10 试炼 Boss、离线露珠、12 张 mmx 神兽图。
 - 三张 Blender 新封面（matchpark/robot/parking）；编辑精选；首页 3 卡。
 
 ## 待做 / 可继续
 
 - **320 全游戏结算卡扫雷**：已完成（16 款 + 先前 modes）；修了 robot/jump/parking/primal-fail；见 v21.38/39；320 顶栏、首页顶栏、首页 3 卡/4 tab 也已通过（v21.41/43）。当前无已知阻塞项。
-- 原始超进化：连锁反馈与目标进度已补齐（v21.82）；后续可再做连锁音效分层或 Boss 专属演出。
+- 原始超进化：v21.85 已按调研重做；后续可补点击生物掉金币/购买新生物/战斗占地的放置挂机层，以及按 12 阶新神兽更新封面。
 - 一键挪车：司机、章节（v21.83）、冰封车/问号车/检查站/BOSS（v21.84）已补；隧道、红绿灯、倒计时警报、独立无尽模式仍缺。
 - 水排序：冰封管、锁瓶、雾遮颜色、集星与独立成就仍缺（调研《水排序挑战》有）。
 - BGM：`mmx` 1.0.31 实测无 `music` 子命令；需换 music 通道或正版素材库。

@@ -441,3 +441,11 @@
 - 单测新增 3 项（特殊车配置、生成/确定性/可解、破冰与揭晓状态转移且不改出口判定），总 **272 pass**。
 - QA（`.artifacts/v2184-parking-specials/`）：第 1 关无特殊车；第 5 关「冰封检查站 · 1 辆冰封车」，点冰封车 →「冰层碎了！再点一次让小兔驶出」+ 状态变「已破冰」，再点 →「小兔开走了！还剩 4 辆」；第 40 关「冰封 BOSS · 2 辆冰封车 + 1 辆问号车」，问号车 `?` →「问号揭开：小狗的箭头向下」→ aria-label 恢复方向；320 `docSW=320`、note 139px 在面板内、冰层 34×75 在车内；0 console error / 0 失败请求。
 - 构建部署 `index-fAOpjWmH.js` + `parking-CXHT6zns.js`，SW v7；Pages 复核。
+
+### v21.85：原始超进化 按调研重做（拖拽两只同阶合体 + 12 阶进化链 + 离线露珠 + mmx 神兽图）
+
+- 起因：用户指出原始超进化「做出来的和调研不是一个东西」。对照 `docs/research.md` 与 66 街机《菜鸡超进化》资料：调研规则是拖拽两只同阶生物合体、自动产出金币、关卡三选一 buff、离线收益、从单细胞/原始人一路进化到未来；v21 却做成了「只能滑一格 + 相邻自动合并」的滑动解谜，且只有 6 阶幻想神兽。
+- 重做逻辑：`primalMergePair`（拖拽/点选两只同阶 → 目标格升一阶、来源格清空）、`spawnPrimalWithUpgrades`（任意空格召唤当前试炼初始阶）、`primalFailReason`（满盘且无同阶对 / 发现用完且无同阶对）、12 阶进化链（微尘菌→单细胞→绿藻球→小水母→小鱼苗→小青蛙→小蜥蜴→小猿猴→原始人→现代人→电子人→太空殖民者）、11 个手写试炼 + 回响 + 每 10 试炼 Boss「星海王座」、`primalOfflineBonus`（5 分钟起，每 5 分钟 +2，封顶 40）、`findPrimalMergeMove` 找最佳合体对。
+- 美术：mmx 生成 12 张神兽图（1024² → 256² webp，合计约 80 KB）落盘 `public/assets/primal/creatures/`，SW v8 预缓存；提示词记入 `docs/art-prompts.md`。
+- 单测重写 15 项（259 pass）；QA（`.artifacts/v2185-primal-evolution/`）：初始 3 只微尘菌 / 目标「还差 2 阶」/ 图鉴 1/12；点选合体 微尘菌→单细胞 +40；拖拽合体 单细胞→绿藻球 +90（修掉 `<img>` 原生拖拽触发 pointercancel 的 bug：`draggable=false` + `pointer-events:none` + pointerdown preventDefault）；不同阶 toast「要两只同阶神兽才能合体」；过关「试炼通过！」+ 三选一祝福进入第 2 试炼；发现神兽 12→11、格子 3→4；第 11 试炼 Lv.8 小猿猴→太空殖民者（还差 4 阶、发现 24、16 露珠）；第 20 试炼 Boss 星海王座（2 只太空殖民者）；满盘失败「棋盘被填满了」、无同阶失败「没有可合体的同阶了」；离线 1 小时 → +24 露珠 toast、能量 12→36；320 `docSW=320`、棋盘 262²、格子 60²、图 50² 全部加载；0 console error / 0 失败请求。
+- 构建部署 `index-BId8r0Hq.js` + `primal-CJVLAFWn.js`，SW v8；Pages 复核。
