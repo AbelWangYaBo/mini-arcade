@@ -165,3 +165,17 @@ Premium indie game cover illustration, a whimsical evolution parade on a warm cr
 ```text
 Premium indie game cover illustration, a miniature top-down toy parking lot puzzle with rounded clay cars in jade, cream, terracotta and lavender, each car driven by a cute tiny animal driver (bear, rabbit, cat, puppy, fox, red panda), bold directional arrows on the car roofs, one coral car zooming out through a glowing exit gate, tidy parking grid lines, tiny traffic cones and fallen leaves, modern tactile clay diorama, soft studio lighting, warm cream and moss green palette, macro toy photography, no text, no letters, no logos, no watermark, no UI, 3:2 composition
 ```
+
+
+## 原始超进化 v22.0 · 放置合成自动战斗素材（2026-12-28，mmx MiniMax-H3-Image）
+
+生成脚本：`.artifacts/v2200-primal-idle/gen-assets.mjs`（可重跑，`--only` 指定单个素材）；角色/建筑用纯绿幕生成后经 `node scripts/chroma-key.mjs in.png out.png --pad 12` 抠成透明 PNG，再用 `cwebp` 转 WebP。完整提示词在脚本里，核心模板：
+
+- **兵种/敌人/Boss（透明，1024² → 高 512 WebP）**：`Cute chibi 3D clay and vinyl toy style, full body, side view facing right/left, <角色描述>, rounded proportions, big expressive eyes, tactile matte clay material, soft studio lighting, isolated on a perfectly flat pure solid chroma green background #00FF00, no shadow, no ground, no text, no letters, no watermark, game sprite, centered, generous margin`。
+  - 10 个兵种：原始人（石斧）、投石者（甩石索）、青铜矛兵（铜盾长矛）、弓箭手（绿兜帽拉弓）、巨斧兵（双刃巨斧）、龙战士（红金龙鳞甲 + 龙首戟）、蒸汽步枪手（黄铜护目镜 + 蒸汽步枪）、蒸汽炮手（推黄铜小炮）、电子人（青色机械臂）、太空战士（白青动力装甲 + 能量枪）。
+  - 6 个敌人：剑齿虎（朝左）、龙战士（暗红黑甲）、重甲兵（铁面狼牙棒）、蒸汽机甲（黄铜齿轮红眼）、外星虫族（紫甲绿眼）、时空恶霸 Boss（紫黑机甲 + 紫色能量锤）。
+- **5 张战场（1536×768 → 1280×640 WebP，2:1，空场）**：统一模板 `Wide side-view battlefield background for a cute <era> merge-battle game: on the far left <我方营地>, on the far right <敌方巢穴>, a wide open flat <地面> across the middle for tiny characters to fight, <环境>, tactile clay diorama and matte vinyl toy style, soft studio lighting, rich miniature detail, no characters, no people, no animals, no text, no letters, no UI, no watermark, 2:1 composition, empty center stage`。
+  - 石器：左侧石洞营地 + 篝火 + 挂肉，右侧骸骨洞穴 + 红旗，丛林与火山；青铜：左侧青铜村落 + 铜鼎 + 图腾，右侧青铜寨门 + 龙雕像；封建：左侧红柱金瓦木殿 + 灯笼，右侧敌寨门 + 石狮 + 长城；蒸汽：左侧黄铜砖工坊 + 齿轮吊机，右侧铁厂 + 烟囱 + 红灯，飞艇与钟楼；星际：左侧白青太空站 + 着陆坪，右侧紫色虫巢 + 水晶，环状行星。
+- **5 座时代建筑（透明，1024² → 高 640 WebP）**：茅草屋、青铜大殿、封建宫殿、蒸汽工厂、星际前哨；模板 `Cute 3D clay toy <建筑描述>, front three-quarter view, <配色>, isolated on a perfectly flat pure solid chroma green background #00FF00, no shadow, no ground, no text, no letters, no watermark, centered, generous margin`。
+- **3 个货币图标（透明，1024² → 宽 160 WebP）**：烤肉腿（肉）、金币（金币）、紫色进化晶（进化晶）。
+- **封面（1536×1024 WebP）**：8 个黏土角色（原始人/投石者/青铜矛兵/龙战士/蒸汽步枪手/黄铜炮/电子人/太空战士）从时空传送门冲向紫黑机甲 Boss，左侧火山、右侧未来城市。
