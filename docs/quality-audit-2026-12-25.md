@@ -509,5 +509,5 @@
 - 离线：SW v15，冷缓存 133 条（27 JS/CSS + 16 角色 + 10 基地 + 2D），20/20 挂载，原始超进化离线 3D 正常（436 calls / 58fps）。
 - 构建：`index-CPgk93x4.js` + `primal-BGB_EFHs.js` + `primal-3d-rjOI_wdH.js` + three chunks + `merge-mouhTUF8.js`；SW v15；Pages 复核。
 - 边界：Boss 震击全局伤害而非范围判定；基地低模黏土风；无骨骼/无 Draco；树/石/粒子程序化。
-- 远程复测：BlueLake v22.2 待发/待复测。
+- 远程复测：BlueLake v22.2 已发通知（#467），待复测。
 
