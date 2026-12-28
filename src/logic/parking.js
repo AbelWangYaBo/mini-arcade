@@ -470,7 +470,7 @@ export function createParkingLevel(mode = 'easy', levelIndex = 0, rng = Math.ran
     const withinClearable = clearableCount >= cfg.minClearable && clearableCount <= cfg.maxClearable;
     const hasBlocked = count < 5 || clearableCount < count;
     if (fullEnough && count === cfg.cars && withinClearable && hasBlocked) {
-      return { ...level, clearableAtStart: clearableCount };
+      return applyParkingSpecials({ ...level, clearableAtStart: clearableCount }, rng);
     }
     const score = layoutScore(candidate, cfg);
     if (score > bestScore) {
@@ -480,14 +480,97 @@ export function createParkingLevel(mode = 'easy', levelIndex = 0, rng = Math.ran
   }
 
   if (best && best.level.cars.length >= Math.min(cfg.cars, 4)) {
-    return { ...best.level, clearableAtStart: best.clearableCount };
+    return applyParkingSpecials({ ...best.level, clearableAtStart: best.clearableCount }, rng);
   }
-  return { ...fallbackParkingLevel(canonicalMode, index), clearableAtStart: 2 };
+  return applyParkingSpecials({ ...fallbackParkingLevel(canonicalMode, index), clearableAtStart: 2 }, rng);
 }
 
 /** 把 0–998 的关卡号安全地夹到范围内。 */
 export function parkingClampLevel(levelIndex) {
   return clampInt(levelIndex, 0, PARKING_LEVEL_TOTAL - 1);
+}
+
+/* ------------------------------------------------------------------ */
+/* 特殊车：冰封车 / 问号车 / 检查站                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 某关的特殊车配置：
+ * - 第 1–4 关保持纯基础车，先把规则学会；
+ * - 第 5 关起，每 5 关一个「冰封检查站」，保证至少 1 辆冰封车；
+ * - 第 10 关起出现问号车；第 40 关起每 40 关一个「冰封 BOSS」（2 冰封 + 1 问号）；
+ * - 普通关按关卡进度缓慢提高冰封/问号车概率，封顶后不再上涨。
+ */
+export function parkingSpecialConfig(levelIndex = 0) {
+  const index = parkingClampLevel(levelIndex);
+  const level = index + 1;
+  const frozenChance = index < 4 ? 0 : Math.min(0.28, 0.08 + (index - 4) * 0.003);
+  const mysteryChance = index < 9 ? 0 : Math.min(0.2, 0.06 + (index - 9) * 0.002);
+  const checkpoint = level % 5 === 0;
+  const boss = level % 40 === 0;
+  return { frozenChance, mysteryChance, checkpoint, boss };
+}
+
+function applyParkingSpecials(level, rng) {
+  const cfg = parkingSpecialConfig(level.levelIndex);
+  const cars = level.cars.map((car) => ({ ...car, ice: false, hidden: false }));
+  if (!cars.length) return { ...level, cars, special: { checkpoint: false, boss: false, frozen: 0, mystery: 0 } };
+  const order = shuffleWithRng(cars.map((car) => car.id), rng);
+  const maxFrozen = Math.min(3, Math.max(1, Math.floor(cars.length / 3)));
+  const maxMystery = Math.min(2, Math.max(1, Math.floor(cars.length / 4)));
+  let frozen = 0;
+  let mystery = 0;
+  const assign = (id, kind) => {
+    const car = cars.find((item) => item.id === id);
+    if (!car || car.ice || car.hidden) return false;
+    if (kind === 'frozen') {
+      if (frozen >= maxFrozen) return false;
+      car.ice = true;
+      frozen += 1;
+      return true;
+    }
+    if (mystery >= maxMystery) return false;
+    car.hidden = true;
+    mystery += 1;
+    return true;
+  };
+
+  if (cfg.boss) {
+    assign(order[0], 'frozen');
+    assign(order[1], 'frozen');
+    assign(order[2], 'mystery');
+  } else if (cfg.checkpoint) {
+    assign(order[0], 'frozen');
+    if (cars.length >= 7 && rng() < 0.5) assign(order[1], 'mystery');
+  }
+  for (const id of order) {
+    const car = cars.find((item) => item.id === id);
+    if (!car || car.ice || car.hidden) continue;
+    if (frozen < maxFrozen && rng() < cfg.frozenChance) {
+      car.ice = true;
+      frozen += 1;
+      continue;
+    }
+    if (mystery < maxMystery && rng() < cfg.mysteryChance) {
+      car.hidden = true;
+      mystery += 1;
+    }
+  }
+  return { ...level, cars, special: { checkpoint: cfg.checkpoint, boss: cfg.boss, frozen, mystery } };
+}
+
+/** 点一下冰封车：破冰（不驶出）。返回新关卡；不是冰封车则返回 null。 */
+export function parkingBreakIce(level, carId) {
+  const car = level && level.cars ? level.cars.find((item) => item.id === carId) : null;
+  if (!car || !car.ice) return null;
+  return { ...level, cars: level.cars.map((item) => (item.id === carId ? { ...item, ice: false } : item)) };
+}
+
+/** 点一下问号车：揭晓箭头（不驶出）。返回新关卡；不是问号车则返回 null。 */
+export function parkingRevealCar(level, carId) {
+  const car = level && level.cars ? level.cars.find((item) => item.id === carId) : null;
+  if (!car || !car.hidden) return null;
+  return { ...level, cars: level.cars.map((item) => (item.id === carId ? { ...item, hidden: false } : item)) };
 }
 
 /* ------------------------------------------------------------------ */

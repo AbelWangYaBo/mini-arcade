@@ -3,6 +3,7 @@ import {
   PARKING_LEVEL_TOTAL,
   PARKING_SIZE,
   createParkingLevel,
+  parkingBreakIce,
   parkingCarPoints,
   parkingChapterFor,
   parkingClampLevel,
@@ -12,6 +13,7 @@ import {
   parkingHint,
   parkingLevelBonus,
   parkingRemoveCar,
+  parkingRevealCar,
   solveParkingLevel,
 } from '../logic/parking.js';
 import { icon } from '../lib/icons.js';
@@ -84,6 +86,7 @@ function template(modeName) {
               <div><strong id="pk-best">—</strong><span>最佳成绩</span></div>
             </div>
             <p class="panel__text">车只能顺着箭头方向开。箭头前方到边界全是空的，点一下它就会自己驶出；清空全部车辆过关。</p>
+            <p class="parking-special-note" id="pk-special-note" hidden></p>
           </section>
           <section class="panel parking-chapter" aria-labelledby="pk-chapter-name">
             <p class="panel__eyebrow">${icon('leaf', 15)} 当前章节</p>
@@ -101,6 +104,7 @@ function template(modeName) {
               <li><span>02</span><p>顺着箭头一路看到边界：中间没有别的车，点它就会开走。</p></li>
               <li><span>03</span><p>被挡住时车辆会抖一下，挡路的车会亮起；先清掉它。</p></li>
               <li><span>04</span><p>卡住就点「提示」：高亮现在能走的车，并画出绿色出口车道。</p></li>
+              <li><span>05</span><p>第 5 关起出现冰封车 / 问号车：先点一下破冰或揭晓箭头，再点一次才会驶出。</p></li>
             </ul>
           </section>
           <section class="panel panel--flat">
@@ -134,6 +138,10 @@ function carBox(car) {
 }
 
 function carMarkup(car, driver) {
+  const arrow = car.hidden ? '<span class="parking-car__mystery" aria-hidden="true">?</span>' : icon('arrow-right', 18);
+  const ice = car.ice
+    ? `<span class="parking-car__ice" aria-hidden="true"><span class="parking-car__ice-snow">${icon('snowflake', 15)}</span><span class="parking-car__ice-tag">冰封</span></span>`
+    : '';
   return `
     <span class="parking-car__rig">
       <span class="parking-car__shadow"></span>
@@ -150,8 +158,9 @@ function carMarkup(car, driver) {
         <span class="parking-car__lamp parking-car__lamp--hl parking-car__lamp--hl2"></span>
         <span class="parking-car__lamp parking-car__lamp--tl parking-car__lamp--tl1"></span>
         <span class="parking-car__lamp parking-car__lamp--tl parking-car__lamp--tl2"></span>
-        <span class="parking-car__arrow">${icon('arrow-right', 18)}</span>
+        <span class="parking-car__arrow">${arrow}</span>
       </span>
+      ${ice}
       <span class="parking-car__driver" aria-hidden="true"><img src="${driver.img}" alt="" width="160" height="160" loading="lazy" /></span>
     </span>
   `;
@@ -160,7 +169,12 @@ function carMarkup(car, driver) {
 function describeCar(car, driver) {
   const tone = TONE_NAMES[(car.id - 1) % TONE_COUNT];
   const shape = car.orientation === 'h' ? '横车' : '竖车';
-  return `第 ${car.row + 1} 行第 ${car.col + 1} 列的${driver.name}司机，${tone}色${shape}，${car.length} 格，箭头${DIR_LABEL[car.direction]}。按回车或空格尝试驶出`;
+  const special = car.hidden
+    ? '，箭头被问号遮住，点一下先揭晓'
+    : car.ice
+      ? '，被冰封住，点一下先破冰'
+      : '';
+  return `第 ${car.row + 1} 行第 ${car.col + 1} 列的${driver.name}司机，${tone}色${shape}，${car.length} 格，箭头${DIR_LABEL[car.direction]}${special}。按回车或空格尝试`;
 }
 
 function laneMarkup(car, path) {
@@ -236,6 +250,7 @@ export function mountParking(root, ctx = {}) {
     sideLeft: root.querySelector('#pk-side-left'),
     sideHints: root.querySelector('#pk-side-hints'),
     best: root.querySelector('#pk-best'),
+    specialNote: root.querySelector('#pk-special-note'),
     chapterImg: root.querySelector('#pk-chapter-img'),
     chapterName: root.querySelector('#pk-chapter-name'),
     chapterDesc: root.querySelector('#pk-chapter-desc'),
@@ -288,9 +303,12 @@ export function mountParking(root, ctx = {}) {
       `parking-car--${car.direction}`,
       `parking-car--len-${car.length}`,
       `parking-car--tone-${(car.id - 1) % TONE_COUNT}`,
+      car.ice ? 'is-ice' : '',
+      car.hidden ? 'is-hidden' : '',
     ].join(' ');
     node.dataset.carId = String(car.id);
     node.dataset.driver = driver.id;
+    node.dataset.special = car.ice ? 'ice' : car.hidden ? 'mystery' : '';
     node.style.setProperty('--rot', ROTATION[car.direction] || '0deg');
     const box = carBox(car);
     node.style.left = `${box.left}%`;
@@ -300,6 +318,15 @@ export function mountParking(root, ctx = {}) {
     node.setAttribute('aria-label', describeCar(car, driver));
     node.innerHTML = carMarkup(car, driver);
     return node;
+  }
+
+  function refreshCarNode(carId, refocus = false) {
+    const old = getCarNode(carId);
+    const car = state.cars.find((item) => item.id === carId);
+    if (!old || !car) return;
+    const fresh = createCarNode(car);
+    old.replaceWith(fresh);
+    if (refocus) fresh.focus({ preventScroll: true });
   }
 
   function buildCars() {
@@ -332,6 +359,22 @@ export function mountParking(root, ctx = {}) {
     els.sideHints.textContent = String(hintsLeft);
     const bestScore = Math.max(score, Number(ctx.getBest?.()?.score) || 0);
     els.best.textContent = bestScore > 0 ? formatScore(bestScore) : '—';
+    const special = state?.special;
+    if (els.specialNote) {
+      const remainingFrozen = state ? state.cars.filter((item) => item.ice).length : 0;
+      const remainingMystery = state ? state.cars.filter((item) => item.hidden).length : 0;
+      const parts = [];
+      if (remainingFrozen) parts.push(`${remainingFrozen} 辆冰封车`);
+      if (remainingMystery) parts.push(`${remainingMystery} 辆问号车`);
+      const prefix = special?.boss ? '冰封 BOSS' : special?.checkpoint ? '冰封检查站' : '特殊车';
+      els.specialNote.textContent = parts.length
+        ? `${prefix} · ${parts.join(' + ')}`
+        : special?.boss || special?.checkpoint
+          ? `${prefix} · 已破冰`
+          : '';
+      els.specialNote.hidden = !els.specialNote.textContent;
+      els.specialNote.dataset.kind = special?.boss ? 'boss' : special?.checkpoint ? 'checkpoint' : 'normal';
+    }
     const hintDisabled = hintsLeft <= 0 || phase !== 'playing' || paused;
     els.hintBtn.disabled = hintDisabled;
     els.hintBtn.setAttribute('aria-disabled', String(hintDisabled));
@@ -391,12 +434,24 @@ export function mountParking(root, ctx = {}) {
     const node = getCarNode(hint.carId);
     node?.classList.add('is-hint');
     if (car) els.lanes.innerHTML = laneMarkup(car, hint.path);
+    const driver = car ? parkingDriverFor(car, levelIndex) : null;
     ctx.playSfx?.('select');
-    setStatus('高亮车现在就能开走', 'hint');
+    setStatus(
+      car?.ice ? '高亮车被冰封着，先破冰' : car?.hidden ? '高亮车箭头还没揭晓' : '高亮车现在就能开走',
+      'hint',
+    );
     setHintText(
       hint.path.length
-        ? '高亮的车现在就能开走，绿色车道就是它一路空到边界的出口路线。'
-        : '高亮的车已经贴着边界，点一下就能开走。',
+        ? car?.ice
+          ? `高亮的是${driver.name}的冰封车：先点一下破冰，再点一次就会沿着绿色车道驶出。`
+          : car?.hidden
+            ? `高亮的是${driver.name}的问号车：先点一下揭晓箭头，再点一次就会沿着绿色车道驶出。`
+            : '高亮的车现在就能开走，绿色车道就是它一路空到边界的出口路线。'
+        : car?.ice
+          ? `高亮的是${driver.name}的冰封车：先点一下破冰，再点一次就会驶出。`
+          : car?.hidden
+            ? `高亮的是${driver.name}的问号车：先点一下揭晓箭头，再点一次就会驶出。`
+            : '高亮的车已经贴着边界，点一下就能开走。',
     );
     updateHud();
     hintTimer = later(() => {
@@ -421,6 +476,29 @@ export function mountParking(root, ctx = {}) {
     if (!car) return false;
     const node = getCarNode(carId);
     if (node?.classList.contains('is-leaving')) return false;
+
+    const driver = parkingDriverFor(car, levelIndex);
+    const wasFocused = Boolean(node && document.activeElement === node);
+    if (car.hidden) {
+      state = parkingRevealCar(state, carId) || state;
+      refreshCarNode(carId, wasFocused);
+      ctx.playSfx?.('sparkle');
+      setStatus(`问号揭开：${driver.name}的箭头${DIR_LABEL[car.direction]}`, 'hint');
+      setHintText('箭头露出来了，再点一次；前方畅通就会驶出。');
+      spawnFloat(car, '?');
+      updateHud();
+      return true;
+    }
+    if (car.ice) {
+      state = parkingBreakIce(state, carId) || state;
+      refreshCarNode(carId, wasFocused);
+      ctx.playSfx?.('hit');
+      setStatus(`冰层碎了！再点一次让${driver.name}驶出`, 'hint');
+      setHintText('冰封车要先破冰，再点一次才会驶出；被挡住时仍要先清掉挡路的车。');
+      spawnFloat(car, '破冰');
+      updateHud();
+      return true;
+    }
 
     const info = parkingExitInfo(state, carId);
     if (!info) return false;
@@ -449,7 +527,6 @@ export function mountParking(root, ctx = {}) {
     }
 
     clearHint();
-    const driver = parkingDriverFor(car, levelIndex);
     const next = parkingRemoveCar(state, carId);
     if (!next) return false;
     state = next;
@@ -728,6 +805,7 @@ export function mountParking(root, ctx = {}) {
         levelTotal: LEVEL_TOTAL,
         chapter: parkingChapterFor(levelIndex),
         drivers: state.cars.map((car) => parkingDriverFor(car, levelIndex).id),
+        special: state.special || null,
         score,
         hintsLeft,
         phase,

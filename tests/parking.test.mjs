@@ -10,6 +10,7 @@ import {
   PARKING_SIZE,
   createParkingBoard,
   createParkingLevel,
+  parkingBreakIce,
   parkingBlocker,
   parkingCanExit,
   parkingCarCells,
@@ -29,6 +30,8 @@ import {
   parkingModeConfig,
   parkingPlacements,
   parkingRemoveCar,
+  parkingRevealCar,
+  parkingSpecialConfig,
   solveParkingLevel,
 } from '../src/logic/parking.js';
 
@@ -476,4 +479,73 @@ test('parking drivers are deterministic per car and rotate between chapters', ()
   assert.equal(parkingDriverFor({ id: 0 }, 0).id, 'bear');
   assert.equal(new Set(PARKING_DRIVERS.map((driver) => driver.img)).size, PARKING_DRIVERS.length);
   assert.ok(PARKING_DRIVERS.every((driver) => driver.name && driver.img.startsWith('assets/parking/drivers/')));
+});
+
+test('parking specials start after level 4 with checkpoints every five and bosses every forty', () => {
+  for (let index = 0; index < 4; index += 1) {
+    const cfg = parkingSpecialConfig(index);
+    assert.equal(cfg.frozenChance, 0);
+    assert.equal(cfg.mysteryChance, 0);
+    assert.equal(cfg.checkpoint, false);
+    assert.equal(cfg.boss, false);
+  }
+  const checkpoint = parkingSpecialConfig(4);
+  assert.equal(checkpoint.checkpoint, true);
+  assert.equal(checkpoint.boss, false);
+  assert.ok(checkpoint.frozenChance > 0);
+  assert.equal(parkingSpecialConfig(9).mysteryChance > 0, true);
+  const boss = parkingSpecialConfig(39);
+  assert.equal(boss.boss, true);
+  assert.equal(boss.checkpoint, true);
+  assert.equal(parkingSpecialConfig(998).frozenChance, 0.28);
+  assert.equal(parkingSpecialConfig(998).mysteryChance, 0.2);
+  assert.equal(parkingSpecialConfig(-3).checkpoint, false);
+});
+
+test('generated levels place frozen cars at checkpoints and frozen plus mystery cars at bosses', () => {
+  const early = createParkingLevel('easy', 2, seededRng(11));
+  assert.equal(early.cars.some((car) => car.ice || car.hidden), false);
+  assert.equal(early.special.frozen, 0);
+  assert.equal(early.special.mystery, 0);
+
+  const checkpoint = createParkingLevel('easy', 4, seededRng(12));
+  assert.equal(checkpoint.special.checkpoint, true);
+  assert.equal(checkpoint.special.boss, false);
+  assert.ok(checkpoint.cars.some((car) => car.ice), 'level 5 has at least one frozen car');
+
+  const boss = createParkingLevel('easy', 39, seededRng(13));
+  assert.equal(boss.special.boss, true);
+  assert.ok(boss.cars.filter((car) => car.ice).length >= 2);
+  assert.ok(boss.cars.some((car) => car.hidden));
+  assert.equal(solveParkingLevel(boss).solved, true);
+
+  const a = createParkingLevel('standard', 44, seededRng(2026));
+  const b = createParkingLevel('standard', 44, seededRng(2026));
+  assert.deepEqual(a, b, 'special assignment is deterministic for a seeded rng');
+});
+
+test('frozen and mystery cars need one reveal tap before normal exit checks', () => {
+  const base = createParkingLevel('easy', 4, seededRng(12));
+  const frozen = base.cars.find((car) => car.ice);
+  assert.ok(frozen);
+  const broken = parkingBreakIce(base, frozen.id);
+  assert.equal(broken.cars.find((car) => car.id === frozen.id).ice, false);
+  assert.equal(base.cars.find((car) => car.id === frozen.id).ice, true, 'breakIce is pure');
+  assert.equal(parkingBreakIce(base, 999), null);
+  const thawed = { ...base, cars: base.cars.map((car) => ({ ...car, ice: false })) };
+  assert.equal(parkingBreakIce(thawed, frozen.id), null);
+  const before = parkingExitInfo(base, frozen.id);
+  const after = parkingExitInfo(broken, frozen.id);
+  assert.equal(after.canExit, before.canExit);
+  assert.equal(after.blocker?.id, before.blocker?.id);
+  assert.deepEqual(broken.solution, base.solution);
+
+  const boss = createParkingLevel('easy', 39, seededRng(13));
+  const hidden = boss.cars.find((car) => car.hidden);
+  assert.ok(hidden);
+  const revealed = parkingRevealCar(boss, hidden.id);
+  assert.equal(revealed.cars.find((car) => car.id === hidden.id).hidden, false);
+  assert.equal(boss.cars.find((car) => car.id === hidden.id).hidden, true, 'revealCar is pure');
+  assert.equal(parkingRevealCar(boss, 999), null);
+  assert.deepEqual(revealed.solution, boss.solution);
 });
