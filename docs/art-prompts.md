@@ -179,3 +179,12 @@ Premium indie game cover illustration, a miniature top-down toy parking lot puzz
 - **5 座时代建筑（透明，1024² → 高 640 WebP）**：茅草屋、青铜大殿、封建宫殿、蒸汽工厂、星际前哨；模板 `Cute 3D clay toy <建筑描述>, front three-quarter view, <配色>, isolated on a perfectly flat pure solid chroma green background #00FF00, no shadow, no ground, no text, no letters, no watermark, centered, generous margin`。
 - **3 个货币图标（透明，1024² → 宽 160 WebP）**：烤肉腿（肉）、金币（金币）、紫色进化晶（进化晶）。
 - **封面（1536×1024 WebP）**：8 个黏土角色（原始人/投石者/青铜矛兵/龙战士/蒸汽步枪手/黄铜炮/电子人/太空战士）从时空传送门冲向紫黑机甲 Boss，左侧火山、右侧未来城市。
+
+
+## 原始超进化 v22.1 · 从 mmx 2D 到 Blender + Three.js 实时 3D
+
+v22.0 的 30 张 mmx 图继续保留（封面、棋盘方块、图鉴、货币图标、2.5D 降级背景、时代/增益面板）。v22.1 起战场改为实时 3D，资产与提示词分工如下：
+
+- **角色（Blender，不是 mmx）**：`scripts/blender/primal_units.py` 用 Blender 5.3 Python 以基础体拼装 16 个低模黏土角色（10 兵种 + 5 敌人 + 时空恶霸），配色/武器/头饰/体型全部按角色配置；导出前把 30+ 小网格按材质类（clay/gloss/metal/glow）+ 顶点色合并为 2–6 个网格，武器单独保留 `Weapon` 节点。输出 `public/assets/primal3d/units/*.glb`（约 6.1 MB），预览图在 `.artifacts/v2210-primal-3d/preview/`（含 `sheet.png` 总览）。
+- **3D 场景（Three.js 程序化，无外部位图）**：`src/games/primal-3d.js` 的 `buildEnvironment()` 按 5 个时代搭 3D 场景：天空渐变 + 远山/火山/工厂剪影/行星星空、地面与道路（CanvasTexture 泥土/石砖/鹅卵石/陨石坑）、岩石/树木/草丛、阵营建筑（石洞+茅屋+篝火+图腾 / 青铜大殿+龙首寨门 / 红柱金瓦殿+石狮城关 / 砖砌工坊+齿轮+烟囱+飞艇 / 太空前哨+紫色虫巢+水晶）、旗帜/灯笼/粒子（萤火、金尘、花瓣、烟、孢子）。提示词不适用；美术方向是「暖色黏土微缩玩具」，由颜色表 `ERA_CFG` 统一控制。
+- **为什么不是「mmx 生成 3D 渲染素材」**：mmx 是 2D 生成模型，没有真实几何/相机/动画；v22.1 用 Blender 建模 + Three.js 实时渲染，角色有真实网格、可旋转、可被点、可播放攻击/受击/死亡/欢呼动画，场景有实时阴影与镜头运动。完整对比见 [docs/3d-pipeline.md](3d-pipeline.md)。

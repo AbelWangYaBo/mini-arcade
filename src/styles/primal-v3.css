@@ -2984,3 +2984,37 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------- 实时 3D 战场（Three.js + Blender GLB） ---------- */
+
+.pr-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+  background: #1a1a22;
+}
+
+.pr-battle.is-3d .pr-battle__bg {
+  display: none;
+}
+
+.pr-battle.is-3d .pr-boss,
+.pr-battle.is-3d .pr-units,
+.pr-battle.is-3d .pr-projs,
+.pr-battle.is-3d .pr-meteor-fx {
+  display: none;
+}
+
+.pr-battle.is-3d .pr-battle__shade {
+  background:
+    linear-gradient(180deg, rgba(16, 10, 6, 0.52) 0%, rgba(16, 10, 6, 0) 24%, rgba(16, 10, 6, 0) 72%, rgba(16, 10, 6, 0.56) 100%),
+    radial-gradient(95% 88% at 50% 55%, transparent 52%, rgba(10, 8, 14, 0.42) 100%);
+}
+
+.pr-battle.is-3d .pr-pickup {
+  bottom: calc(19% + var(--lane, 0) * 10.5%);
+}

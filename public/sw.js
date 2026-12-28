@@ -1,4 +1,4 @@
-const CACHE_NAME = 'four-ounces-v12';
+const CACHE_NAME = 'four-ounces-v14';
 const APP_SHELL = [
   './',
   './index.html',
@@ -51,6 +51,22 @@ const APP_SHELL = [
   './assets/merge/creatures/creature-10.webp',
   './assets/merge/creatures/creature-11.webp',
   './assets/merge/creatures/creature-12.webp',
+  './assets/primal3d/units/caveman.glb',
+  './assets/primal3d/units/slinger.glb',
+  './assets/primal3d/units/spearman.glb',
+  './assets/primal3d/units/archer.glb',
+  './assets/primal3d/units/axeman.glb',
+  './assets/primal3d/units/dragonknight.glb',
+  './assets/primal3d/units/rifleman.glb',
+  './assets/primal3d/units/cannoneer.glb',
+  './assets/primal3d/units/cyborg.glb',
+  './assets/primal3d/units/spacemarine.glb',
+  './assets/primal3d/units/sabertooth.glb',
+  './assets/primal3d/units/dragon.glb',
+  './assets/primal3d/units/brute.glb',
+  './assets/primal3d/units/mech.glb',
+  './assets/primal3d/units/alien.glb',
+  './assets/primal3d/units/tyrant.glb',
   './assets/primal/icons/icon-meat.webp',
   './assets/primal/icons/icon-coin.webp',
   './assets/primal/icons/icon-crystal.webp',

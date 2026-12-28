@@ -313,6 +313,8 @@ export function mountPrimal(root, ctx) {
   let defeatReason = 'base';
   let unitNodes = new Map();
   let projNodes = new Map();
+  let stage3d = null;
+  let stage3dLoading = false;
   let pickupNodes = new Map();
   let nodeCleanup = [];
   let lastUiSync = 0;
@@ -613,6 +615,7 @@ export function mountPrimal(root, ctx) {
     els.battle.dataset.era = String(era.id);
     els.battle.dataset.boss = battle.config.boss ? 'true' : 'false';
     els.battle.classList.remove('is-warcry');
+    if (stage3d) stage3d.setEra(battle.eraId || era.id, { boss: Boolean(battle.config.boss) });
   }
 
   function updateBattleHud() {
@@ -678,8 +681,41 @@ export function mountPrimal(root, ctx) {
     els.floats.innerHTML = '';
   }
 
+  function syncPickupsDom() {
+    const livePickup = new Set();
+    for (const pickup of battle.pickups) {
+      if (pickup.collected) continue;
+      livePickup.add(pickup.id);
+      let node = pickupNodes.get(pickup.id);
+      if (!node) {
+        node = document.createElement('button');
+        node.type = 'button';
+        node.className = `pr-pickup pr-pickup--${pickup.resource}`;
+        node.dataset.pickup = pickup.id;
+        node.setAttribute('aria-label', `拾取${pickup.resource === 'coin' ? '金币' : '肉'} ${pickup.amount}`);
+        node.innerHTML = `<img src="${pickup.resource === 'coin' ? ICON_COIN : ICON_MEAT}" alt="" draggable="false" />`;
+        els.pickups.appendChild(node);
+        pickupNodes.set(pickup.id, node);
+      }
+      node.style.setProperty('--x', pickup.x);
+      node.style.setProperty('--lane', pickup.lane);
+      node.style.setProperty('--life', pct(1 - pickup.age / pickup.ttl));
+    }
+    for (const [id, node] of [...pickupNodes.entries()]) {
+      if (livePickup.has(id)) continue;
+      node.remove();
+      pickupNodes.delete(id);
+    }
+  }
+
   function syncBattleDom() {
     if (!battle) return;
+    if (stage3d) {
+      // 实时 3D 舞台接管单位 / 投射物 / Boss；DOM 只保留可点击的掉落物和飘字。
+      stage3d.sync(battle);
+      syncPickupsDom();
+      return;
+    }
     const alive = new Set();
     for (const unit of battle.units) {
       if (unit.dead) continue;
@@ -721,31 +757,7 @@ export function mountPrimal(root, ctx) {
       node.remove();
       projNodes.delete(id);
     }
-    // pickups
-    const livePickup = new Set();
-    for (const pickup of battle.pickups) {
-      if (pickup.collected) continue;
-      livePickup.add(pickup.id);
-      let node = pickupNodes.get(pickup.id);
-      if (!node) {
-        node = document.createElement('button');
-        node.type = 'button';
-        node.className = `pr-pickup pr-pickup--${pickup.resource}`;
-        node.dataset.pickup = pickup.id;
-        node.setAttribute('aria-label', `拾取${pickup.resource === 'coin' ? '金币' : '肉'} ${pickup.amount}`);
-        node.innerHTML = `<img src="${pickup.resource === 'coin' ? ICON_COIN : ICON_MEAT}" alt="" draggable="false" />`;
-        els.pickups.appendChild(node);
-        pickupNodes.set(pickup.id, node);
-      }
-      node.style.setProperty('--x', pickup.x);
-      node.style.setProperty('--lane', pickup.lane);
-      node.style.setProperty('--life', pct(1 - pickup.age / pickup.ttl));
-    }
-    for (const [id, node] of [...pickupNodes.entries()]) {
-      if (livePickup.has(id)) continue;
-      node.remove();
-      pickupNodes.delete(id);
-    }
+    syncPickupsDom();
   }
 
   // ---------- 战斗事件 ----------
@@ -789,6 +801,7 @@ export function mountPrimal(root, ctx) {
 
   function handleBattleEvents(events) {
     for (const event of events) {
+      stage3d?.event(event);
       switch (event.type) {
         case 'spawn':
           break;
@@ -1321,6 +1334,7 @@ export function mountPrimal(root, ctx) {
   function handleVictory() {
     if (phase !== 'battle' || !battle) return;
     phase = 'resolving';
+    stage3d?.event({ type: 'victory' });
     const cfg = battle.config;
     const bankedSave = primalBankBattleLoot(save, battle);
     save = bankedSave;
@@ -1365,6 +1379,7 @@ export function mountPrimal(root, ctx) {
     if (phase !== 'battle' || !battle) return;
     defeatReason = battle.timeout ? 'timeout' : 'base';
     phase = 'defeat';
+    stage3d?.event({ type: 'defeat' });
     save = primalBankBattleLoot(save, battle);
     save.baseHp = Math.max(1, Math.round(primalBaseMaxHp(save.baseLevel, save.buffs) * 0.6));
     save.lastSeen = Date.now();
@@ -1980,6 +1995,48 @@ export function mountPrimal(root, ctx) {
     persist();
   }
 
+  // ---------- 3D 舞台（按需加载；失败时保留 2.5D 精灵降级） ----------
+
+  async function initStage3D() {
+    if (destroyed || stage3d || stage3dLoading) return;
+    try {
+      if (new URLSearchParams(location.search).get('3d') === '0') return;
+      const mod = await import('./primal-3d.js');
+      if (destroyed || !mod.is3DSupported()) return;
+      stage3dLoading = true;
+      const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      const stage = await mod.createPrimalStage3D({
+        container: els.battle,
+        reducedMotion: reduced,
+        onAllyTap: (unitId) => {
+          if (!battle || phase !== 'battle' || overlayKind || panelReturn) return;
+          const result = primalTapAlly(battle, save, unitId);
+          if (!result) return;
+          floatText(`+${fmt(result.amount)} 金币`, result.x, result.lane, 'pickup');
+          ctx.playSfx?.('coin');
+          updateResources();
+          stage3d?.event({ type: 'tap', id: result.id, x: result.x, lane: result.lane });
+        },
+      });
+      if (destroyed) {
+        stage.dispose();
+        return;
+      }
+      stage3d = stage;
+      els.battle.classList.add('is-3d');
+      clearBattleDom();
+      stage.setEra(battle?.eraId || save.era, { boss: Boolean(battle?.config?.boss) });
+      if (battle) stage.sync(battle);
+      if (paused) stage.setPaused(true);
+    } catch (error) {
+      console.warn('[primal] 3D 舞台不可用，使用 2.5D 降级', error);
+      stage3d = null;
+      els.battle.classList.remove('is-3d');
+    } finally {
+      stage3dLoading = false;
+    }
+  }
+
   // ---------- 初始化 ----------
 
   if (!isDaily) {
@@ -2022,6 +2079,7 @@ export function mountPrimal(root, ctx) {
   }
   idleTimer = window.setInterval(idleTick, 1000);
   battleTimer = window.setInterval(battleLoop, 80);
+  initStage3D();
 
   const handle = {
     destroy() {
@@ -2039,13 +2097,17 @@ export function mountPrimal(root, ctx) {
       window.removeEventListener('pointercancel', onPointerCancel);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('beforeunload', onBeforeUnload);
+      stage3d?.dispose();
+      stage3d = null;
     },
     pause() {
       paused = true;
+      stage3d?.setPaused(true);
     },
     resume() {
       paused = false;
       lastTs = 0;
+      stage3d?.setPaused(false);
     },
   };
 
@@ -2058,6 +2120,7 @@ export function mountPrimal(root, ctx) {
       speed,
       selected,
       isDaily,
+      threeD: Boolean(stage3d),
       save: {
         battle: save.battle,
         cleared: save.cleared,
@@ -2083,6 +2146,7 @@ export function mountPrimal(root, ctx) {
       availableMeat: availableMeat(),
       availableCoins: availableCoins(),
     });
+    handle.debug3D = () => (stage3d ? stage3d.debug() : null);
     handle.debugAddResources = (resources = {}) => {
       if (Number.isFinite(resources.meat)) save.meat = Math.max(0, save.meat + Math.round(resources.meat));
       if (Number.isFinite(resources.coins)) save.coins = Math.max(0, save.coins + Math.round(resources.coins));
