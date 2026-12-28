@@ -10,7 +10,7 @@
 - 主包：`index-Bh3C7uB-.js`（`primal-BgMuK4VG.js`、`merge-CrKPw7mL.js`）；**283 tests pass**；20 款 / 100 成就；SW v12；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`；LAN `http://192.168.1.184:5178/`、`:5180/`（2026-12-28 02:53 已恢复并绑 `0.0.0.0`，服务 `dist`）。
-- A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）；2026-12-28 10:16 修复：fastmcp/mcp SDK 与 mcp-agent-mail 4.2.4 的 initialize 不兼容（MCPError -32603），watcher 改用 `.a2a-tmp/a2a_rpc.py` raw JSON-RPC 并重启，本地/远程 state 均 `status=ok`；远程已向 BlueLake 发新版通知（#455），本地向 Windows-Worker 发送被 server 的角色名校验拒绝（旧房间名 `Windows-Worker` 不符合新命名规则），暂只能等对方主动拉取/经 BlueLake 转达。
+- A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）；2026-12-28 10:16 修复：fastmcp/mcp SDK 与 mcp-agent-mail 4.2.4 的 initialize 不兼容（MCPError -32603），watcher 改用 `.a2a-tmp/a2a_rpc.py` raw JSON-RPC 并重启，本地/远程 state 均 `status=ok`；远程已向 BlueLake 发新版通知（#455、#458；2026-12-28 11:33 已发 v22.0 sanity 通知 #461，等待回复），本地向 Windows-Worker 发送被 server 的角色名校验拒绝（旧房间名 `Windows-Worker` 不符合新命名规则），暂只能等对方主动拉取/经 BlueLake 转达。
 - 定时自动续作：已按用户 2026-12-27 指令删除，不再重建小时级 schedule。
 - 持续 goal：`goal-483aadfc-73ad-42ae-a890-a360ea3d60a1`，active、armed、maxGoalRounds=100000、roundsStarted=1000（2026-12-28 09:12 对齐 CLI 执行后的 blocked 状态后调高上限并 resume）。
 
