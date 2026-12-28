@@ -9,7 +9,8 @@ export const PROFILE_VERSION = 1;
  * with the gold tier acting as a longer score-chase target.
  */
 export const GAME_PROGRESS = {
-  primal: { name: '原始超进化', milestones: [80, 300, 900] },
+  primal: { name: '原始超进化', milestones: [3000, 15000, 60000] },
+  merge: { name: '微尘合体', milestones: [80, 300, 900] },
   squad: { name: '进化小兵', milestones: [300, 1200, 3000] },
   gravity: { name: '无敌消除', milestones: [1000, 2000, 3500] },
   hero: { name: '小人大作战', milestones: [300, 1000, 2500] },
@@ -246,7 +247,7 @@ const DAILY_QUEST_POOL = [
     desc: '今天玩 1 局弹珠 / 原始超进化 / 机器人 / 动作游戏',
     target: 1,
     metric: (day) =>
-      ['marble', 'primal', 'squad', 'hero', 'rush', 'robot', 'arrow', 'sokoban', 'tetris', 'gravity', 'jump', 'idiom', 'garden2048', 'spot'].some(
+      ['marble', 'primal', 'merge', 'squad', 'hero', 'rush', 'robot', 'arrow', 'sokoban', 'tetris', 'gravity', 'jump', 'idiom', 'garden2048', 'spot'].some(
         (id) => day.games?.[id] > 0,
       )
         ? 1

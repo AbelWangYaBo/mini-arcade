@@ -1,44 +1,70 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mulberry32 } from '../src/lib/qa.js';
 import {
-  PRIMAL_CREATURES,
-  PRIMAL_MODES,
-  PRIMAL_OFFLINE_CAP,
-  PRIMAL_TRIALS,
-  PRIMAL_TRIAL_TOTAL,
-  PRIMAL_UPGRADES,
-  applyPrimalUpgrade,
-  createPrimalState,
-  createPrimalTrialState,
-  findPrimalMergeMove,
-  formatPrimalTime,
-  getPrimalCreature,
-  getPrimalTrial,
-  getPrimalUpgradeChoices,
-  primalBoardCounts,
-  primalBoardFull,
-  primalCanMerge,
-  primalClearBonus,
-  primalFailReason,
-  primalGoalGuide,
-  primalHasMerge,
-  primalHasMergePair,
-  primalIncomeRate,
-  primalIsStable,
-  primalMergePair,
-  primalOfflineBonus,
-  primalTrialMet,
-  primalTrialOutcome,
-  primalTrialProgress,
-  spawnPrimalCreature,
-  spawnPrimalWithUpgrades,
+  PRIMAL_BATTLE_TOTAL,
+  PRIMAL_BLOCK_MAX_LEVEL,
+  PRIMAL_BOARD_SIZE,
+  PRIMAL_BUFF_MAX_STACKS,
+  PRIMAL_ERAS,
+  PRIMAL_LOCKED_CELLS,
+  PRIMAL_OFFLINE_CAP_SECONDS,
+  PRIMAL_UNITS,
+  createPrimalSave,
+  normalizePrimalSave,
+  parsePrimalSave,
+  serializePrimalSave,
+  primalAdvanceBattle,
+  primalApplyBuff,
+  primalBaseMaxHp,
+  primalBaseUpgradeCost,
+  primalBattleConfig,
+  primalBlockCount,
+  primalBuffEffects,
+  primalBuyBlock,
+  primalBuyCost,
+  primalCanMergeBlocks,
+  primalClaimOffline,
+  primalClaimRewards,
+  primalCoinRate,
+  primalConsumeTrayMeteor,
+  primalEraForBattle,
+  primalEraPower,
+  primalExchangeMeat,
+  primalIsBossBattle,
+  primalIsEraFinalBattle,
+  primalIsEliteBattle,
+  primalMergeBlocks,
+  primalOfflineGain,
+  primalPlaceBlock,
+  primalRefreshCost,
+  primalRefreshTray,
+  primalRollBuffs,
+  primalScore,
+  primalSellBlock,
+  primalSellValue,
+  primalShopUnits,
+  primalTechCost,
+  primalUnitStats,
+  primalUnitUpgradeCost,
+  primalUnlockedCells,
+  primalUpgradeBase,
+  primalUpgradeTech,
+  primalUpgradeUnit,
 } from '../src/logic/primal.js';
+import {
+  createPrimalBattle,
+  PRIMAL_BATTLE_TIME_LIMIT,
+  primalActivateWarcry,
+  primalBankBattleLoot,
+  primalCollectPickup,
+  primalMeteorStrike,
+  primalSpawnInterval,
+  primalTapAlly,
+  primalWarcryCooldown,
+  stepPrimalBattle,
+} from '../src/logic/primal-battle.js';
 
-const cell = (level, id = level * 10 + 1) => ({ level, id });
-const emptyBoard = () => Array(16).fill(null);
-
-function seededRng(seed = 20261228) {
+function seededRng(seed = 12345) {
   let value = seed >>> 0;
   return () => {
     value = (value * 1664525 + 1013904223) >>> 0;
@@ -46,354 +72,427 @@ function seededRng(seed = 20261228) {
   };
 }
 
-test('primal evolution chain runs from single cell to space colonist in 12 stages', () => {
-  assert.equal(PRIMAL_CREATURES.length, 12);
-  assert.deepEqual(
-    PRIMAL_CREATURES.map((creature) => creature.level),
-    Array.from({ length: 12 }, (_, index) => index + 1),
-  );
-  assert.equal(PRIMAL_CREATURES[0].name, '微尘菌');
-  assert.equal(PRIMAL_CREATURES[8].name, '原始人');
-  assert.equal(PRIMAL_CREATURES[9].name, '现代人');
-  assert.equal(PRIMAL_CREATURES[10].name, '电子人');
-  assert.equal(PRIMAL_CREATURES[11].name, '太空殖民者');
-  assert.equal(getPrimalCreature(1).name, '微尘菌');
-  assert.equal(getPrimalCreature(99).name, '太空殖民者');
-  assert.equal(getPrimalCreature(0).name, '微尘菌');
-  assert.ok(PRIMAL_CREATURES.every((creature) => creature.hint));
+test('primal eras cover 999 battles across five ages with two units each', () => {
+  assert.equal(PRIMAL_ERAS.length, 5);
+  assert.equal(PRIMAL_ERAS[0].from, 1);
+  assert.equal(PRIMAL_ERAS[0].to, 80);
+  assert.equal(PRIMAL_ERAS[4].to, PRIMAL_BATTLE_TOTAL);
+  for (const era of PRIMAL_ERAS) {
+    assert.equal(era.units.length, 2);
+    assert.ok(era.units.every((id) => PRIMAL_UNITS[id]));
+    assert.ok(era.units.some((id) => PRIMAL_UNITS[id].role === 'ranged'), 'each era fields a ranged unit');
+    assert.ok(era.units.every((id) => ['melee', 'ranged'].includes(PRIMAL_UNITS[id].role)));
+  }
+  assert.equal(primalEraForBattle(1).id, 1);
+  assert.equal(primalEraForBattle(80).id, 1);
+  assert.equal(primalEraForBattle(81).id, 2);
+  assert.equal(primalEraForBattle(161).id, 3);
+  assert.equal(primalEraForBattle(241).id, 4);
+  assert.equal(primalEraForBattle(321).id, 5);
+  assert.equal(primalEraForBattle(999).id, 5);
+  assert.equal(primalIsEraFinalBattle(80), true);
+  assert.equal(primalIsEraFinalBattle(81), false);
+  assert.equal(primalIsEraFinalBattle(320), true);
+  assert.equal(primalIsEraFinalBattle(400), false);
 });
 
-test('trial progression raises goals and starting spawn level, then loops with echoes and bosses', () => {
-  assert.equal(PRIMAL_TRIALS.length, 11);
-  assert.equal(PRIMAL_TRIALS[0].goalLevel, 3);
-  assert.equal(PRIMAL_TRIALS[0].spawnLevel, 1);
-  assert.equal(PRIMAL_TRIALS[10].goalLevel, 12);
-  assert.equal(PRIMAL_TRIALS[10].spawnLevel, 8);
-  for (let index = 1; index < PRIMAL_TRIALS.length; index += 1) {
-    assert.ok(PRIMAL_TRIALS[index].spawnLevel >= PRIMAL_TRIALS[index - 1].spawnLevel);
-  }
-  const echo = getPrimalTrial(11);
-  assert.match(echo.name, /回响 1/);
-  assert.equal(echo.spawnLevel, PRIMAL_TRIALS[4].spawnLevel);
-  const boss = getPrimalTrial(19);
+test('battle config marks elites every 5 battles and bosses every 80', () => {
+  const first = primalBattleConfig(1);
+  assert.equal(first.elite, false);
+  assert.equal(first.boss, false);
+  assert.equal(first.enemyId, 'sabertooth');
+  assert.equal(first.rewards.crystals, 0);
+
+  const elite = primalBattleConfig(10);
+  assert.equal(elite.elite, true);
+  assert.equal(elite.boss, false);
+  assert.equal(elite.rewards.crystals, 1);
+  assert.ok(elite.enemyBaseHp > first.enemyBaseHp);
+
+  const boss = primalBattleConfig(80);
   assert.equal(boss.boss, true);
-  assert.equal(boss.goalLevel, 12);
-  assert.equal(boss.goalCount, 2);
-  assert.match(boss.name, /星海王座/);
-  assert.equal(Boolean(getPrimalTrial(99999).boss), false, 'the last trial (index 998) is an echo, not a boss');
-  assert.match(getPrimalTrial(99999).name, /回响/);
-  assert.equal(getPrimalTrial(-5).goalLevel, 3);
+  assert.equal(boss.elite, false, 'boss battles are not counted as elites');
+  assert.equal(boss.enemyName, '时空恶霸');
+  assert.equal(boss.rewards.crystals, 5);
+  assert.equal(boss.isEraFinal, true);
+
+  assert.equal(primalIsEliteBattle(15), true);
+  assert.equal(primalIsEliteBattle(80), false);
+  assert.equal(primalIsBossBattle(160), true);
+  assert.equal(primalBattleConfig(81).enemyId, 'dragon');
+  assert.equal(primalBattleConfig(400).enemyId, 'alien');
+  assert.ok(primalBattleConfig(999).enemyBaseHp > primalBattleConfig(500).enemyBaseHp);
 });
 
-test('trial state starts with three creatures at the trial spawn level and correct costs', () => {
-  const state = createPrimalTrialState('easy', 0, [], seededRng(7));
-  assert.equal(state.cells.filter(Boolean).length, 3);
-  assert.ok(state.cells.filter(Boolean).every((item) => item.level === 1));
-  assert.equal(state.spawnLevel, 1);
-  assert.equal(state.spawnCost, PRIMAL_MODES.easy.spawnCost);
-  assert.equal(state.energy, PRIMAL_MODES.easy.startEnergy);
-  assert.equal(state.spawnsLeft, PRIMAL_TRIALS[0].spawns);
-
-  const late = createPrimalTrialState('standard', 10, [], seededRng(8));
-  assert.equal(late.spawnLevel, 8);
-  assert.equal(late.spawnCost, PRIMAL_MODES.standard.spawnCost + (8 - 1) * 2);
-  assert.ok(late.cells.filter(Boolean).every((item) => item.level === 8));
-  assert.equal(late.spawnsLeft, PRIMAL_TRIALS[10].spawns);
+test('starter save has one caveman block and full resources', () => {
+  const save = createPrimalSave(1000);
+  assert.equal(save.battle, 1);
+  assert.equal(save.era, 1);
+  assert.equal(save.meat, 30);
+  assert.equal(save.baseHp, 100);
+  assert.equal(primalBlockCount(save), 1);
+  assert.deepEqual(save.cells[0], { uid: 1, kind: 'unit', unit: 'caveman', level: 1 });
+  assert.equal(save.cells.filter(Boolean).length, 1);
+  assert.equal(save.tray.length, 3);
+  assert.equal(primalUnlockedCells(0).filter(Boolean).length, PRIMAL_BOARD_SIZE - PRIMAL_LOCKED_CELLS.length);
 });
 
-test('every trial start places three distinct creatures (plus nest bonuses) across seeds', () => {
-  const rng = mulberry32(20261228);
-  for (let trial = 0; trial < 25; trial += 1) {
-    for (let attempt = 0; attempt < 12; attempt += 1) {
-      const state = createPrimalTrialState('easy', trial, [], rng);
-      const occupied = state.cells.filter(Boolean);
-      assert.equal(occupied.length, 3, `trial ${trial + 1} should start with 3 creatures`);
-      assert.equal(new Set(occupied.map((cell) => cell.id)).size, 3);
-      assert.ok(occupied.every((cell) => cell.level === state.spawnLevel));
-    }
+test('locked cells unlock at their battle milestones', () => {
+  assert.equal(primalUnlockedCells(2)[5], false);
+  assert.equal(primalUnlockedCells(3)[5], true);
+  assert.equal(primalUnlockedCells(5)[10], false);
+  assert.equal(primalUnlockedCells(6)[10], true);
+  assert.equal(primalUnlockedCells(9)[15], false);
+  assert.equal(primalUnlockedCells(10)[15], true);
+  assert.equal(primalUnlockedCells(14)[16], false);
+  assert.equal(primalUnlockedCells(15)[16], true);
+  const save = createPrimalSave();
+  save.tray[0] = { uid: 8, kind: 'unit', unit: 'caveman', level: 1 };
+  const blocked = primalPlaceBlock(save, { zone: 'tray', index: 0 }, { zone: 'board', index: 5 });
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.reason, 'locked');
+  assert.equal(blocked.unlockAt, 3);
+});
+
+test('placing, moving and merging blocks works on the board and tray', () => {
+  const save = createPrimalSave();
+  save.meat = 100;
+  const bought = primalBuyBlock(save, seededRng(1));
+  assert.equal(bought.ok, true);
+  assert.ok(bought.save.tray.filter(Boolean).length >= 1);
+  let next = bought.save;
+  // move tray block to an empty unlocked cell
+  const trayIndex = next.tray.findIndex(Boolean);
+  const moved = primalPlaceBlock(next, { zone: 'tray', index: trayIndex }, { zone: 'board', index: 1 });
+  assert.equal(moved.ok, true);
+  next = moved.save;
+  assert.equal(next.cells[1].unit, bought.block.unit);
+  assert.equal(next.tray[trayIndex], null);
+
+  // merge two same unit + same level blocks
+  const unit = next.cells[1].unit;
+  next.cells[2] = { uid: 50, kind: 'unit', unit, level: 1 };
+  next.nextUid = 51;
+  const merged = primalPlaceBlock(next, { zone: 'board', index: 2 }, { zone: 'board', index: 1 });
+  assert.equal(merged.ok, true);
+  assert.equal(merged.kind, 'merge');
+  assert.equal(merged.save.cells[1].level, 2);
+  assert.equal(merged.save.cells[2], null);
+  assert.equal(merged.save.totalMerges, 1);
+
+  // different units or levels cannot merge
+  assert.equal(primalMergeBlocks({ unit: 'caveman', level: 1 }, { unit: 'slinger', level: 1 }), null);
+  assert.equal(primalMergeBlocks({ unit: 'caveman', level: 1 }, { unit: 'caveman', level: 2 }), null);
+  assert.equal(primalMergeBlocks({ unit: 'caveman', level: PRIMAL_BLOCK_MAX_LEVEL }, { unit: 'caveman', level: PRIMAL_BLOCK_MAX_LEVEL }), null);
+  assert.equal(primalCanMergeBlocks({ unit: 'caveman', level: 2 }, { unit: 'caveman', level: 2 }), true);
+  const mismatch = primalPlaceBlock(merged.save, { zone: 'board', index: 1 }, { zone: 'board', index: 0 });
+  assert.equal(mismatch.ok, false);
+  assert.equal(mismatch.reason, 'mismatch');
+});
+
+test('buying blocks spends meat and respects a full tray', () => {
+  const save = createPrimalSave();
+  save.meat = 11;
+  const cost = primalBuyCost(save);
+  assert.equal(cost, 11);
+  const first = primalBuyBlock(save, seededRng(2));
+  assert.equal(first.ok, true);
+  assert.equal(first.save.meat, 0);
+  assert.equal(primalBuyBlock(first.save, seededRng(3)).reason, 'meat');
+
+  save.meat = 500;
+  save.tray = [
+    { uid: 10, kind: 'unit', unit: 'caveman', level: 1 },
+    { uid: 11, kind: 'unit', unit: 'slinger', level: 1 },
+    { uid: 12, kind: 'unit', unit: 'caveman', level: 1 },
+  ];
+  const full = primalBuyBlock(save, seededRng(4));
+  assert.equal(full.ok, false);
+  assert.equal(full.reason, 'tray-full');
+});
+
+test('refresh tray rerolls units for the current era and charges meat', () => {
+  const save = createPrimalSave();
+  save.battle = 90;
+  save.meat = 50;
+  save.tray = [
+    { uid: 10, kind: 'unit', unit: 'caveman', level: 1 },
+    { uid: 11, kind: 'unit', unit: 'caveman', level: 1 },
+    { uid: 12, kind: 'meteor', unit: 'meteor', level: 1 },
+  ];
+  const cost = primalRefreshCost(save);
+  const res = primalRefreshTray(save, seededRng(9));
+  assert.equal(res.ok, true);
+  assert.equal(res.save.meat, 50 - cost);
+  assert.ok(primalShopUnits(res.save).includes(res.save.tray[0].unit));
+  assert.ok(primalShopUnits(res.save).includes(res.save.tray[1].unit));
+  assert.equal(res.save.tray[2].kind, 'meteor');
+});
+
+test('selling blocks refunds meat and frees the cell', () => {
+  const save = createPrimalSave();
+  save.cells[1] = { uid: 9, kind: 'unit', unit: 'slinger', level: 3 };
+  save.meat = 5;
+  const value = primalSellValue(save, save.cells[1]);
+  assert.ok(value > 0);
+  const res = primalSellBlock(save, { zone: 'board', index: 1 });
+  assert.equal(res.ok, true);
+  assert.equal(res.save.meat, 5 + value);
+  assert.equal(res.save.cells[1], null);
+  assert.equal(primalSellBlock(save, { zone: 'board', index: 2 }).ok, false);
+});
+
+test('meteor blocks can be placed on the board or consumed from the tray', () => {
+  const save = createPrimalSave();
+  save.tray[0] = { uid: 30, kind: 'meteor', unit: 'meteor', level: 1 };
+  const placed = primalPlaceBlock(save, { zone: 'tray', index: 0 }, { zone: 'board', index: 3 });
+  assert.equal(placed.ok, true);
+  assert.equal(placed.kind, 'meteor');
+  assert.equal(placed.at, 3);
+  assert.equal(placed.save.tray[0], null);
+  assert.equal(placed.save.cells[3], null, 'meteor is consumed on placement');
+
+  const consumed = primalConsumeTrayMeteor(save, 0);
+  assert.equal(consumed.ok, true);
+  assert.equal(consumed.save.tray[0], null);
+  assert.equal(primalConsumeTrayMeteor(save, 1).ok, false);
+});
+
+test('unit upgrades raise attack and hp; costs rise and respect max level', () => {
+  const save = createPrimalSave();
+  const base = primalUnitStats('caveman', save);
+  assert.equal(base.attack, 9);
+  assert.equal(base.hp, 42);
+  const cost = primalUnitUpgradeCost('caveman', 1);
+  assert.equal(save.coins, 0);
+  assert.equal(primalUpgradeUnit(save, 'caveman').reason, 'coins');
+  save.coins = cost;
+  const res = primalUpgradeUnit(save, 'caveman');
+  assert.equal(res.ok, true);
+  assert.equal(res.save.coins, 0);
+  assert.equal(res.save.unitLevels.caveman, 2);
+  const upgraded = primalUnitStats('caveman', res.save);
+  assert.ok(upgraded.attack > base.attack);
+  assert.ok(upgraded.hp > base.hp);
+  assert.ok(primalUnitUpgradeCost('caveman', 2) > cost);
+  assert.equal(primalUnitUpgradeCost('caveman', 15), Infinity);
+});
+
+test('base upgrades raise max hp and heal a little; tech upgrades cost crystals', () => {
+  const save = createPrimalSave();
+  assert.equal(primalBaseMaxHp(1), 100);
+  assert.equal(primalBaseMaxHp(5), 220);
+  save.coins = 1000;
+  const cost = primalBaseUpgradeCost(1);
+  const res = primalUpgradeBase(save);
+  assert.equal(res.ok, true);
+  assert.equal(res.save.baseLevel, 2);
+  assert.equal(res.save.coins, 1000 - cost);
+  assert.equal(primalBaseMaxHp(2), 130);
+
+  assert.equal(primalUpgradeTech(save, 'attack').reason, 'crystals');
+  save.crystals = 3;
+  const tech = primalUpgradeTech(save, 'attack');
+  assert.equal(tech.ok, true);
+  assert.equal(tech.cost, 1);
+  assert.equal(tech.save.tech.attack, 1);
+  const stats = primalUnitStats('caveman', tech.save);
+  assert.ok(stats.attack > primalUnitStats('caveman', save).attack);
+  assert.equal(primalTechCost('attack', 15), Infinity);
+});
+
+test('buffs stack up to a cap, apply instant effects and reset on era change', () => {
+  const save = createPrimalSave();
+  let next = save;
+  for (let i = 0; i < PRIMAL_BUFF_MAX_STACKS + 3; i += 1) {
+    next = primalApplyBuff(next, 'atk').save;
   }
-  const nested = createPrimalTrialState('easy', 0, ['nest'], rng);
-  assert.equal(nested.cells.filter(Boolean).length, 4);
+  assert.equal(next.buffs.atk, PRIMAL_BUFF_MAX_STACKS);
+  assert.ok(primalBuffEffects(next.buffs).atkMul > 1.5);
+  assert.equal(primalRollBuffs(next, seededRng(1), 3).includes('atk'), false);
+
+  const hurt = createPrimalSave();
+  hurt.baseHp = 20;
+  const healed = primalApplyBuff(hurt, 'heal').save;
+  assert.equal(healed.baseHp, 70);
+  const grown = primalApplyBuff(hurt, 'base').save;
+  assert.equal(grown.buffs.baseBonus, 1);
+  assert.equal(grown.baseHp, primalBaseMaxHp(grown.baseLevel, grown.buffs));
+  assert.equal(primalBaseMaxHp(1, { baseBonus: 1 }), 125);
+  const meteor = primalApplyBuff(createPrimalSave(), 'meteor').save;
+  assert.equal(meteor.tray[0].kind, 'meteor');
+
+  const buffed = createPrimalSave();
+  buffed.buffs.atk = 3;
+  buffed.buffs.baseBonus = 2;
+  buffed.battle = 80;
+  const adv = primalAdvanceBattle(buffed, 80);
+  assert.equal(adv.eraUp, true);
+  assert.equal(adv.nextBattle, 81);
+  assert.equal(adv.save.era, 2);
+  assert.equal(adv.save.buffs.atk, 0);
+  assert.equal(adv.save.buffs.baseBonus, 0);
+  assert.equal(adv.save.baseHp, primalBaseMaxHp(adv.save.baseLevel, adv.save.buffs));
 });
 
-test('primalMergePair merges two same-level creatures into the next stage at the target cell', () => {
-  const cells = emptyBoard();
-  cells[0] = cell(1, 1);
-  cells[5] = cell(1, 2);
-  const state = { cells, energy: 10, phase: 'playing', mergeBonus: 0 };
-  const result = primalMergePair(state, 0, 5);
-  assert.equal(result.ok, true);
-  assert.equal(result.cells[0], null);
-  assert.deepEqual(result.cells[5], { level: 2, id: 2 });
-  assert.equal(result.mergedLevel, 2);
-  assert.equal(result.gained, 40);
-  assert.equal(result.energy, 10);
-  assert.equal(cells[0].level, 1, 'state cells are not mutated');
-  assert.equal(cells[5].level, 1);
+test('battle rewards scale with battle and buffs; era final advances to the next era', () => {
+  const save = createPrimalSave();
+  save.battle = 10;
+  const cfg = primalBattleConfig(10);
+  const claimed = primalClaimRewards(save, 10, cfg);
+  assert.equal(claimed.coins, cfg.rewards.coins);
+  assert.equal(claimed.crystals, 1);
+  assert.ok(claimed.meat > 0);
 
-  const withBonus = primalMergePair({ ...state, mergeBonus: 3 }, 0, 5);
-  assert.equal(withBonus.energy, 13);
-  assert.equal(primalCanMerge(cells, 0, 5), true);
-  assert.equal(primalCanMerge(cells, 0, 1), false);
+  const rich = createPrimalSave();
+  rich.battle = 10;
+  rich.buffs.coin = 2;
+  const richClaim = primalClaimRewards(rich, 10, cfg);
+  assert.ok(richClaim.coins > claimed.coins);
+
+  const adv = primalAdvanceBattle(createPrimalSave(), 10);
+  assert.equal(adv.eraUp, false);
+  assert.equal(adv.nextBattle, 11);
+  assert.equal(adv.save.cleared, 10);
+  assert.equal(adv.save.completed, false);
+
+  const final = primalAdvanceBattle({ ...createPrimalSave(), cleared: 998, battle: 999 }, 999);
+  assert.equal(final.completed, true);
+  assert.equal(final.save.completed, true);
 });
 
-test('primalMergePair rejects different levels, max level, empty cells and invalid input', () => {
-  const cells = emptyBoard();
-  cells[0] = cell(1, 1);
-  cells[1] = cell(2, 2);
-  cells[2] = cell(12, 3);
-  cells[3] = cell(12, 4);
-  const state = { cells, energy: 10, phase: 'playing' };
-  assert.equal(primalMergePair(state, 0, 1).reason, 'level');
-  assert.equal(primalMergePair(state, 2, 3).reason, 'max');
-  assert.equal(primalMergePair(state, 0, 4).reason, 'empty');
-  assert.equal(primalMergePair(state, 0, 0).reason, 'same');
-  assert.equal(primalMergePair({ ...state, phase: 'cleared' }, 0, 1).reason, 'phase');
-  assert.equal(primalMergePair(state, 'x', 1).reason, 'invalid');
-  assert.equal(primalCanMerge(cells, 2, 3), false);
+test('offline income respects the 5 minute threshold and 8 hour cap', () => {
+  const save = createPrimalSave(0);
+  save.lastSeen = 0;
+  assert.equal(primalOfflineGain(save, 60 * 1000).coins, 0);
+  const twoHours = 2 * 3600 * 1000;
+  const gain = primalOfflineGain(save, twoHours);
+  assert.equal(gain.seconds, 7200);
+  assert.ok(gain.coins > 0);
+  assert.ok(gain.meat > 0);
+  assert.equal(gain.capped, false);
+  const capped = primalOfflineGain(save, 20 * 3600 * 1000);
+  assert.equal(capped.seconds, PRIMAL_OFFLINE_CAP_SECONDS);
+  assert.equal(capped.capped, true);
+  const claimed = primalClaimOffline(save, twoHours);
+  assert.equal(claimed.save.coins, gain.coins);
+  assert.equal(claimed.save.meat, save.meat + gain.meat);
+  assert.equal(claimed.save.lastSeen, twoHours);
+  assert.ok(primalCoinRate(save) > 0);
 });
 
-test('board queries count mergeable pairs anywhere, not only adjacent cells', () => {
-  const cells = emptyBoard();
-  cells[0] = cell(3, 1);
-  cells[15] = cell(3, 2);
-  assert.equal(primalHasMergePair(cells), true);
-  assert.equal(primalHasMerge(cells), true);
-  assert.equal(primalIsStable(cells), false);
+test('meat exchange and save round-trip normalise damaged data', () => {
+  const save = createPrimalSave();
+  save.meat = 100;
+  const ex = primalExchangeMeat(save);
+  assert.equal(ex.ok, true);
+  assert.equal(ex.save.meat, 40);
+  assert.equal(ex.save.coins, 20);
+  assert.equal(primalExchangeMeat(ex.save).ok, false);
 
-  const different = emptyBoard();
-  different[0] = cell(3, 1);
-  different[15] = cell(4, 2);
-  assert.equal(primalHasMergePair(different), false);
-  assert.equal(primalIsStable(different), true);
-
-  const maxed = emptyBoard();
-  maxed[0] = cell(12, 1);
-  maxed[15] = cell(12, 2);
-  assert.equal(primalHasMergePair(maxed), false, 'max level creatures cannot merge');
-  assert.deepEqual(primalBoardCounts(maxed).slice(11, 13), [0, 2]);
+  const raw = { battle: 9999, meat: -5, coins: 'x', cells: [{ unit: 'caveman', level: 99 }, null], tray: 'bad', baseLevel: 99 };
+  const normalized = normalizePrimalSave(raw, 123);
+  assert.equal(normalized.battle, PRIMAL_BATTLE_TOTAL);
+  assert.equal(normalized.meat, 0);
+  assert.equal(normalized.cells[0].level, PRIMAL_BLOCK_MAX_LEVEL);
+  assert.equal(normalized.baseLevel, 30);
+  assert.equal(normalized.tray.length, 3);
+  const round = parsePrimalSave(serializePrimalSave(normalized), 123);
+  assert.equal(round.battle, normalized.battle);
+  assert.deepEqual(round.cells, normalized.cells);
+  assert.equal(parsePrimalSave('{bad json', 1), null);
 });
 
-test('trial goals are met by level (single) or exact count (multi) and progress is tracked', () => {
-  const single = { goalLevel: 3, goalCount: 1 };
-  const cells = emptyBoard();
-  cells[0] = cell(3, 1);
-  assert.equal(primalTrialMet(cells, single), true);
-  assert.equal(primalTrialProgress(cells, single), 1);
-  cells[1] = cell(4, 2);
-  assert.equal(primalTrialProgress(cells, single), 2);
-
-  const multi = { goalLevel: 4, goalCount: 2 };
-  const board = emptyBoard();
-  board[0] = cell(4, 1);
-  board[5] = cell(3, 2);
-  assert.equal(primalTrialMet(board, multi), false);
-  assert.equal(primalTrialProgress(board, multi), 1);
-  board[10] = cell(4, 3);
-  assert.equal(primalTrialMet(board, multi), true);
-  assert.equal(primalTrialProgress(board, multi), 2);
+test('score and era power reward progress', () => {
+  const early = createPrimalSave();
+  const late = createPrimalSave();
+  late.battle = 200;
+  late.cleared = 199;
+  late.unitLevels.caveman = 5;
+  late.tech.attack = 4;
+  late.totalMerges = 20;
+  assert.ok(primalScore(late) > primalScore(early));
+  assert.equal(primalEraPower(1, 1), 1);
+  assert.equal(primalEraPower(1, 3), 1.7);
 });
 
-test('goal guide reports remaining count and level gap for single and multi goals', () => {
-  const single = { goalLevel: 5, goalCount: 1 };
-  const empty = primalGoalGuide(emptyBoard(), single);
-  assert.deepEqual(empty, {
-    progress: 0,
-    met: false,
-    remaining: 1,
-    highestLevel: 0,
-    goalLevel: 5,
-    goalCount: 1,
-    gapLevels: 5,
-  });
-  const halfway = emptyBoard();
-  halfway[0] = cell(3, 1);
-  const mid = primalGoalGuide(halfway, single);
-  assert.equal(mid.highestLevel, 3);
-  assert.equal(mid.gapLevels, 2);
-  const done = emptyBoard();
-  done[0] = cell(5, 1);
-  const met = primalGoalGuide(done, single);
-  assert.equal(met.met, true);
-  assert.equal(met.gapLevels, 0);
-  assert.equal(met.remaining, 0);
-
-  const multi = { goalLevel: 4, goalCount: 2 };
-  const one = emptyBoard();
-  one[0] = cell(4, 1);
-  const partial = primalGoalGuide(one, multi);
-  assert.equal(partial.remaining, 1);
-  assert.equal(partial.met, false);
-  assert.equal(partial.gapLevels, 0);
-  assert.equal(primalGoalGuide(emptyBoard(), null), null);
+test('auto battle can be won by idling through battle 1', () => {
+  const save = createPrimalSave();
+  const state = createPrimalBattle(save, { rng: seededRng(5) });
+  let guard = 0;
+  const events = [];
+  while (state.phase === 'playing' && guard < 1200) {
+    events.push(...stepPrimalBattle(state, 0.1, save));
+    guard += 1;
+  }
+  assert.equal(state.phase, 'victory');
+  assert.ok(state.time > 5 && state.time < 60);
+  assert.ok(events.some((event) => event.type === 'spawn'));
+  assert.ok(events.some((event) => event.type === 'hit'));
+  assert.ok(events.some((event) => event.type === 'death'));
+  assert.ok(events.some((event) => event.type === 'victory'));
+  assert.ok(state.kills > 0);
+  assert.ok(state.meatCollected > 0 || state.coinsCollected > 0);
+  assert.equal(state.enemyBaseHp, 0);
 });
 
-test('fail reasons cover a full board and exhausted spawns with no mergeable pair', () => {
-  const full = Array.from({ length: 16 }, (_, index) => cell(1 + (index % 3), index + 1));
-  assert.equal(primalBoardFull(full), true);
-  assert.equal(primalFailReason(full, 5), null, 'a mergeable pair on a full board is not a fail yet');
+test('battle spawns from blocks, respects spawn buffs and warcry cooldown', () => {
+  const save = createPrimalSave();
+  save.cells[1] = { uid: 2, kind: 'unit', unit: 'slinger', level: 2 };
+  const fast = createPrimalSave();
+  fast.cells[1] = { uid: 2, kind: 'unit', unit: 'slinger', level: 2 };
+  fast.buffs.spawn = 3;
+  assert.ok(primalSpawnInterval(fast.cells[1], fast) < primalSpawnInterval(save.cells[1], save));
 
-  const fullLocked = Array.from({ length: 16 }, (_, index) => cell(1 + (index % 4), index + 1));
-  // levels 1,2,3,4 repeating four times -> each level appears 4 times -> mergeable.
-  assert.equal(primalHasMergePair(fullLocked), true);
-  const noPairFull = Array.from({ length: 16 }, (_, index) => cell(index + 1 > 12 ? 12 : 1 + (index % 12), index + 1));
-  assert.equal(primalHasMergePair(noPairFull), false);
-  assert.equal(primalFailReason(noPairFull, 3), 'full');
-
-  const sparseNoPair = emptyBoard();
-  sparseNoPair[0] = cell(1, 1);
-  sparseNoPair[1] = cell(2, 2);
-  assert.equal(primalFailReason(sparseNoPair, 0), 'no-pairs');
-  assert.equal(primalFailReason(sparseNoPair, 2), null);
-
-  const sparsePair = emptyBoard();
-  sparsePair[0] = cell(1, 1);
-  sparsePair[5] = cell(1, 2);
-  assert.equal(primalFailReason(sparsePair, 0), null);
-
-  assert.equal(primalTrialOutcome(sparseNoPair, { goalLevel: 3, goalCount: 1 }, 0), 'failed');
-  assert.equal(primalTrialOutcome(sparsePair, { goalLevel: 2, goalCount: 1 }, 0), 'playing');
+  const state = createPrimalBattle(save, { rng: seededRng(7) });
+  for (let i = 0; i < 30; i += 1) stepPrimalBattle(state, 0.1, save);
+  assert.ok(state.units.some((unit) => unit.side === 'ally' && unit.unitId === 'slinger'));
+  assert.equal(primalActivateWarcry(state, save) !== null, true);
+  assert.equal(primalActivateWarcry(state, save), null, 'warcry is on cooldown');
+  assert.ok(state.warcryUntil > state.time);
+  const cooldown = primalWarcryCooldown(save);
+  assert.equal(cooldown, 14);
+  assert.ok(primalWarcryCooldown({ ...save, buffs: { ...save.buffs, warcry: 2 } }) < cooldown);
 });
 
-test('spawning places a creature at the trial spawn level, spends energy and quota, and does not auto-merge', () => {
-  const state = createPrimalTrialState('easy', 0, [], seededRng(11));
-  state.energy = 10;
-  const beforeCount = state.cells.filter(Boolean).length;
-  const result = spawnPrimalWithUpgrades(state, seededRng(12));
-  assert.equal(result.ok, true);
-  assert.equal(result.spawned.length, 1);
-  assert.equal(result.spawned[0].level, 1);
-  assert.equal(result.cells.filter(Boolean).length, beforeCount + 1);
-  assert.equal(result.energy, 10 - state.spawnCost);
-  assert.equal(result.spawnsLeft, state.spawnsLeft - 1);
-  assert.equal(result.merges, 0);
-  assert.equal(state.cells.filter(Boolean).length, beforeCount, 'state is not mutated');
-
-  const late = createPrimalTrialState('easy', 10, [], seededRng(13));
-  late.energy = 50;
-  const lateSpawn = spawnPrimalWithUpgrades(late, seededRng(14));
-  assert.equal(lateSpawn.ok, true);
-  assert.equal(lateSpawn.spawned[0].level, 8);
-
-  const poor = { ...state, energy: 0 };
-  assert.equal(spawnPrimalWithUpgrades(poor, seededRng(15)).reason, 'energy');
-  const exhausted = { ...state, spawnsLeft: 0 };
-  assert.equal(spawnPrimalWithUpgrades(exhausted, seededRng(15)).reason, 'no-spawns');
-  const full = { ...state, cells: Array.from({ length: 16 }, (_, index) => cell(1, index + 1)) };
-  assert.equal(spawnPrimalWithUpgrades(full, seededRng(15)).reason, 'full');
+test('a stalemate times out as a retreat at 90 seconds', () => {
+  const save = createPrimalSave();
+  const state = createPrimalBattle(save, { rng: seededRng(21) });
+  state.time = PRIMAL_BATTLE_TIME_LIMIT - 0.05;
+  const events = stepPrimalBattle(state, 0.1, save);
+  assert.equal(state.phase, 'defeat');
+  assert.equal(state.timeout, true);
+  assert.ok(events.some((event) => event.type === 'defeat' && event.reason === 'timeout'));
 });
 
-test('omen and twin blessings raise the spawned level and add an extra creature', () => {
-  const state = createPrimalTrialState('easy', 0, ['omen', 'twin'], seededRng(21));
-  state.energy = 20;
-  state.omenChance = 1;
-  state.twinChance = 1;
-  const result = spawnPrimalWithUpgrades(state, seededRng(22));
-  assert.equal(result.ok, true);
-  assert.equal(result.spawned.length, 2);
-  assert.equal(result.spawned[0].level, 2, 'omen raises the first spawn by one level');
-  assert.equal(result.spawned[1].level, 1, 'twin spawns the base level');
-  assert.equal(result.extra, 1);
-});
+test('meteor, pickups, ally taps and loot banking feed the save', () => {
+  const save = createPrimalSave();
+  const state = createPrimalBattle(save, { rng: seededRng(11) });
+  for (let i = 0; i < 60; i += 1) stepPrimalBattle(state, 0.1, save);
+  const before = state.enemyBaseHp;
+  const events = primalMeteorStrike(state, save);
+  assert.ok(events.some((event) => event.type === 'meteor'));
+  assert.ok(state.enemyBaseHp < before);
+  assert.equal(state.meteorUsed, 1);
 
-test('findPrimalMergeMove prefers a merge that meets the goal and avoids lowering multi-goal progress', () => {
-  const cells = emptyBoard();
-  cells[0] = cell(1, 1);
-  cells[5] = cell(1, 2);
-  cells[10] = cell(2, 3);
-  cells[15] = cell(2, 4);
-  const trial = { goalLevel: 3, goalCount: 1 };
-  const move = findPrimalMergeMove(cells, { trial });
-  assert.equal(move.meetsGoal, true);
-  assert.equal(move.level, 2);
-  assert.equal(move.to, 15, 'merging the two level-2 creatures reaches level 3');
+  const pickup = { id: 'pX', resource: 'meat', amount: 10, x: 0.5, lane: 1, age: 0, ttl: 2.2, collected: false };
+  state.pickups.push(pickup);
+  const collected = primalCollectPickup(state, 'pX', save);
+  assert.equal(collected.resource, 'meat');
+  assert.equal(collected.amount, 13, 'tap collect adds a 25% bonus');
+  assert.equal(primalCollectPickup(state, 'pX', save), null);
 
-  const multi = { goalLevel: 4, goalCount: 2 };
-  const board = emptyBoard();
-  board[0] = cell(4, 1);
-  board[1] = cell(4, 2);
-  assert.equal(
-    findPrimalMergeMove(board, { trial: multi }),
-    null,
-    'merging the only two goal creatures would drop progress from 2 to 1',
-  );
-  const oneGoal = emptyBoard();
-  oneGoal[0] = cell(4, 1);
-  oneGoal[2] = cell(3, 3);
-  oneGoal[3] = cell(3, 4);
-  const safe = findPrimalMergeMove(oneGoal, { trial: multi });
-  assert.equal(safe.from, 2);
-  assert.equal(safe.to, 3);
-  assert.equal(safe.level, 3);
-  assert.equal(safe.meetsGoal, true);
+  const ally = state.units.find((unit) => unit.side === 'ally' && !unit.dead);
+  assert.ok(ally, 'an ally should have spawned');
+  const tap = primalTapAlly(state, save, ally.id);
+  assert.ok(tap.amount >= 1);
+  assert.equal(primalTapAlly(state, save, 'nope'), null);
 
-  const noPair = emptyBoard();
-  noPair[0] = cell(1, 1);
-  noPair[1] = cell(2, 2);
-  assert.equal(findPrimalMergeMove(noPair), null);
-});
-
-test('blessings apply their effects, stack and offer three distinct choices', () => {
-  const state = createPrimalTrialState('easy', 0, [], seededRng(31));
-  const baseIncome = state.incomeMul;
-  applyPrimalUpgrade(state, 'dew');
-  assert.ok(state.incomeMul > baseIncome);
-  applyPrimalUpgrade(state, 'echo');
-  assert.equal(state.mergeBonus, 2);
-  applyPrimalUpgrade(state, 'nest');
-  assert.equal(state.extraStart, 1);
-  applyPrimalUpgrade(state, 'spring');
-  assert.equal(state.startEnergyBonus, 4);
-  applyPrimalUpgrade(state, 'twin');
-  assert.equal(state.twinChance, 0.25);
-  applyPrimalUpgrade(state, 'omen');
-  assert.equal(state.omenChance, 0.2);
-  assert.equal(state.upgrades.dew, 1);
-  assert.equal(applyPrimalUpgrade(state, 'nope'), false);
-
-  const choices = getPrimalUpgradeChoices(state, seededRng(32));
-  assert.equal(choices.length, 3);
-  assert.equal(new Set(choices.map((choice) => choice.id)).size, 3);
-  assert.equal(PRIMAL_UPGRADES.length, 6);
-});
-
-test('offline bonus accrues from 5 minutes away, capped at 40 droplets', () => {
-  assert.equal(primalOfflineBonus(0), 0);
-  assert.equal(primalOfflineBonus(4 * 60 * 1000), 0);
-  assert.equal(primalOfflineBonus(5 * 60 * 1000), 2);
-  assert.equal(primalOfflineBonus(30 * 60 * 1000), 12);
-  assert.equal(primalOfflineBonus(60 * 60 * 1000), 24);
-  assert.equal(primalOfflineBonus(10 * 60 * 60 * 1000), PRIMAL_OFFLINE_CAP);
-  assert.equal(primalOfflineBonus(-1000), 0);
-  assert.equal(primalOfflineBonus('oops'), 0);
-});
-
-test('income, clear bonus and helpers scale with levels and trial index', () => {
-  const cells = emptyBoard();
-  cells[0] = cell(3, 1);
-  cells[1] = cell(5, 2);
-  assert.ok(primalIncomeRate(cells, 'easy', 1) > 0);
-  assert.ok(primalIncomeRate(cells, 'standard', 1) < primalIncomeRate(cells, 'easy', 1));
-  assert.equal(primalClearBonus(0), 100);
-  assert.equal(primalClearBonus(9), 1000);
-  assert.equal(primalClearBonus(19, getPrimalTrial(19)), 100 * 20 + 300);
-  assert.equal(formatPrimalTime(0), '0:00');
-  assert.equal(formatPrimalTime(125), '2:05');
-});
-
-test('spawnPrimalCreature and createPrimalState keep working as pure helpers', () => {
-  const cells = emptyBoard();
-  cells[0] = cell(1, 1);
-  const spawned = spawnPrimalCreature(cells, 2, seededRng(41), 3);
-  assert.equal(spawned.ok, true);
-  assert.equal(spawned.level, 3);
-  assert.equal(spawned.cells.filter(Boolean).length, 2);
-  assert.equal(cells.filter(Boolean).length, 1);
-  const full = Array.from({ length: 16 }, (_, index) => cell(1, index + 1));
-  assert.equal(spawnPrimalCreature(full, 99, seededRng(42)).reason, 'full');
-
-  const state = createPrimalState('standard', seededRng(43));
-  assert.equal(state.mode, 'standard');
-  assert.equal(state.cells.filter(Boolean).length, 3);
-  assert.equal(state.trialIndex, 0);
+  state.meatCollected += 7;
+  state.coinsCollected += 9;
+  state.kills += 2;
+  const banked = primalBankBattleLoot(save, state);
+  assert.equal(banked.meat, save.meat + state.meatCollected);
+  assert.equal(banked.coins, save.coins + state.coinsCollected);
+  assert.equal(banked.totalKills, save.totalKills + state.kills);
 });

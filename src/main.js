@@ -1,6 +1,7 @@
 import './styles.css';
 import './styles/jump-v2.css';
-import './styles/primal-v2.css';
+import './styles/merge-v2.css';
+import './styles/primal-v3.css';
 import './styles/parking-v2.css';
 import './styles/robot-v2.css';
 import './styles/watersort-v2.css';
@@ -50,6 +51,7 @@ import {
 // per-game pages without changing the existing hash-router URLs.
 const mounters = {
   primal: () => import('./games/primal.js').then((module) => module.mountPrimal),
+  merge: () => import('./games/merge.js').then((module) => module.mountPrimal),
   squad: () => import('./games/squad.js').then((module) => module.mountSquad),
   gravity: () => import('./games/gravity.js').then((module) => module.mountGravity),
   hero: () => import('./games/hero.js').then((module) => module.mountHero),
@@ -208,7 +210,7 @@ function questTargetGame(questId) {
     return { game: gameById(logic.find((id) => !played[id]) || logic[0]) || GAMES[0], daily: false };
   }
   if (questId === 'arcade-once') {
-    const arcade = ['marble', 'primal', 'squad', 'hero', 'rush', 'robot'];
+    const arcade = ['marble', 'primal', 'merge', 'squad', 'hero', 'rush', 'robot'];
     return { game: gameById(arcade.find((id) => !played[id]) || arcade[0]) || GAMES[0], daily: false };
   }
   if (questId === 'three-rounds') {
@@ -354,7 +356,7 @@ function collageMarkup() {
     sokoban: gameById('sokoban'),
   };
   return `
-    <div class="collage" aria-label="十九款游戏封面拼贴">
+    <div class="collage" aria-label="二十款游戏封面拼贴">
       <div class="collage__sun" aria-hidden="true"></div>
       <figure class="collage-card collage-card--main">
         <img src="${covers.jump.cover}" alt="跳跳云：围红围巾的小家伙在云台之间起跳" fetchpriority="high" />
@@ -372,7 +374,7 @@ function collageMarkup() {
         <img src="${covers.sokoban.cover}" alt="小小搬运工：小工人把木箱推向绿色目标" loading="lazy" />
         <figcaption>小小搬运工</figcaption>
       </figure>
-      <div class="collage__badge" aria-hidden="true"><span>19</span><small>款<br />即开即玩</small></div>
+      <div class="collage__badge" aria-hidden="true"><span>20</span><small>款<br />即开即玩</small></div>
       <div class="collage__note">${icon('sparkles', 16)} 没有广告，没有登录</div>
     </div>
   `;
@@ -648,10 +650,10 @@ function homeTemplate() {
       <main id="main">
         <section class="hero container" aria-labelledby="hero-title">
           <div class="hero__copy">
-            <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> NINETEEN SMALL GAMES · 十九款即开即玩</p>
-            <h1 id="hero-title">把一小会儿，<br />玩成<span class="hero__highlight">十九场小冒险</span></h1>
+            <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> TWENTY SMALL GAMES · 二十款即开即玩</p>
+            <h1 id="hero-title">把一小会儿，<br />玩成<span class="hero__highlight">二十场小冒险</span></h1>
             <p class="hero__lead">
-              从合成、塔防、消除，到跳跃、成语、数字、推箱子、找不同，再到俄罗斯方块、弹珠、挪车、数独、扫雷、水排序，以及一键挪车、四色车位和机器人棋阵……十九款小游戏，十九种不同的上头法。
+              从合成、塔防、消除，到跳跃、成语、数字、推箱子、找不同，再到俄罗斯方块、弹珠、挪车、数独、扫雷、水排序，以及一键挪车、四色车位和机器人棋阵……还有能挂机合体、自动出征的原始超进化，和专注 12 阶拖拽合体的微尘合体。二十款小游戏，二十种不同的上头法。
               把广告、弹窗和看不懂的规则拿掉；不用登录，打开就玩。
             </p>
             <div class="hero__actions">
@@ -659,7 +661,7 @@ function homeTemplate() {
               <a class="btn btn--ghost btn--large" href="#flagship">先玩编辑精选</a>
             </div>
             <dl class="hero__stats">
-              <div><dt>19 款</dt><dd>不同赛道的小游戏</dd></div>
+              <div><dt>20 款</dt><dd>不同赛道的小游戏</dd></div>
               <div><dt>1–5 分钟</dt><dd>一局刚刚好</dd></div>
               <div><dt>0</dt><dd>广告与登录</dd></div>
             </dl>
@@ -682,7 +684,7 @@ function homeTemplate() {
           <div class="section-head">
             <div>
               <p class="eyebrow">01 — THE LIBRARY</p>
-              <h2 id="games-title">十九个小世界，<br />各有一种上头法。</h2>
+              <h2 id="games-title">二十个小世界，<br />各有一种上头法。</h2>
             </div>
             <p class="section-head__lead">
               从合成、塔防、消除，到跳跃、文字、推箱子和观察力。每款都有完整的新手说明与可切换难度，
@@ -757,7 +759,7 @@ function homeTemplate() {
         <div class="container site-footer__inner">
           <div class="site-footer__brand">
             ${brandMarkup()}
-            <p>十九款刚刚好的小游戏。<br />留一点时间给自己，玩一小会儿。</p>
+            <p>二十款刚刚好的小游戏。<br />留一点时间给自己，玩一小会儿。</p>
           </div>
           <div class="site-footer__meta">
             <p>本地运行 · 无广告 · 无需登录</p>

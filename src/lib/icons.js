@@ -35,6 +35,7 @@ const paths = {
   upload: '<path d="M12 15V3M7 8l5-5 5 5M4 21h16"/>',
   cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.4A3.8 3.8 0 0 1 17.5 18H7Z"/>',
   snowflake: '<path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5 4.2 17.5M9 4l3 2 3-2M9 20l3-2 3 2M4.6 10l2.4 2-2.4 2M19.4 10l-2.4 2 2.4 2"/>',
+  lock: '<rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
 };
 
 export function icon(name, size = 20) {
