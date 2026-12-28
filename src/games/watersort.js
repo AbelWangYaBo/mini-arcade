@@ -1,17 +1,40 @@
 import { icon } from '../lib/icons.js';
 import { formatScore, prefersReducedMotion } from '../lib/utils.js';
 import { getQaGameSpeed } from '../lib/qa.js';
+import { getItem, setItem } from '../lib/storage.js';
 import {
   cloneWaterSortState,
   createWaterSortLevel,
   findWaterSortHint,
   isWaterSortSolved,
   pourWaterSort,
+  waterSortBreakIce,
+  waterSortRevealFog,
   waterSortScore,
+  waterSortStars,
 } from '../logic/watersort.js';
 
 const LEVEL_TOTAL = 999;
 const HINTS_PER_LEVEL = 3;
+const STARS_KEY = 'arcade-watersort-stars';
+
+function loadStars() {
+  try {
+    const parsed = JSON.parse(getItem(STARS_KEY) || '{}');
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+  } catch {
+    // Ignore a damaged value and start a fresh star book.
+  }
+  return {};
+}
+
+function saveStars(map) {
+  try {
+    setItem(STARS_KEY, JSON.stringify(map));
+  } catch {
+    // Storage is optional.
+  }
+}
 
 // 8 组液体色：base 是主色，light / deep 用来在圆柱形玻璃管里做出两侧暗、中间亮的体积感。
 const LIQUID_COLORS = [
@@ -32,6 +55,20 @@ const LIQUID_HEIGHT = 84;
 const POUR_BASE_MS = 680;
 const HINT_TEXT = '点一根试管选中，再点另一根倒水。只能倒进空管或顶部同色的试管；每次倒出顶部连续的同色液体，液面会一起升起。';
 const DROPLET_SVG = `<svg class="ws-drop" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2.6c3.2 4.2 6.4 7.8 6.4 11.6a6.4 6.4 0 0 1-12.8 0C5.6 10.4 8.8 6.8 12 2.6Z" fill="currentColor"/><path d="M9.2 13.7c.3 1.8 1.5 3 3.2 3.3" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+
+function specialHintText(level) {
+  const frozen = Array.isArray(level.frozen) ? level.frozen.length : 0;
+  const fog = Array.isArray(level.fog) ? level.fog.length : 0;
+  if (!frozen && !fog) return HINT_TEXT;
+  const parts = [];
+  if (frozen) parts.push(`${frozen} 根冰封管`);
+  if (fog) parts.push(`${fog} 根迷雾管`);
+  return `本盘有 ${parts.join('、')}：先点一下对应试管破冰 / 揭晓颜色，再正常倒水。${HINT_TEXT}`;
+}
+
+function starTotal(map) {
+  return Object.values(map || {}).reduce((sum, value) => sum + (Number(value) || 0), 0);
+}
 
 function template() {
   return `
@@ -86,6 +123,7 @@ function template() {
               <div><strong id="watersort-colors">5</strong><span>颜色</span></div>
               <div><strong id="watersort-tubes">7</strong><span>试管</span></div>
               <div><strong id="watersort-par">0</strong><span>参考步数</span></div>
+              <div><strong id="watersort-stars-total">0</strong><span>星星</span></div>
             </div>
             <div class="ws-palette" id="watersort-palette" role="img" aria-label="本盘液体颜色"></div>
             <p class="panel__text">每根试管装满 4 格同色液体就完成。把所有颜色各自归位，整盘就清空了。</p>
@@ -97,6 +135,7 @@ function template() {
               <li><span>02</span><p>只能倒进空管，或顶部颜色相同的试管；一次会倒出顶部连续的同色液体，直到源管空、目标管满或颜色不同。</p></li>
               <li><span>03</span><p>每根试管装满 4 格同色液体就完成；所有颜色归位即过关。</p></li>
               <li><span>04</span><p>提示会指出一步可行走法；每关 3 次，提示会扣分。撤销会回退上一步。</p></li>
+              <li><span>05</span><p>第 5 关起出现冰封管 / 迷雾管：先点一下破冰或揭晓颜色，再正常倒水；步数不超过参考步数得 3 星，1.5 倍内 2 星。</p></li>
             </ul>
           </section>
           <section class="panel panel--flat">
@@ -214,15 +253,19 @@ function tubeLabel(tube, index) {
 function tubeMarkup(tube, index, capacity, options = {}) {
   const isSelected = index === options.selected;
   const isHint = index === options.hintTarget;
+  const isFrozen = Boolean(options.frozen);
+  const isFoggy = Boolean(options.fog);
   const topColor = tube.length ? tube[tube.length - 1] : null;
   const color = topColor != null ? liquidColor(topColor) : null;
   const style = color ? `--top-glow:${color.glow};--top-color:${color.base};` : '';
-  const tag = isSelected ? '已选' : isHint ? '倒这里' : '';
-  const label = `${tubeLabel(tube, index)}${isSelected ? '，已选中' : ''}${isHint ? '，提示目标' : ''}`;
+  const tag = isFoggy ? '迷雾' : isFrozen ? '冰封' : isSelected ? '已选' : isHint ? '倒这里' : '';
+  const specialNote = isFoggy ? '，被迷雾遮住，点一下先揭晓' : isFrozen ? '，被冰封住，点一下先破冰' : '';
+  const baseLabel = isFoggy ? `第 ${index + 1} 根试管` : tubeLabel(tube, index);
+  const label = `${baseLabel}${specialNote}${isSelected ? '，已选中' : ''}${isHint ? '，提示目标' : ''}`;
   return `
     <div class="watersort-tube-wrap" data-tube-wrap="${index}">
       <button
-        class="watersort-tube${isSelected ? ' is-selected' : ''}${isHint ? ' is-hint-target' : ''}${tube.length === 0 ? ' is-empty' : ''}"
+        class="watersort-tube${isSelected ? ' is-selected' : ''}${isHint ? ' is-hint-target' : ''}${tube.length === 0 ? ' is-empty' : ''}${isFrozen ? ' is-frozen' : ''}${isFoggy ? ' is-foggy' : ''}"
         type="button"
         data-tube="${index}"
         data-fill="${tube.length}"
@@ -233,6 +276,8 @@ function tubeMarkup(tube, index, capacity, options = {}) {
         style="${style}"
       >
         ${tubeArtMarkup(tube, capacity, { index })}
+        ${isFrozen ? `<span class="ws-tube__ice" aria-hidden="true">${icon('snowflake', 16)}<b>冰封</b></span>` : ''}
+        ${isFoggy ? `<span class="ws-tube__fog" aria-hidden="true"><b>?</b><i>迷雾</i></span>` : ''}
       </button>
       <span class="watersort-tube-index" aria-hidden="true">${index + 1}</span>
     </div>
@@ -259,6 +304,7 @@ export function mountWaterSort(root, ctx) {
   let activeAnimations = [];
   let settleTimer = 0;
   let sfxTimer = 0;
+  let starBook = loadStars();
   const history = [];
 
   root.innerHTML = template();
@@ -278,6 +324,7 @@ export function mountWaterSort(root, ctx) {
     colors: root.querySelector('#watersort-colors'),
     tubes: root.querySelector('#watersort-tubes'),
     par: root.querySelector('#watersort-par'),
+    starsTotal: root.querySelector('#watersort-stars-total'),
     modeChip: root.querySelector('#watersort-mode-chip'),
     palette: root.querySelector('#watersort-palette'),
   };
@@ -313,6 +360,7 @@ export function mountWaterSort(root, ctx) {
     els.colors.textContent = String(state.colors);
     els.tubes.textContent = String(state.tubes.length);
     els.par.textContent = String(level.par ?? 0);
+    if (els.starsTotal) els.starsTotal.textContent = String(starTotal(starBook));
     if (els.modeChip) {
       els.modeChip.textContent = `${ctx.mode === 'standard' ? '挑战' : '轻松'} · ${state.colors} 色 · ${state.tubes.length} 管`;
     }
@@ -346,7 +394,14 @@ export function mountWaterSort(root, ctx) {
       .map(
         (indices) =>
           `<div class="ws-row" style="--row-count:${indices.length}">${indices
-            .map((i) => tubeMarkup(state.tubes[i], i, state.capacity || 4, { selected, hintTarget }))
+            .map((i) =>
+              tubeMarkup(state.tubes[i], i, state.capacity || 4, {
+                selected,
+                hintTarget,
+                frozen: Array.isArray(state.frozen) && state.frozen.includes(i),
+                fog: Array.isArray(state.fog) && state.fog.includes(i),
+              }),
+            )
             .join('')}</div>`,
       )
       .join('');
@@ -632,6 +687,33 @@ export function mountWaterSort(root, ctx) {
 
   function selectTube(index, options = {}) {
     if (paused || phase !== 'playing' || busy) return;
+    if (state.fog?.includes(index)) {
+      const next = waterSortRevealFog(state, index);
+      if (next) {
+        state = next;
+        selected = -1;
+        hintTarget = -1;
+        ctx.playSfx?.('sparkle');
+        const top = state.tubes[index][state.tubes[index].length - 1];
+        els.hintText.textContent = `第 ${index + 1} 管的迷雾散开了：顶部是${liquidColor(top).name}。再点一下选中，或点别的管倒水。`;
+        renderBoard();
+        updateHud();
+        return;
+      }
+    }
+    if (state.frozen?.includes(index)) {
+      const next = waterSortBreakIce(state, index);
+      if (next) {
+        state = next;
+        selected = -1;
+        hintTarget = -1;
+        ctx.playSfx?.('hit');
+        els.hintText.textContent = `第 ${index + 1} 管的冰层碎了，现在可以倒水了。`;
+        renderBoard();
+        updateHud();
+        return;
+      }
+    }
     if (selected < 0) {
       if (!state.tubes[index].length) return;
       selected = index;
@@ -719,7 +801,13 @@ export function mountWaterSort(root, ctx) {
     selected = move.from;
     hintTarget = move.to;
     ctx.playSfx('sparkle');
-    els.hintText.textContent = `提示：把第 ${move.from + 1} 管倒进发光的第 ${move.to + 1} 管。`;
+    if (state.frozen?.includes(move.from)) {
+      els.hintText.textContent = `提示：先点一下第 ${move.from + 1} 管破冰，再倒进发光的第 ${move.to + 1} 管。`;
+    } else if (state.fog?.includes(move.from)) {
+      els.hintText.textContent = `提示：先点一下第 ${move.from + 1} 管揭晓迷雾，再倒进发光的第 ${move.to + 1} 管。`;
+    } else {
+      els.hintText.textContent = `提示：把第 ${move.from + 1} 管倒进发光的第 ${move.to + 1} 管。`;
+    }
     renderBoard();
     updateHud();
   }
@@ -727,6 +815,14 @@ export function mountWaterSort(root, ctx) {
   function finishLevel() {
     if (phase !== 'playing') return;
     const finalLevel = levelIndex >= LEVEL_TOTAL - 1;
+    const stars = waterSortStars(levelMoves, level.par);
+    const starKey = `${ctx.mode}:${levelIndex}`;
+    const previousStars = Number(starBook[starKey]) || 0;
+    const bestStars = Math.max(previousStars, stars);
+    if (bestStars !== previousStars) {
+      starBook = { ...starBook, [starKey]: bestStars };
+      saveStars(starBook);
+    }
     const hintPenalty = (HINTS_PER_LEVEL - hintsLeft) * 60;
     const levelScore = Math.max(
       100,
@@ -744,6 +840,7 @@ export function mountWaterSort(root, ctx) {
           <span class="result-card__icon ${finalLevel ? 'is-win' : ''}">${icon(finalLevel ? 'trophy' : 'sparkles', 28)}</span>
           <h2 id="watersort-result-title">${finalLevel ? '999 盘水都归位了！' : '这一盘水都归位了'}</h2>
           <p class="result-card__desc">${finalLevel ? '999 盘水排序全部完成。下一轮会重新开始。' : '最后一滴也落定了。下一盘会重新生成新的颜色排列，先看看哪根管能倒进空管。'}</p>
+          <p class="watersort-stars-result" aria-label="本盘 ${stars} 星，历史最佳 ${bestStars} 星"><span class="is-on">${'★'.repeat(stars)}</span><span class="is-off">${'★'.repeat(3 - stars)}</span><small>参考步数 ${level.par} · 历史最佳 ${bestStars} 星</small></p>
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${formatScore(score)}</strong><span>本局得分</span></div>
             <div class="result-card__stat"><strong>${levelMoves}</strong><span>本盘步数</span></div>
@@ -782,7 +879,7 @@ export function mountWaterSort(root, ctx) {
     history.length = 0;
     phase = 'playing';
     els.overlay.innerHTML = '';
-    els.hintText.textContent = HINT_TEXT;
+    els.hintText.textContent = specialHintText(level);
     renderBoard();
     updateHud();
   }
@@ -799,7 +896,7 @@ export function mountWaterSort(root, ctx) {
     history.length = 0;
     phase = 'playing';
     els.overlay.innerHTML = '';
-    els.hintText.textContent = HINT_TEXT;
+    els.hintText.textContent = specialHintText(level);
     ctx.playSfx?.('click');
     renderBoard();
     updateHud();
@@ -868,6 +965,10 @@ export function mountWaterSort(root, ctx) {
       colors: state.colors,
       capacity: state.capacity,
       par: level.par,
+      frozen: Array.isArray(state.frozen) ? state.frozen.slice() : [],
+      fog: Array.isArray(state.fog) ? state.fog.slice() : [],
+      special: level.special || null,
+      starsTotal: starTotal(starBook),
       historyLength: history.length,
     });
     handle.debugPour = (from, to) => {

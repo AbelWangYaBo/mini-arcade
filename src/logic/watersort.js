@@ -47,6 +47,34 @@ export function waterSortLevelConfig(mode = 'easy', levelIndex = 0) {
   return { ...base, colors: base.colors + extraColors };
 }
 
+/**
+ * 特殊试管配置（对齐《水排序挑战》的冰封管 / 雾遮颜色）：
+ * - 第 1–4 关保持纯基础盘；
+ * - 第 5 关起每 5 关一个「检查站」，保证 1 根冰封管；
+ * - 第 10 关起出现迷雾管；第 25 关起每 25 关一个「冰雾挑战」（1 冰封 + 1 迷雾）。
+ */
+export function waterSortSpecialConfig(levelIndex = 0) {
+  const index = Math.max(0, Math.floor(Number(levelIndex) || 0));
+  const level = index + 1;
+  return {
+    frozenChance: index < 4 ? 0 : Math.min(0.55, 0.22 + (index - 4) * 0.004),
+    fogChance: index < 9 ? 0 : Math.min(0.42, 0.18 + (index - 9) * 0.003),
+    checkpoint: level % 5 === 0,
+    boss: level % 25 === 0,
+  };
+}
+
+/**
+ * 本盘星级：步数不超过参考步数 = 3 星；不超过参考步数 1.5 倍 = 2 星；否则 1 星。
+ */
+export function waterSortStars(moves, par) {
+  const used = Math.max(0, Math.floor(Number(moves) || 0));
+  const target = Math.max(1, Math.floor(Number(par) || 1));
+  if (used <= target) return 3;
+  if (used <= Math.ceil(target * 1.5)) return 2;
+  return 1;
+}
+
 function normalizeMode(mode) {
   return mode === 'standard' ? 'standard' : 'easy';
 }
@@ -94,7 +122,12 @@ export function getWaterSortTopRun(tube) {
 
 export function cloneWaterSortState(state) {
   if (!state || !Array.isArray(state.tubes)) return state;
-  const clone = { ...state, tubes: state.tubes.map((tube) => tube.slice()) };
+  const clone = {
+    ...state,
+    tubes: state.tubes.map((tube) => tube.slice()),
+    frozen: Array.isArray(state.frozen) ? state.frozen.slice() : [],
+    fog: Array.isArray(state.fog) ? state.fog.slice() : [],
+  };
   if (Array.isArray(state.solution)) {
     clone.solution = state.solution.map((move) => ({ from: move.from, to: move.to }));
   }
@@ -405,6 +438,43 @@ function finalizeLevel(mode, levelIndex, config, scramble) {
   return { ...state, solution, par: solution.length };
 }
 
+function applyWaterSortSpecials(level, rng) {
+  const cfg = waterSortSpecialConfig(level.levelIndex);
+  const candidates = level.tubes
+    .map((tube, index) => (tube.length ? index : -1))
+    .filter((index) => index >= 0);
+  const frozen = [];
+  const fog = [];
+  if (!candidates.length) {
+    return { ...level, frozen, fog, special: { checkpoint: cfg.checkpoint, boss: cfg.boss } };
+  }
+  const pick = (pool) => pool[Math.max(0, Math.min(pool.length - 1, Math.floor(rng() * pool.length)))];
+  const remaining = candidates.slice();
+  const wantFrozen = cfg.boss || cfg.checkpoint || rng() < cfg.frozenChance;
+  if (wantFrozen && remaining.length) {
+    const index = pick(remaining);
+    frozen.push(index);
+    remaining.splice(remaining.indexOf(index), 1);
+  }
+  const wantFog = cfg.boss || rng() < cfg.fogChance;
+  if (wantFog && remaining.length) {
+    fog.push(pick(remaining));
+  }
+  return { ...level, frozen, fog, special: { checkpoint: cfg.checkpoint, boss: cfg.boss } };
+}
+
+/** 点一下冰封管：破冰（不移动液体）。返回新状态；不是冰封管则返回 null。 */
+export function waterSortBreakIce(state, index) {
+  if (!state || !Array.isArray(state.frozen) || !state.frozen.includes(index)) return null;
+  return { ...state, frozen: state.frozen.filter((item) => item !== index) };
+}
+
+/** 点一下迷雾管：揭晓颜色（不移动液体）。返回新状态；不是迷雾管则返回 null。 */
+export function waterSortRevealFog(state, index) {
+  if (!state || !Array.isArray(state.fog) || !state.fog.includes(index)) return null;
+  return { ...state, fog: state.fog.filter((item) => item !== index) };
+}
+
 export function createWaterSortLevel(mode = 'easy', levelIndex = 0, rng = Math.random) {
   const normalizedMode = normalizeMode(mode);
   const safeIndex = Math.max(0, Math.floor(Number(levelIndex) || 0));
@@ -422,15 +492,13 @@ export function createWaterSortLevel(mode = 'easy', levelIndex = 0, rng = Math.r
     const empties = countEmptyTubes(scramble.tubes);
     const mixed = countMixedTubes(scramble.tubes);
     if (empties === config.emptyTubes && mixed >= config.minMixed) {
-      return finalizeLevel(normalizedMode, safeIndex, config, scramble);
+      return applyWaterSortSpecials(finalizeLevel(normalizedMode, safeIndex, config, scramble), localRng);
     }
     if (!relaxed && empties >= 1 && mixed >= 1) relaxed = scramble;
   }
-  return finalizeLevel(
-    normalizedMode,
-    safeIndex,
-    config,
-    relaxed || buildFallbackScramble(config),
+  return applyWaterSortSpecials(
+    finalizeLevel(normalizedMode, safeIndex, config, relaxed || buildFallbackScramble(config)),
+    localRng,
   );
 }
 

@@ -8,6 +8,10 @@ import {
   isWaterSortSolved,
   findWaterSortHint,
   waterSortScore,
+  waterSortBreakIce,
+  waterSortRevealFog,
+  waterSortSpecialConfig,
+  waterSortStars,
   cloneWaterSortState,
   getWaterSortTopColor,
   getWaterSortTopRun,
@@ -364,4 +368,82 @@ test('water sort helpers expose top color, top run and deep cloning', () => {
     waterSortLegalMoves({ capacity: 4, tubes: [[0, 1], [1], [], []] }).map((m) => `${m.from}>${m.to}:${m.moved}`).sort(),
     ['0>1:1', '0>2:1', '0>3:1', '1>0:1', '1>2:1', '1>3:1'].sort(),
   );
+});
+
+test('water sort stars reward 3 stars at par, 2 stars within 1.5x par, else 1', () => {
+  assert.equal(waterSortStars(11, 11), 3);
+  assert.equal(waterSortStars(5, 11), 3);
+  assert.equal(waterSortStars(16, 11), 2);
+  assert.equal(waterSortStars(17, 11), 2, 'ceil(11 * 1.5) = 17 still counts as 2 stars');
+  assert.equal(waterSortStars(18, 11), 1);
+  assert.equal(waterSortStars(0, 1), 3);
+  assert.equal(waterSortStars('x', 'y'), 3);
+});
+
+test('water sort specials start at level 5 with checkpoints and boss levels', () => {
+  for (let index = 0; index < 4; index += 1) {
+    const cfg = waterSortSpecialConfig(index);
+    assert.equal(cfg.frozenChance, 0);
+    assert.equal(cfg.fogChance, 0);
+    assert.equal(cfg.checkpoint, false);
+    assert.equal(cfg.boss, false);
+  }
+  const checkpoint = waterSortSpecialConfig(4);
+  assert.equal(checkpoint.checkpoint, true);
+  assert.equal(checkpoint.boss, false);
+  assert.ok(checkpoint.frozenChance > 0);
+  assert.equal(waterSortSpecialConfig(9).fogChance > 0, true);
+  const boss = waterSortSpecialConfig(24);
+  assert.equal(boss.boss, true);
+  assert.equal(boss.checkpoint, true);
+  assert.equal(waterSortSpecialConfig(998).frozenChance, 0.55);
+  assert.equal(waterSortSpecialConfig(998).fogChance, 0.42);
+});
+
+test('generated levels add frozen and fog tubes at checkpoints and bosses without breaking the solution', () => {
+  const early = createWaterSortLevel('easy', 2, seededRng(11));
+  assert.deepEqual(early.frozen, []);
+  assert.deepEqual(early.fog, []);
+
+  const checkpoint = createWaterSortLevel('easy', 4, seededRng(12));
+  assert.equal(checkpoint.special.checkpoint, true);
+  assert.equal(checkpoint.special.boss, false);
+  assert.ok(checkpoint.frozen.length >= 1, 'level 5 guarantees a frozen tube');
+  assert.ok(checkpoint.frozen.every((index) => checkpoint.tubes[index].length > 0));
+
+  const boss = createWaterSortLevel('easy', 24, seededRng(13));
+  assert.equal(boss.special.boss, true);
+  assert.equal(boss.frozen.length, 1);
+  assert.equal(boss.fog.length, 1);
+  assert.notEqual(boss.frozen[0], boss.fog[0]);
+  assert.equal(isWaterSortSolved(replaySolution(boss)), true, 'solution still solves the level');
+
+  const a = createWaterSortLevel('standard', 44, seededRng(2026));
+  const b = createWaterSortLevel('standard', 44, seededRng(2026));
+  assert.deepEqual(a, b, 'special tubes are deterministic for a seeded rng');
+});
+
+test('breaking ice and revealing fog are pure state transitions and survive cloning', () => {
+  const level = createWaterSortLevel('easy', 24, seededRng(13));
+  const frozenIndex = level.frozen[0];
+  const fogIndex = level.fog[0];
+  const broken = waterSortBreakIce(level, frozenIndex);
+  assert.equal(broken.frozen.includes(frozenIndex), false);
+  assert.equal(level.frozen.includes(frozenIndex), true, 'breakIce is pure');
+  assert.equal(waterSortBreakIce(level, 999), null);
+  assert.equal(waterSortBreakIce({ ...level, frozen: [] }, frozenIndex), null);
+
+  const revealed = waterSortRevealFog(level, fogIndex);
+  assert.equal(revealed.fog.includes(fogIndex), false);
+  assert.equal(level.fog.includes(fogIndex), true, 'revealFog is pure');
+  assert.equal(waterSortRevealFog(level, 999), null);
+  assert.deepEqual(revealed.tubes, level.tubes);
+  assert.deepEqual(revealed.solution, level.solution);
+
+  const clone = cloneWaterSortState(level);
+  clone.frozen.push(99);
+  clone.fog.push(98);
+  assert.equal(level.frozen.includes(99), false);
+  assert.equal(level.fog.includes(98), false);
+  assert.deepEqual(clone.frozen, [...level.frozen, 99]);
 });
