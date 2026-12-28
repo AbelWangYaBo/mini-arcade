@@ -1,18 +1,18 @@
-# mini-arcade · 持续运行状态（2026-12-31 13:50）
+# mini-arcade · 持续运行状态（2026-12-31 14:00）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`bafd348`（v21.80 存档说明）；docs 最新见 git log。
+- 最新代码 commit：`391bf02`（v21.83 一键挪车 动物司机 + 四章主题）；docs 最新见 git log。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
-- 主包：`index-Dchvvjbs.js`；**264 tests pass**；19 款 / 95 成就；SW v6；`pnpm build` 带 precache 自检。
+- 主包：`index-BwfN9wSj.js`；**269 tests pass**；19 款 / 95 成就；SW v7；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`；LAN `http://192.168.1.184:5178/`、`:5180/`（2026-12-28 02:53 已恢复并绑 `0.0.0.0`，服务 `dist`）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`，2026-12-28 02:53 已恢复）；Agent Mail 已恢复。
 - 定时自动续作：已按用户 2026-12-27 指令删除，不再重建小时级 schedule。
-- 持续 goal：`goal-483aadfc-73ad-42ae-a890-a360ea3d60a1`，active、armed、maxGoalRounds=1000、roundsStarted=21。
+- 持续 goal：`goal-483aadfc-73ad-42ae-a890-a360ea3d60a1`，active、armed、maxGoalRounds=100000、roundsStarted=1000（2026-12-28 09:12 对齐 CLI 执行后的 blocked 状态后调高上限并 resume）。
 
 ## 字字成章（当前旗舰候选）
 
@@ -23,7 +23,7 @@
   3. **飞花令**：`#/play/idiom?mode=feihua`（5×5 字阵连五言诗；5 句；提示下一步；每日）
   4. **成语接龙**：`#/play/idiom?mode=jielong`（4 选 1 首尾相接；6 棒；挑战 60s/轻松 70s；累计连对分；每日）
 - 首页：编辑精选（marble/primal/watersort）→ FRESH MODES 3 卡（汉兜/飞花令/接龙）→ 今日诗签（31 条日签）→ 后续区块。
-- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v6**；19 张封面 + 全部 hashed JS/CSS chunk（构建 manifest 21 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，19 款全游戏离线挂载 19/19 通过（v21.72 最新包复测 19/19、SW 47 条）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
+- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v7**；19 张封面 + 12 张一键挪车司机/章节图 + 全部 hashed JS/CSS chunk（构建 manifest 21 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，19 款全游戏离线挂载 19/19 通过（v21.72 最新包复测 19/19、SW 47 条）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
 
 ## 最近质量修复（320 窄屏）
 
@@ -34,6 +34,20 @@
 ## 2026-12-27 安全处理
 
 - GitHub secret scanning 2 条开放告警（Tencent WeChat API App ID）：均为应用宝公开详情页链接里的第三方小游戏 AppID，非本仓库凭证；已把 4 个当前文件改为搜索入口，部署 `index-CY9i67Xe.js`；2 条告警已 resolved / false_positive，open=0；push protection enabled；新增 `tests/no-wechat-appid.test.mjs` 防复发。BlueLake 已核对线上主包 wx 形态串 0 / appdetail 0 / sj.qq.com/search 1，结论已转告用户；WorkBuddy 独立复核通过（21 资源全扫 0 凭证、SW 47 条、断网重载通过），LAN 5180 已恢复。详见 `docs/security-scanning-2026-12-27.md`。
+
+## 2026-12-28 新增（v21.82–v21.83）
+
+- **原始超进化目标进度**：`primalGoalGuide` 统一算出 `progress / remaining / highestLevel / gapLevels`；HUD 目标胶囊显示 `还差 N 阶` / `还差 N 只` / `已达成`，侧栏目标说明与进度条同步；新增「最高神兽 / 本局最佳连锁」统计行。
+- **原始超进化连锁反馈**：`primalChainPath` 按合体波次还原进化链，2 波以上显示 `连锁 ×N · 叶耳兽 → 火尾狐 · +分`；toast 支持窄屏换行，320 不再溢出。3 项新单测（`tests/primal.test.mjs`，总 267）。
+- 独立 Chrome QA：1440/320 目标引导、连锁 toast、过关结算、发现神兽按钮均通过，0 console error；证据 `.artifacts/v2182-primal-chain/`；Pages 线上 `primal-DD89gEzy.js` 已复核。
+
+### v21.83：一键挪车 小动物司机 + 四章主题（补调研落地）
+
+- **mmx 生成游戏内素材**（此前只用于封面）：8 位小动物司机头像（160×160 webp）+ 4 张章节横幅（768×512 webp），落在 `public/assets/parking/`，并写入 SW 预缓存。
+- **司机**：`parkingDriverFor(car, levelIndex)` 按车号稳定分配、按章节轮换；车上显示圆形头像（竖车自动反向旋转保持正脸），aria-label / 状态栏 / 提示语都带司机名（「小熊开走了！还剩 4 辆」）。
+- **章节**：`parkingChapterFor(levelIndex)` 每 80 关一章，四章「晨光停车场 / 森林木屋 / 海边小镇 / 夜市灯火」轮换，320 关后进入回响（第 5 章起 `回响 1/2/3`）；侧栏新增章节卡（横幅 + 标语 + 章内/全程进度），舞台随章节切换色调，过章 toast，过关结算显示章节与「下一章」预告。
+- 单测新增 2 项（章节映射/回响、司机确定性），总 **269 pass**；独立 Chrome QA 1440/320 全通过，0 console error；证据 `.artifacts/v2183-parking-chapters/`。
+- 同时把与调研的差距逐项写进 `docs/research-2026-12-25.md`「落地对照（2026-12-28 复核，诚实版）」。
 
 ## 2026-12-26 新增
 
@@ -47,13 +61,16 @@
 
 - 弹珠：一球多橙连击、最后一颗慢镜头 +150。
 - 水排序：999 关颜色曲线、9 色 11 管。
-- 原始超进化：相邻同阶自动合并/连锁；合并预览（v21.20/21）；提示一步（v21.29/30）。
+- 原始超进化：相邻同阶自动合并/连锁；合并预览（v21.20/21）；提示一步（v21.29/30）；连锁进化路径 toast（`连锁 ×N · 叶耳兽 → 火尾狐 · +分`）、侧栏「最高神兽 / 本局最佳连锁」、目标引导（`还差 N 阶` / `还差 N 只` / `已达成`）（v21.82）。
 - 三张 Blender 新封面（matchpark/robot/parking）；编辑精选；首页 3 卡。
 
 ## 待做 / 可继续
 
 - **320 全游戏结算卡扫雷**：已完成（16 款 + 先前 modes）；修了 robot/jump/parking/primal-fail；见 v21.38/39；320 顶栏、首页顶栏、首页 3 卡/4 tab 也已通过（v21.41/43）。当前无已知阻塞项。
-- 原始超进化：连锁反馈/目标进度还可再打磨。
+- 原始超进化：连锁反馈与目标进度已补齐（v21.82）；后续可再做连锁音效分层或 Boss 专属演出。
+- 一键挪车：司机与章节已补（v21.83）；调研里的特殊车（冰封/问号/隧道/红绿灯/倒计时/Boss）、独立无尽模式仍缺。
+- 水排序：冰封管、锁瓶、雾遮颜色、集星与独立成就仍缺（调研《水排序挑战》有）。
+- BGM：`mmx` 1.0.31 实测无 `music` 子命令；需换 music 通道或正版素材库。
 - 音频：`mmx` 1.0.31 CLI 无 `music` 子命令，BGM 暂缓；现有 WebAudio SFX 保留（见 `docs/requirements.md`）。
 - 旧弱项游戏：无敌消除/进化小兵/小人大作战/火眼金睛等，按质量优先不平均投入。
 - 每次改完：`pnpm test` → `pnpm build` → commit/push → `gh run watch` → curl 确认新 bundle → robot-dev 独立 Chrome QA → 记录 `docs/quality-audit-2026-12-25.md`。

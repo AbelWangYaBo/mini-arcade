@@ -416,3 +416,20 @@
 
 - WorkBuddy 在 `index-DkIVfyU8.js` 实测：今日签 payload/toast 为「今日诗签」；换一签后为「四两游乐场 · 随机一签」/「已复制随机一签，去分享吧」；回到今日恢复。此前 #448 的「仍存在」为旧包推断，已正式撤回并关闭观察。
 - 与 v21.76 修复、robot-dev 复验、线上 bundle 静态核对一致；无需再改。
+
+### v21.82：原始超进化目标进度 + 连锁进化反馈（P0 待办收尾）
+
+- 目标进度：`primalGoalGuide(cells, trial)` 返回 `{ progress, met, remaining, highestLevel, goalLevel, goalCount, gapLevels }`；HUD 目标胶囊、侧栏说明、进度条统一按它显示 `还差 N 阶` / `还差 N 只` / `已达成`；侧栏新增「最高神兽 / 本局最佳连锁」统计行。
+- 连锁反馈：`primalChainPath(events)` 按 wave 还原进化链，2 波以上 toast 为 `连锁 ×N · 叶耳兽 → 火尾狐 · +分`；`.primal-combo` 改 `width:max-content` + 可换行，320 下单行 212px 不溢出。
+- 单测：`tests/primal.test.mjs` 新增 3 项（目标引导单/多目标、连锁路径、触发格两波连锁），总 **267 pass**。
+- 独立 Chrome QA（`.artifacts/v2182-primal-chain/`）：初始 `还差 2 阶`；第 5 试炼 2 波连锁 `连锁 ×2 · 叶耳兽 → 火尾狐 · +130`、`最高神兽 Lv.3 火尾狐 / 最佳连锁 ×2 / 还差 3 阶`；第 1 试炼同链达成 `1/1 · 已达成` 并进「试炼通过！」；320 `docSW=320`、combo 212×27 单行、stats 252 宽在面板内；发现神兽点击 20→19；0 console error / 0 失败请求。
+- 构建部署 `index-CSoXNR2Y.js` + `primal-DD89gEzy.js`；线上 Pages 复核初始目标胶囊与统计行一致。
+
+### v21.83：一键挪车 小动物司机 + 四章主题（用上 mmx 游戏内素材）
+
+- 背景：用户指出调研里的产品（《挪车，请注意！》《疯狂箭头消除》《水排序挑战》等）有意思，但做出来的东西与调研不一致，且 mmx/Blender 只用在封面、没进游戏内。v21.83 先把 mmx 用到一键挪车的司机与章节素材，并把差距逐项写进 `docs/research-2026-12-25.md`。
+- 素材：`mmx image generate --model MiniMax-H3-Image` 生成 8 位小动物司机（小熊/小兔/小猫/小狗/小狐/小熊猫/小鸭/小鹿，1024² → 160² webp）与 4 张章节横幅（1536×1024 → 768×512 webp）；落盘 `public/assets/parking/drivers/`、`public/assets/parking/chapters/`，提示词记录在 `docs/art-prompts.md`；SW 升 v7 并把这 12 张图加入 `APP_SHELL`。
+- 逻辑：`PARKING_CHAPTERS` / `PARKING_CHAPTER_SIZE=80` / `parkingChapterFor()`（四章轮换、320 关后回响、章内进度）/ `parkingDriverFor()`（按车号稳定、按章轮换）；新增 2 项单测（总 269 pass）。
+- UI：车头玻璃处显示圆形司机头像（竖车 `rotate(calc(-1 * var(--rot)))` 保持正脸）；状态栏/提示语带司机名（「小猫开走了！还剩 4 辆」）；侧栏「当前章节」卡（横幅 + 标语 + `第 1 章 · 本章第 1 / 80 关 · 全程 1 / 999`）；舞台按章节切换色调；过章 toast「进入第 2 章 · 森林木屋」；过关结算显示章节与下一章预告。
+- QA（`.artifacts/v2183-parking-chapters/`）：1440 初始章 + 5 位司机头像全部 decode 成功；81/161/241/321 关章节名、横幅、舞台色、司机轮换正确（321 显示「晨光停车场 · 回响 1」）；清车状态「小猫开走了！还剩 4 辆」；第 80 关结算「第 80 关 · 晨光停车场 · 清场成功 / 下一章：第 2 章 · 森林木屋」；320 `docSW=320`、章节卡 252px 横幅在面板内、司机徽章 21–28px；0 console error / 0 失败请求。
+- 构建部署 `index-BwfN9wSj.js` + `parking-D-MBnRx_.js`，SW v7；Pages 复核。

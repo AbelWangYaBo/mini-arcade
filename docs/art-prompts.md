@@ -122,3 +122,23 @@ Premium indie game cover illustration, a miniature toy robot arena board game: a
 
 
 > 2026-12-25 补充：第五季三张封面（matchpark / robot / parking）已改用 Blender 真实结构渲染，脚本 `scripts/blender/render_covers.py`，输出 `.artifacts/blender-covers/`；旧 mmx 封面保留在 `.artifacts/mmx-covers/` 不再使用。
+
+## 一键挪车 · 小动物司机头像（2026-12-28，mmx MiniMax-H3-Image）
+
+8 张 1024×1024，落盘为 `public/assets/parking/drivers/*.webp`（160×160，q82）。统一模板：
+
+```text
+Close-up character portrait of {动物描述}, head and shoulders filling the frame, facing forward, warm friendly smile, soft clay and vinyl toy style, matte material, soft studio lighting, warm cream background, terracotta and moss green accents, no car, no text, no letters, no logos, no watermark
+```
+
+动物描述：小熊（a cute round brown bear cub）、小兔（a cute round white rabbit with long floppy ears and pink inner ears）、小猫（a cute round ginger tabby cat with tiny whiskers and green eyes）、小狗（a cute round golden retriever puppy with floppy ears and a red collar）、小狐（a cute round orange fox with white cheeks and fluffy tail behind the shoulder）、小熊猫（a cute round red panda with reddish fur, white face markings and ringed ears）、小鸭（a cute round yellow duckling with an orange bill and a tiny green scarf）、小鹿（a cute round fawn deer with tiny antlers, white spots and big dark eyes）。
+
+## 一键挪车 · 四章主题横幅（2026-12-28，mmx MiniMax-H3-Image）
+
+4 张 1536×1024，落盘为 `public/assets/parking/chapters/chapter-{1..4}.webp`（768×512，q78）。统一模板：
+
+```text
+Wide banner illustration of {主题描述}; modern tactile clay diorama, soft studio lighting, matte materials, shallow depth of field, calm and inviting, no text, no letters, no logos, no watermark, no UI, 3:2 composition
+```
+
+主题描述：晨光停车场（a cozy miniature parking lot at dawn, rows of rounded toy cars in cream and terracotta, soft golden morning sunlight, small trees and a little parking sign, distant hills, warm cream and moss green palette）、森林木屋（a cozy miniature forest clearing with a small wooden cabin and a little parking area, tall pine trees, ferns and mossy ground, soft afternoon light, warm cream and moss green palette）、海边小镇（a pastel seaside town parking area with rounded toy cars, calm sea, a tiny lighthouse and sailboats in the distance, soft morning light, cream, sage green and coral palette）、夜市灯火（a warm evening night market parking area with glowing paper lanterns, tiny stalls and string lights, rounded toy cars, soft twilight blue and amber palette）。
