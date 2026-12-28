@@ -19,6 +19,8 @@ import {
   primalBoardFull,
   primalClearBonus,
   primalFailReason,
+  primalChainPath,
+  primalGoalGuide,
   primalHasMerge,
   primalHasMergePair,
   primalHasMove,
@@ -560,4 +562,94 @@ test('hint helper finds a legal slide that triggers an auto-merge', () => {
   assert.equal(smart.from, 2);
   assert.equal(smart.to, 6);
   assert.equal(smart.merges, 1);
+});
+
+test('primal goal guide reports the remaining count and level gap', () => {
+  const single = getPrimalTrial(0);
+  const empty = emptyBoard();
+  const start = primalGoalGuide(empty, single);
+  assert.deepEqual(start, {
+    progress: 0,
+    met: false,
+    remaining: 1,
+    highestLevel: 0,
+    goalLevel: 3,
+    goalCount: 1,
+    gapLevels: 3,
+  });
+
+  const halfway = emptyBoard();
+  halfway[0] = cell(2, 1);
+  const mid = primalGoalGuide(halfway, single);
+  assert.equal(mid.progress, 0);
+  assert.equal(mid.highestLevel, 2);
+  assert.equal(mid.gapLevels, 1);
+  assert.equal(mid.remaining, 1);
+  assert.equal(mid.met, false);
+
+  const done = emptyBoard();
+  done[0] = cell(3, 1);
+  const met = primalGoalGuide(done, single);
+  assert.equal(met.met, true);
+  assert.equal(met.progress, 1);
+  assert.equal(met.remaining, 0);
+  assert.equal(met.gapLevels, 0);
+
+  const twin = getPrimalTrial(3);
+  const oneDeer = emptyBoard();
+  oneDeer[0] = cell(4, 1);
+  oneDeer[2] = cell(2, 2);
+  const partial = primalGoalGuide(oneDeer, twin);
+  assert.equal(partial.progress, 1);
+  assert.equal(partial.remaining, 1);
+  assert.equal(partial.met, false);
+  assert.equal(partial.gapLevels, 0, 'a level-4 deer is already on the board');
+
+  const twoDeer = emptyBoard();
+  twoDeer[0] = cell(4, 1);
+  twoDeer[10] = cell(4, 2);
+  const complete = primalGoalGuide(twoDeer, twin);
+  assert.equal(complete.met, true);
+  assert.equal(complete.progress, 2);
+  assert.equal(complete.remaining, 0);
+  assert.equal(primalGoalGuide(empty, null), null);
+});
+
+test('primal chain path lists the highest level reached in each merge wave', () => {
+  assert.deepEqual(primalChainPath([]), []);
+  assert.deepEqual(
+    primalChainPath([
+      { wave: 1, level: 2 },
+      { wave: 2, level: 3 },
+      { wave: 3, level: 4 },
+    ]),
+    [2, 3, 4],
+  );
+  assert.deepEqual(
+    primalChainPath([
+      { wave: 2, level: 3 },
+      { wave: 1, level: 2 },
+      { wave: 1, level: 2 },
+    ]),
+    [2, 3],
+  );
+  assert.deepEqual(primalChainPath(null), []);
+});
+
+test('primal merge chain exposes a two-step evolution path from the trigger cell', () => {
+  const cells = emptyBoard();
+  cells[0] = cell(1, 1);
+  cells[1] = cell(1, 2);
+  cells[4] = cell(2, 3);
+  const resolved = resolvePrimalMerges(cells, { priority: [0] });
+  assert.equal(resolved.waves, 2);
+  assert.equal(resolved.events.length, 2);
+  assert.deepEqual(
+    primalChainPath(resolved.events),
+    [2, 3],
+    'two level-1 苔球兽 -> level-2 叶耳兽, then it absorbs the adjacent level-2 叶耳兽 -> level-3 火尾狐',
+  );
+  const fox = resolved.cells[0];
+  assert.equal(fox.level, 3);
+  assert.equal(primalGoalGuide(resolved.cells, getPrimalTrial(0)).met, true);
 });

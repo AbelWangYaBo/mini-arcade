@@ -3616,6 +3616,21 @@ kbd {
   transition: width 0.32s var(--ease);
 }
 
+.primal-trial-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+  color: var(--ink-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.primal-trial-stats strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
 .primal-blessings {
   display: flex;
   flex-wrap: wrap;

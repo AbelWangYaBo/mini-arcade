@@ -351,6 +351,41 @@ export function primalTrialProgress(cells, trial) {
   }, 0);
 }
 
+/**
+ * 试炼目标进度引导：把「离目标还差多少」算成可直接展示的数字。
+ * - 单一目标（合成 1 只 N 阶）：按棋盘最高阶算还差几阶（gapLevels）。
+ * - 多只目标（同时拥有 N 只 M 阶）：按还差几只（remaining）算。
+ * 目标已达成时 met=true、remaining=0、gapLevels=0。
+ */
+export function primalGoalGuide(cells, trial) {
+  if (!trial) return null;
+  const progress = primalTrialProgress(cells, trial);
+  const met = primalTrialMet(cells, trial);
+  const goalLevel = trial.goalLevel;
+  const goalCount = trial.goalCount;
+  const remaining = Math.max(0, goalCount - progress);
+  const highestLevel = cells.reduce((best, cell) => Math.max(best, cell ? cell.level : 0), 0);
+  const gapLevels = met ? 0 : Math.max(0, goalLevel - highestLevel);
+  return { progress, met, remaining, highestLevel, goalLevel, goalCount, gapLevels };
+}
+
+/**
+ * 连锁进化路径：把一轮合体事件按 wave 归并，返回每一波达到的最高阶，
+ * 用来展示「火尾狐 → 云角鹿 → 星纹虎」这样的连锁链。
+ */
+export function primalChainPath(events) {
+  const byWave = new Map();
+  for (const event of events || []) {
+    const wave = Math.max(1, Math.floor(event.wave || 1));
+    const level = Math.max(0, Math.floor(event.level || 0));
+    if (!level) continue;
+    byWave.set(wave, Math.max(byWave.get(wave) || 0, level));
+  }
+  return [...byWave.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, level]) => level);
+}
+
 // 过关奖励：第 n 关基础 100*n 分，Boss 关额外 +300。
 export function primalClearBonus(trialIndex, trial = getPrimalTrial(trialIndex)) {
   const safeIndex = Math.max(0, Math.floor(Number(trialIndex) || 0));

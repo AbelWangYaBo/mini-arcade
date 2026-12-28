@@ -150,7 +150,10 @@
   font-weight: 800;
   letter-spacing: 0.01em;
   line-height: 1.2;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  text-align: center;
+  white-space: normal;
   pointer-events: none;
   opacity: 0;
   box-shadow: 0 10px 24px rgba(24, 45, 33, 0.24);

@@ -12,8 +12,10 @@ import {
   getPrimalTrial,
   getPrimalUpgradeChoices,
   primalBoardFull,
+  primalChainPath,
   primalClearBonus,
   primalFailReason,
+  primalGoalGuide,
   primalHasMerge,
   primalHasMove,
   primalIncomeRate,
@@ -315,6 +317,10 @@ function template() {
             <p class="panel__eyebrow">${icon('target', 15)} 当前试炼</p>
             <div class="primal-target" id="primal-trial-card"></div>
             <div class="primal-trial-progress" aria-hidden="true"><i id="primal-trial-progress"></i></div>
+            <div class="primal-trial-stats">
+              <span>最高神兽 <strong id="primal-highest">—</strong></span>
+              <span>本局最佳连锁 <strong id="primal-best-chain">×0</strong></span>
+            </div>
             <p class="panel__text" id="primal-trial-desc"></p>
             <button class="btn btn--coral primal-side-spawn" id="primal-spawn" type="button">
               ${icon('sparkles', 17)} 发现神兽 <span class="cost" id="primal-spawn-cost"></span>
@@ -357,6 +363,7 @@ export function mountPrimal(root, ctx) {
   let failReason = null;
   let animTimeout = null;
   let comboTimeout = null;
+  let bestChain = 0;
   let lastTick = performance.now();
   let timer = null;
   const timers = new Set();
@@ -385,6 +392,8 @@ export function mountPrimal(root, ctx) {
     hintBtn: root.querySelector('#primal-hint-btn'),
     trialCard: root.querySelector('#primal-trial-card'),
     trialProgress: root.querySelector('#primal-trial-progress'),
+    highest: root.querySelector('#primal-highest'),
+    bestChain: root.querySelector('#primal-best-chain'),
     trialDesc: root.querySelector('#primal-trial-desc'),
     blessings: root.querySelector('#primal-blessings'),
     codex: root.querySelector('#primal-codex'),
@@ -432,6 +441,7 @@ export function mountPrimal(root, ctx) {
     lastSpawned = new Set();
     lastSlid = null;
     failReason = null;
+    bestChain = 0;
     hideCombo();
     if (animTimeout) {
       window.clearTimeout(animTimeout);
@@ -515,8 +525,8 @@ export function mountPrimal(root, ctx) {
 
   function renderSidebar() {
     const trial = state.trial;
-    const progress = primalTrialProgress(state.cells, trial);
-    const shownProgress = Math.min(progress, trial.goalCount);
+    const guide = primalGoalGuide(state.cells, trial);
+    const shownProgress = Math.min(guide.progress, trial.goalCount);
     els.trialCard.innerHTML = `
       <div class="primal-target__art">${creatureArt(trial.goalLevel)}</div>
       <div class="primal-target__copy">
@@ -526,11 +536,20 @@ export function mountPrimal(root, ctx) {
       </div>
     `;
     els.trialProgress.style.width = `${Math.round((shownProgress / Math.max(1, trial.goalCount)) * 100)}%`;
+    els.highest.textContent = guide.highestLevel
+      ? `Lv.${guide.highestLevel} ${creatureName(guide.highestLevel)}`
+      : '—';
+    els.bestChain.textContent = `×${bestChain}`;
+    const gapNote = guide.met
+      ? '已达成'
+      : trial.goalCount > 1
+        ? `还差 ${guide.remaining} 只${creatureName(trial.goalLevel)}`
+        : `最高 Lv.${guide.highestLevel}${guide.highestLevel ? ` ${creatureName(guide.highestLevel)}` : ''}，还差 ${guide.gapLevels} 阶`;
     const multiNote =
-      trial.goalCount > 1 && trial.goalLevel < PRIMAL_CREATURES.length
+      !guide.met && trial.goalCount > 1 && trial.goalLevel < PRIMAL_CREATURES.length
         ? ` · 两只${creatureName(trial.goalLevel)}不能相邻，否则会自动合体`
         : '';
-    els.trialDesc.textContent = `目标：${trial.desc}（${shownProgress} / ${trial.goalCount}）· 剩余发现 ${state.spawnsLeft} / ${state.spawnsTotal} 次${multiNote}`;
+    els.trialDesc.textContent = `目标：${trial.desc}（${shownProgress} / ${trial.goalCount}）· ${gapNote} · 剩余发现 ${state.spawnsLeft} / ${state.spawnsTotal} 次${multiNote}`;
 
     const entries = Object.entries(state.upgrades || {});
     if (!entries.length) {
@@ -569,8 +588,14 @@ export function mountPrimal(root, ctx) {
     els.trialNo.textContent = state.trialIndex + 1;
     els.spawns.textContent = state.spawnsLeft;
     els.spawnsTotal.textContent = state.spawnsTotal;
-    const goalProgress = Math.min(primalTrialProgress(state.cells, state.trial), state.trial.goalCount);
-    els.goalChip.textContent = `目标：${state.trial.desc} · ${goalProgress}/${state.trial.goalCount}`;
+    const guide = primalGoalGuide(state.cells, state.trial);
+    const goalProgress = Math.min(guide.progress, state.trial.goalCount);
+    const goalNote = guide.met
+      ? ' · 已达成'
+      : state.trial.goalCount > 1
+        ? ` · 还差 ${guide.remaining} 只`
+        : ` · 还差 ${guide.gapLevels} 阶`;
+    els.goalChip.textContent = `目标：${state.trial.desc} · ${goalProgress}/${state.trial.goalCount}${goalNote}`;
     els.spawnCost.textContent = state.spawnsLeft <= 0 ? '次数已用完' : `${cfg.spawnCost} 露珠`;
     const full = primalBoardFull(state.cells);
     const disabled = state.phase !== 'playing' || state.spawnsLeft <= 0 || state.energy < cfg.spawnCost || full;
@@ -780,6 +805,7 @@ export function mountPrimal(root, ctx) {
     state.energy = result.energy;
     state.score += result.gained;
     state.merges += result.merges;
+    bestChain = Math.max(bestChain, result.waves || 0);
     state.maxLevel = Math.max(state.maxLevel, result.maxLevel);
     if (kind === 'spawn') {
       state.nextId = result.nextId;
@@ -854,8 +880,12 @@ export function mountPrimal(root, ctx) {
         const delay = Math.max(0, info.wave - 1) * 130 + 60;
         spawnFloat(index, `+${info.gained}`, 'primal-float', delay);
       }
-      if ((result.waves || 0) >= 2) showCombo(`连锁 ×${result.waves} · +${result.gained}`);
-      else showCombo(`相邻同阶自动合体 +${result.gained}`);
+      if ((result.waves || 0) >= 2) {
+        const chain = primalChainPath(result.events)
+          .map((level) => creatureName(level))
+          .join(' → ');
+        showCombo(`连锁 ×${result.waves}${chain ? ` · ${chain}` : ''} · +${result.gained}`);
+      } else showCombo(`相邻同阶自动合体 +${result.gained}`);
     } else if (kind === 'spawn') {
       ctx.playSfx(result.extra ? 'sparkle' : 'select');
     } else if (kind === 'slide') {
