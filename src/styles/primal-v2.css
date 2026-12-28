@@ -97,6 +97,15 @@
   transform: translateY(-2px) scale(1.02);
 }
 
+.primal-game--v2 .primal-cell.is-drop-hover {
+  z-index: 3;
+  border-color: var(--coral);
+  box-shadow:
+    0 0 0 4px rgba(216, 108, 69, 0.3),
+    0 14px 26px rgba(140, 72, 39, 0.2);
+  transform: translateY(-2px) scale(1.03);
+}
+
 .primal-cell__target {
   position: absolute;
   bottom: 7px;
