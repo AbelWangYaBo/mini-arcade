@@ -4,3 +4,5 @@ dist/
 .cache/
 .artifacts/
 *.log
+__pycache__/
+*.pyc

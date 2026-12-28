@@ -54,6 +54,9 @@ import {
 import {
   createPrimalBattle,
   PRIMAL_BATTLE_TIME_LIMIT,
+  PRIMAL_BOSS_ENRAGE_RATIO,
+  PRIMAL_BOSS_SLAM_BASE_RATIO,
+  PRIMAL_BOSS_SLAM_FIRST,
   primalActivateWarcry,
   primalBankBattleLoot,
   primalCollectPickup,
@@ -463,6 +466,62 @@ test('a stalemate times out as a retreat at 90 seconds', () => {
   assert.equal(state.phase, 'defeat');
   assert.equal(state.timeout, true);
   assert.ok(events.some((event) => event.type === 'defeat' && event.reason === 'timeout'));
+});
+
+test('boss battles telegraph and land a time slam; normal battles do not', () => {
+  const save = createPrimalSave();
+  save.battle = 80;
+  save.cleared = 79;
+  save.cells[1] = { uid: 2, kind: 'unit', unit: 'caveman', level: 1 };
+  save.cells[2] = { uid: 3, kind: 'unit', unit: 'slinger', level: 1 };
+  const state = createPrimalBattle(save, { rng: seededRng(31) });
+  const events = [];
+  let guard = 0;
+  while (state.time < PRIMAL_BOSS_SLAM_FIRST + 0.4 && state.phase === 'playing' && guard < 400) {
+    events.push(...stepPrimalBattle(state, 0.1, save));
+    guard += 1;
+  }
+  const windup = events.find((event) => event.type === 'boss-windup');
+  const slam = events.find((event) => event.type === 'boss-slam');
+  assert.ok(windup, 'boss telegraphs before slamming');
+  assert.ok(slam, 'boss slam lands');
+  assert.ok(slam.damage >= 1);
+  assert.ok(state.baseHp < state.baseMax, 'slam chips our base');
+  assert.ok(state.bossSlamCount >= 1);
+  assert.ok(events.some((event) => event.type === 'hit' && event.attackerId === null), 'slam hits allies');
+
+  const normal = createPrimalSave();
+  normal.battle = 3;
+  normal.cleared = 2;
+  const normalState = createPrimalBattle(normal, { rng: seededRng(32) });
+  const normalEvents = [];
+  let g2 = 0;
+  while (normalState.time < 9 && normalState.phase === 'playing' && g2 < 200) {
+    normalEvents.push(...stepPrimalBattle(normalState, 0.1, normal));
+    g2 += 1;
+  }
+  assert.equal(normalEvents.some((event) => event.type === 'boss-slam' || event.type === 'boss-windup'), false);
+});
+
+test('boss enrages at low HP and slams harder', () => {
+  const save = createPrimalSave();
+  save.battle = 80;
+  save.cleared = 79;
+  save.cells[1] = { uid: 2, kind: 'unit', unit: 'caveman', level: 1 };
+  const state = createPrimalBattle(save, { rng: seededRng(33) });
+  state.enemyBaseHp = Math.floor(state.enemyBaseMax * (PRIMAL_BOSS_ENRAGE_RATIO - 0.01));
+  const events = stepPrimalBattle(state, 0.1, save);
+  assert.ok(events.some((event) => event.type === 'boss-enrage'));
+  assert.equal(state.bossEnraged, true);
+  state.bossSlamAt = state.time + 0.05;
+  state.bossSlamWindup = true;
+  const before = state.baseHp;
+  const slamEvents = stepPrimalBattle(state, 0.1, save);
+  const slam = slamEvents.find((event) => event.type === 'boss-slam');
+  assert.ok(slam);
+  assert.equal(slam.enraged, true);
+  assert.ok(slam.damage >= Math.round(state.baseMax * PRIMAL_BOSS_SLAM_BASE_RATIO * 1.2));
+  assert.equal(state.baseHp, Math.max(0, before - slam.damage));
 });
 
 test('meteor, pickups, ally taps and loot banking feed the save', () => {

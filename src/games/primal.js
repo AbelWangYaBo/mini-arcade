@@ -83,6 +83,7 @@ const TIPS = [
   '点击掉在地上的肉和金币能多拿 25%；点自己的战士也能摸出金币。',
   '陨石方块可以直接点托盘里的陨石砸敌方营地，不用占棋盘格。',
   '强敌和时空恶霸的奖励更高，但敌方营地也更厚；先合出一两个高阶方块再挑战。',
+  '时空恶霸每 10 秒蓄力「时空震击」：看到红色预警就开战吼或砸陨石抢血；它残血 40% 后会狂暴，出兵更快。',
 ];
 
 const ICON_MEAT = 'assets/primal/icons/icon-meat.webp';
@@ -465,13 +466,13 @@ export function mountPrimal(root, ctx) {
     window.setTimeout(() => node.remove(), 950);
   }
 
-  function floatAt(text, tone = 'info', extra = '') {
+  function floatAt(text, tone = 'info', extra = '', lane = 1.6) {
     if (!els.floats || !text) return;
     const node = document.createElement('span');
     node.className = `pr-float pr-float--${tone}${extra ? ` ${extra}` : ''}`;
     node.textContent = text;
     node.style.setProperty('--x', 0.5);
-    node.style.setProperty('--lane', 1.6);
+    node.style.setProperty('--lane', lane);
     els.floats.appendChild(node);
     window.setTimeout(() => node.remove(), 1100);
   }
@@ -507,7 +508,7 @@ export function mountPrimal(root, ctx) {
     els.sideTitle.textContent = `战役 ${save.battle} · ${cfg.enemyName}`;
     const tag = cfg.boss ? '时空恶霸' : cfg.elite ? '强敌' : cfg.isEraFinal ? '时代决战' : '';
     els.sideDesc.textContent = cfg.boss
-      ? `时空恶霸守在${era.name}的尽头。打空它的营地，就能进入${nextEra ? nextEra.name : '星海尽头'}。`
+      ? `时空恶霸守在${era.name}的尽头：每 10 秒蓄力「时空震击」，残血 40% 后狂暴（出兵更快、震击更痛）。打空它的营地，就能进入${nextEra ? nextEra.name : '星海尽头'}。`
       : cfg.elite
         ? `每 5 战的强敌，敌方营地更厚、奖励更高，还会掉 1 枚进化晶。`
         : `派方块出兵，把${cfg.enemyName}的营地打空。第 ${era.to} 战是${era.name}的时代决战。`;
@@ -857,6 +858,25 @@ export function mountPrimal(root, ctx) {
         case 'meteor':
           spawnMeteorFx(event.damage);
           ctx.playSfx?.('whoosh');
+          break;
+        case 'boss-windup':
+          floatAt('时空恶霸蓄力：时空震击！', 'hurt', '', 2.7);
+          ctx.playSfx?.('whoosh');
+          break;
+        case 'boss-slam': {
+          floatAt('时空震击！', 'hurt', '', 2.7);
+          shakeBattle('ally');
+          els.battle.classList.remove('is-slam');
+          void els.battle.offsetWidth;
+          els.battle.classList.add('is-slam');
+          window.setTimeout(() => els.battle.classList.remove('is-slam'), 480);
+          ctx.playSfx?.('hurt');
+          break;
+        }
+        case 'boss-enrage':
+          floatAt('时空恶霸狂暴了！', 'hurt', '', 2.7);
+          showToast('时空恶霸残血狂暴：出兵更快、震击更痛', 'warn');
+          ctx.playSfx?.('chain');
           break;
         case 'victory':
           break;
@@ -1369,6 +1389,11 @@ export function mountPrimal(root, ctx) {
     if (adv.eraUp) {
       phase = 'era-up';
       overlayKind = 'era-up';
+      // 让时代进化的弹层后面直接显示新时代的 3D 场景。
+      if (stage3d) {
+        stage3d.clearActors();
+        stage3d.setEra(cfg.era.id + 1, { boss: false });
+      }
       renderOverlay();
       return;
     }
@@ -2168,6 +2193,14 @@ export function mountPrimal(root, ctx) {
       els.overlay.innerHTML = '';
       beginBattle();
       persist();
+      return handle.debug();
+    };
+    handle.debugSetEnemyHp = (hp) => {
+      if (!battle) return handle.debug();
+      const next = Math.max(1, Math.min(battle.enemyBaseMax, Math.round(Number(hp) || 1)));
+      battle.enemyBaseHp = next;
+      updateBattleHud();
+      syncBattleDom();
       return handle.debug();
     };
     handle.debugWin = () => {

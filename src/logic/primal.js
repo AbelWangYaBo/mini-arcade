@@ -501,7 +501,7 @@ export function primalEnemyStats(enemyId, battle = 1, options = {}) {
   const enemy = PRIMAL_ENEMIES[enemyId] || PRIMAL_ENEMIES.sabertooth;
   const era = primalEraForBattle(battle);
   const progress = Math.max(0, Math.min(era.to, Math.floor(Number(battle) || 1)) - era.from);
-  const scale = 1 + 0.008 * progress;
+  const scale = 1 + 0.0065 * progress;
   const elite = options.elite ? 1.35 : 1;
   const boss = options.boss ? 1.5 : 1;
   return {
@@ -517,9 +517,9 @@ export function primalEnemyStats(enemyId, battle = 1, options = {}) {
 
 export function primalEnemyBaseHp(battle, options = {}) {
   const safe = Math.max(1, Math.min(PRIMAL_BATTLE_TOTAL, Math.floor(Number(battle) || 1)));
-  const raw = 150 + 55 * (safe - 1) + 0.35 * safe * safe;
+  const raw = 150 + 55 * (safe - 1) + 0.22 * safe * safe;
   const elite = options.elite ? 1.25 : 1;
-  const boss = options.boss ? 2.0 : 1;
+  const boss = options.boss ? 1.4 : 1;
   return Math.round(raw * elite * boss);
 }
 
@@ -530,7 +530,7 @@ export function primalBattleConfig(battle) {
   const boss = primalIsBossBattle(safe);
   const enemyId = era.enemy;
   const progress = Math.max(0, safe - era.from);
-  const enemySpawnInterval = Math.max(0.62, 2.0 - safe * 0.0014 - progress * 0.0006);
+  const enemySpawnInterval = Math.max(0.85, 2.0 - safe * 0.0014 - progress * 0.0006);
   const enemyCount = Math.min(4, 1 + Math.floor(safe / 40));
   const enemyBaseHp = primalEnemyBaseHp(safe, { elite, boss });
   const rewardMul = (elite ? 1.6 : 1) * (boss ? 2.5 : 1);

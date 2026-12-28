@@ -1,4 +1,4 @@
-const CACHE_NAME = 'four-ounces-v14';
+const CACHE_NAME = 'four-ounces-v15';
 const APP_SHELL = [
   './',
   './index.html',
@@ -67,6 +67,16 @@ const APP_SHELL = [
   './assets/primal3d/units/mech.glb',
   './assets/primal3d/units/alien.glb',
   './assets/primal3d/units/tyrant.glb',
+  './assets/primal3d/bases/base-ally-1.glb',
+  './assets/primal3d/bases/base-enemy-1.glb',
+  './assets/primal3d/bases/base-ally-2.glb',
+  './assets/primal3d/bases/base-enemy-2.glb',
+  './assets/primal3d/bases/base-ally-3.glb',
+  './assets/primal3d/bases/base-enemy-3.glb',
+  './assets/primal3d/bases/base-ally-4.glb',
+  './assets/primal3d/bases/base-enemy-4.glb',
+  './assets/primal3d/bases/base-ally-5.glb',
+  './assets/primal3d/bases/base-enemy-5.glb',
   './assets/primal/icons/icon-meat.webp',
   './assets/primal/icons/icon-coin.webp',
   './assets/primal/icons/icon-crystal.webp',

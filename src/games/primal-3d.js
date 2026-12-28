@@ -10,6 +10,7 @@
 // 这个模块只通过动态 import 加载，首页与其它游戏不会下载 three。
 
 const UNIT_BASE = 'assets/primal3d/units/';
+const BASE_BASE = 'assets/primal3d/bases/';
 const BEASTS = new Set(['sabertooth', 'dragon', 'alien']);
 const ALLY_YAW = 0.95;
 const ENEMY_YAW = -0.95;
@@ -1074,15 +1075,104 @@ function buildEnvironment(THREE, eraId, camera) {
     addMotes({ ...cfg.motes, count: 26, color: '#c8a8ff', area: { x: [-7.6, 7.6], y: [0.5, 5.0], z: [-2.8, 2.6] }, vel: { x: 0.06, y: 0.18, z: 0 } });
   }
 
+
+  // ---------- 场景点缀（基地建筑改为 Blender GLB；这里保留树/石/旗/粒子/灯光） ----------
+
+  function buildEraScenery() {
+    const allyLight = (color, x, z, intensity, phase = 0.4) => {
+      const l = new THREE.PointLight(color, intensity, 9, 2);
+      l.position.set(x, 1.35, z);
+      group.add(l);
+      anim.pulses.push({ mesh: l, phase, speed: 2.3, base: intensity, light: true });
+    };
+    if (eraId === 1) {
+      tree(-8.4, -2.2, 1.5);
+      tree(-7.6, 1.8, 1.2);
+      tree(7.8, -2.4, 1.5);
+      tree(8.2, 1.6, 1.25);
+      tree(4.9, -2.9, 1.05);
+      tree(-4.6, -2.9, 1.0);
+      for (const [x, z] of [[-7.4, 0.6], [-4.4, 1.6], [7.2, 0.6], [4.6, 1.8], [-8.0, -0.6]]) {
+        for (let i = 0; i < 5; i += 1) {
+          const a = (i / 5) * Math.PI * 2;
+          add(coneGeo(0.16, 0.8, 6), mat('#4f7a34', { rough: 0.92 }), { x: x + Math.cos(a) * 0.25, y: 0.34, z: z + Math.sin(a) * 0.25, rx: Math.cos(a) * 0.9, rz: Math.sin(a) * 0.9, sx: 0.7, sy: 1, sz: 0.28, cast: false });
+        }
+      }
+      for (const [x, z] of [[5.35, 1.5], [6.0, 1.7], [6.6, 1.45], [4.8, 1.1]]) {
+        add(coneGeo(0.12, 0.7, 7), mat('#e8d8b0', { rough: 0.8 }), { x, y: 0.3, z, rx: 0.15, rz: (rng() - 0.5) * 0.4 });
+      }
+      banner(-4.7, -1.75, '#c94a3a', { h: 2.5, w: 0.66, face: 1 });
+      banner(-6.9, 0.9, '#b9853f', { h: 2.2, w: 0.56, face: 1 });
+      banner(5.35, -1.7, '#a83226', { h: 2.8, w: 0.72, face: -1 });
+      banner(7.0, -1.65, '#8f2e24', { h: 2.5, w: 0.66, face: -1 });
+      allyLight('#ffb060', -5.0, 0.6, 13, 0.3);
+      allyLight('#ff5a3a', 5.45, 0.2, 10, 1.4);
+      addMotes({ ...cfg.motes, count: 16, color: '#ffd27a', area: { x: [-6.4, -4.4], y: [0.5, 2.2], z: [0.4, 2.0] }, vel: { x: 0.05, y: 0.42, z: 0 } });
+    } else if (eraId === 2) {
+      tree(-8.5, -2.1, 1.35);
+      tree(-8.2, 1.6, 1.15);
+      tree(7.9, -2.3, 1.4);
+      tree(8.3, 1.7, 1.2);
+      tree(4.8, -2.8, 1.0);
+      tree(-4.4, -2.9, 0.95);
+      for (const [x, z, c] of [[-4.8, -1.8, '#c94a3a'], [-7.2, 0.8, '#3f6ea8'], [-4.3, 0.2, '#c94a3a'], [5.45, -1.6, '#8f2e24'], [7.25, -1.5, '#3f6ea8']]) banner(x, z, c, { h: 2.5, w: 0.64, face: x > 0 ? -1 : 1 });
+      for (const [x, z] of [[5.2, 1.4], [5.9, 1.6], [6.6, 1.35], [7.2, 1.1]]) rock(x, z, 0.42, '#8a7a5a');
+      allyLight('#ffb060', -5.0, 0.75, 13, 0.8);
+      allyLight('#ff8a4a', 5.45, 0.3, 10, 1.7);
+      addMotes({ ...cfg.motes, count: 16, color: '#ffe6a8', area: { x: [-6.4, -4.4], y: [0.6, 2.6], z: [0.2, 2.0] }, vel: { x: 0.08, y: 0.36, z: 0 } });
+    } else if (eraId === 3) {
+      tree(-8.6, -2.0, 1.35, ['#c9583a', '#e07a4a', '#a8422a'], '#5a3a28');
+      tree(-8.3, 1.7, 1.15, ['#d96a4a', '#e88a5a', '#b84a30'], '#5a3a28');
+      tree(8.0, -2.4, 1.4, ['#c9583a', '#e07a4a', '#a8422a'], '#5a3a28');
+      tree(8.4, 1.6, 1.2, ['#d96a4a', '#e88a5a', '#b84a30'], '#5a3a28');
+      tree(4.6, -2.9, 0.95, ['#d96a4a', '#e88a5a', '#b84a30'], '#5a3a28');
+      banner(-4.55, -1.85, '#b2362a', { h: 2.6, w: 0.68, face: 1 });
+      banner(-7.55, -0.4, '#e8b34f', { h: 2.4, w: 0.58, face: 1 });
+      banner(5.25, -1.65, '#b2362a', { h: 2.8, w: 0.72, face: -1 });
+      banner(7.35, -1.55, '#3a4a52', { h: 2.5, w: 0.64, face: -1 });
+      for (const [x, z] of [[4.9, 1.4], [5.5, 1.6], [6.4, 1.45], [7.0, 1.2]]) rock(x, z, 0.38, '#8a8478');
+      allyLight('#ffb060', -5.0, 0.75, 13, 1.1);
+      allyLight('#ff8a4a', 5.45, 0.35, 10, 2.0);
+      addMotes({ ...cfg.motes, count: 20, color: '#ffc2b0', area: { x: [-7.6, 7.6], y: [1.0, 5.0], z: [-2.6, 2.8] }, vel: { x: 0.32, y: -0.2, z: 0.06 }, additive: false });
+    } else if (eraId === 4) {
+      pine(-8.5, -2.3, 1.25, ['#3f5a44', '#4a6a4c', '#334a3a']);
+      pine(8.1, -2.5, 1.35, ['#3f5a44', '#4a6a4c', '#334a3a']);
+      pine(4.7, -2.9, 1.0, ['#3f5a44', '#4a6a4c', '#334a3a']);
+      pine(-4.3, -2.9, 0.95, ['#3f5a44', '#4a6a4c', '#334a3a']);
+      banner(-4.6, -1.9, '#c94a3a', { h: 2.6, w: 0.66, face: 1 });
+      banner(-7.6, -1.9, '#3f8a8a', { h: 2.3, w: 0.58, face: 1 });
+      banner(5.1, -1.7, '#c94a3a', { h: 2.8, w: 0.72, face: -1 });
+      banner(7.35, -1.6, '#3a3a3a', { h: 2.5, w: 0.64, face: -1 });
+      for (const [x, z] of [[4.9, 1.4], [5.5, 1.65], [6.3, 1.4], [7.1, 1.2]]) {
+        add(cylGeo(0.1, 0.14, 0.7, 8), mat('#4a443c', { rough: 0.8 }), { x, y: 0.35, z });
+        add(sphereGeo(0.16, 10, 8), mat('#ffcf7a', { rough: 0.35, emissive: '#ffb347', emissiveIntensity: 2.0 }), { x, y: 0.78, z });
+      }
+      allyLight('#ffb060', -5.0, 0.7, 13, 1.4);
+      allyLight('#ff7a3a', 5.45, 0.4, 11, 0.5);
+      addMotes({ count: 26, color: '#d8d0c0', size: 0.42, area: { x: [-7.8, -5.6], y: [4.0, 6.0], z: [-1.4, -0.4] }, vel: { x: 0.35, y: 0.7, z: 0.05 }, opacity: 0.34, additive: false, jitter: 0.4 });
+      addMotes({ count: 22, color: '#cfc8b8', size: 0.5, area: { x: [5.4, 7.6], y: [5.2, 7.2], z: [-1.6, -0.6] }, vel: { x: 0.4, y: 0.8, z: 0.05 }, opacity: 0.3, additive: false, jitter: 0.4 });
+      addMotes({ ...cfg.motes, count: 14, color: '#ffb07a', area: { x: [-6.4, -4.4], y: [0.8, 2.6], z: [0.2, 1.8] }, vel: { x: 0.1, y: 0.5, z: 0 } });
+    } else {
+      for (const [x, z, c, sc] of [[-7.8, 0.9, '#7fe3e0', 0.9], [-7.4, -1.7, '#b98cf0', 1.0], [-4.6, -1.8, '#7fe3e0', 0.7], [4.7, -1.9, '#b98cf0', 0.8], [7.7, -1.8, '#b98cf0', 0.8], [8.2, 0.9, '#7fe3e0', 0.9], [4.3, 1.8, '#7fe3e0', 0.7]]) crystal(x, z, c, sc);
+      for (const [x, z, sc, c] of [[4.9, 1.4, 0.5, '#4a3f68'], [5.5, 1.7, 0.45, '#3a3052'], [6.5, 1.5, 0.55, '#4a3f68'], [7.2, 1.2, 0.5, '#3a3052']]) rock(x, z, sc, c);
+      allyLight('#7fe3e0', -5.0, 0.7, 13, 0.4);
+      allyLight('#b06aff', 5.45, 0.4, 16, 1.1);
+      addMotes({ ...cfg.motes, count: 26, color: '#c8a8ff', area: { x: [-7.6, 7.6], y: [0.5, 5.0], z: [-2.8, 2.6] }, vel: { x: 0.06, y: 0.18, z: 0 } });
+    }
+  }
+
   // ---------- 组装 ----------
 
   buildSky();
   buildGround();
-  if (eraId === 1) stoneBase();
-  else if (eraId === 2) bronzeBase();
-  else if (eraId === 3) feudalBase();
-  else if (eraId === 4) steamBase();
-  else spaceBase();
+  buildEraScenery();
+  const fallbackBase = () => {
+    if (eraId === 1) stoneBase();
+    else if (eraId === 2) bronzeBase();
+    else if (eraId === 3) feudalBase();
+    else if (eraId === 4) steamBase();
+    else spaceBase();
+  };
 
   // 通用前景点缀：把画面下沿收住
   for (let i = 0; i < 7; i += 1) {
@@ -1183,7 +1273,7 @@ function buildEnvironment(THREE, eraId, camera) {
     if (skyTexture) skyTexture.dispose();
   }
 
-  return { group, update, dispose, cfg, camera, anim, key, rim, hemi, skyTexture };
+  return { group, update, dispose, cfg, camera, anim, key, rim, hemi, skyTexture, fallback: fallbackBase };
 }
 
 // ============================================================================
@@ -1291,6 +1381,40 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
     return modelCache.get(name);
   }
 
+  const baseCache = new Map();
+  function loadBase(name) {
+    if (!baseCache.has(name)) {
+      baseCache.set(
+        name,
+        new Promise((resolve, reject) => {
+          loader.load(
+            `${BASE_BASE}${name}.glb`,
+            (gltf) => {
+              const root = gltf.scene;
+              root.traverse((obj) => {
+                if (obj.isMesh) {
+                  obj.castShadow = true;
+                  obj.receiveShadow = false;
+                  if (obj.material) {
+                    obj.material.envMapIntensity = 0.5;
+                    obj.material.needsUpdate = true;
+                  }
+                }
+              });
+              resolve(root);
+            },
+            undefined,
+            (error) => {
+              baseCache.delete(name);
+              reject(error);
+            },
+          );
+        }),
+      );
+    }
+    return baseCache.get(name);
+  }
+
   const state = {
     eraId: 0,
     battleId: 0,
@@ -1300,6 +1424,7 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
     sparks: [],
     boss: null,
     meteor: null,
+    bossShockT: -1,
     warcryT: 0,
     victoryT: -1,
     defeatT: -1,
@@ -1350,6 +1475,50 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
   warcryLight.position.set(-4.1, 1.7, 0.7);
   scene.add(warcryLight);
 
+  // Boss 技能：蓄力预警圈 / 震击冲击波 / 狂暴光环 / 点光
+  const bossTelegraph = new THREE.Mesh(
+    new THREE.RingGeometry(1.5, 2.0, 48),
+    new THREE.MeshBasicMaterial({ color: '#ff5a3a', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
+  );
+  bossTelegraph.rotation.x = -Math.PI / 2;
+  bossTelegraph.position.set(WORLD.bossX, 0.06, -0.25);
+  bossTelegraph.visible = false;
+  scene.add(bossTelegraph);
+  const bossShock = new THREE.Mesh(
+    new THREE.RingGeometry(0.72, 1.04, 48),
+    new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
+  );
+  bossShock.rotation.x = -Math.PI / 2;
+  bossShock.position.set(WORLD.bossX, 0.08, -0.25);
+  bossShock.visible = false;
+  scene.add(bossShock);
+  const bossAura = new THREE.Mesh(
+    new THREE.TorusGeometry(1.12, 0.075, 8, 40),
+    new THREE.MeshBasicMaterial({ color: '#d070ff', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }),
+  );
+  bossAura.rotation.x = Math.PI / 2;
+  bossAura.position.set(WORLD.bossX, 0.1, -0.25);
+  bossAura.visible = false;
+  scene.add(bossAura);
+  const bossLight = new THREE.PointLight('#ff6a4a', 0, 16, 2);
+  bossLight.position.set(WORLD.bossX - 0.2, 2.1, 0.3);
+  scene.add(bossLight);
+  const bossBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.7, 5.2, 14, 1, true),
+    new THREE.MeshBasicMaterial({ color: '#ff7a3a', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
+  );
+  bossBeam.position.set(WORLD.bossX, 3.0, -0.25);
+  bossBeam.visible = false;
+  scene.add(bossBeam);
+  const bossWave = new THREE.Mesh(
+    new THREE.RingGeometry(0.9, 1.18, 64),
+    new THREE.MeshBasicMaterial({ color: '#ffb070', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
+  );
+  bossWave.rotation.x = -Math.PI / 2;
+  bossWave.position.set(0, 0.09, 0.1);
+  bossWave.visible = false;
+  scene.add(bossWave);
+
   // ---------- 环境 ----------
 
   function preloadEra(id, boss) {
@@ -1357,6 +1526,32 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
     const enemy = ERA_ENEMY[id];
     if (enemy) loadModel(enemy).catch(() => {});
     if (boss) loadModel('tyrant').catch(() => {});
+    loadBase(`base-ally-${id}`).catch(() => {});
+    loadBase(`base-enemy-${id}`).catch(() => {});
+  }
+
+  function ensureBases(id, env) {
+    if (!env || env.basePromise) return;
+    const allyName = `base-ally-${id}`;
+    const enemyName = `base-enemy-${id}`;
+    env.basePromise = Promise.all([loadBase(allyName), loadBase(enemyName)])
+      .then(([ally, enemy]) => {
+        if (state.destroyed || state.env !== env) return;
+        const allyNode = ally.clone(true);
+        allyNode.position.set(-5.0, 0, -1.15);
+        allyNode.rotation.y = Math.PI + 0.34;
+        allyNode.scale.setScalar(0.82);
+        env.group.add(allyNode);
+        const enemyNode = enemy.clone(true);
+        enemyNode.position.set(5.0, 0, -1.15);
+        enemyNode.rotation.y = Math.PI - 0.34;
+        enemyNode.scale.setScalar(0.82);
+        env.group.add(enemyNode);
+      })
+      .catch((error) => {
+        console.warn('[primal-3d] base GLB failed, using procedural fallback', error);
+        if (!state.destroyed && state.env === env && env.fallback) env.fallback();
+      });
   }
 
   function setEra(nextEra, opts = {}) {
@@ -1365,6 +1560,13 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
       return;
     }
     state.eraId = nextEra;
+    bossTelegraph.visible = false;
+    bossShock.visible = false;
+    bossAura.visible = false;
+    bossBeam.visible = false;
+    bossWave.visible = false;
+    bossLight.intensity = 0;
+    state.bossShockT = -1;
     if (state.env) {
       scene.remove(state.env.group);
       state.env.dispose();
@@ -1381,6 +1583,7 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
       env.key.shadow.map = null;
     }
     preloadEra(nextEra, Boolean(opts.boss));
+    ensureBases(nextEra, env);
     ensureBoss(Boolean(opts.boss));
   }
 
@@ -1503,6 +1706,9 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
       loaded: false,
       weapon: null,
       rest: null,
+      windupT: 0,
+      slamT: 0,
+      enraged: false,
     };
     state.boss = boss;
     loadModel('tyrant')
@@ -1539,7 +1745,19 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
     state.warcryT = 0;
     aura.visible = false;
     warcryLight.intensity = 0;
+    bossTelegraph.visible = false;
+    bossShock.visible = false;
+    bossAura.visible = false;
+    bossBeam.visible = false;
+    bossWave.visible = false;
+    bossLight.intensity = 0;
+    state.bossShockT = -1;
     state.shake = 0;
+  }
+
+  function clearActors() {
+    resetBattleScene();
+    state.battleId = 0;
   }
 
   // ---------- 同步战斗状态 ----------
@@ -1725,6 +1943,55 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
           entry.attackT = 0.22;
           spawnSparks(entry.x, 1.35, entry.z, '#ffe08a', 4, 0.8);
         }
+        break;
+      }
+      case 'boss-windup': {
+        if (state.boss) {
+          state.boss.windupT = 1.1;
+          bossTelegraph.visible = true;
+          bossTelegraph.material.opacity = 0.55;
+          bossTelegraph.scale.setScalar(0.85);
+          bossBeam.visible = true;
+          bossBeam.material.opacity = 0.3;
+          bossLight.color.set('#ff6a4a');
+          bossLight.intensity = 9;
+        }
+        shake(0.06);
+        break;
+      }
+      case 'boss-slam': {
+        if (state.boss) {
+          state.boss.windupT = 0;
+          state.boss.slamT = 0.42;
+          bossTelegraph.visible = false;
+          bossBeam.visible = false;
+          state.bossShockT = 0;
+          bossShock.visible = true;
+          bossShock.scale.setScalar(0.6);
+          bossShock.material.opacity = 0.9;
+          bossWave.visible = true;
+          bossWave.scale.setScalar(0.6);
+          bossWave.material.opacity = 0.6;
+          bossLight.color.set('#ff8a4a');
+          bossLight.intensity = 24;
+          spawnSparks(WORLD.bossX, 1.15, -0.2, '#ffb347', 16, 1.8);
+          spawnSparks(WORLD.bossX - 0.5, 0.5, 0.2, '#ffe0a0', 8, 1.2);
+          spawnDust(WORLD.bossX - 0.4, 0.2, '#d8c0a0', 8);
+        }
+        shake(0.55);
+        break;
+      }
+      case 'boss-enrage': {
+        if (state.boss) {
+          state.boss.enraged = true;
+          bossAura.visible = true;
+          bossAura.material.opacity = 0.55;
+          bossLight.color.set('#d070ff');
+          bossLight.intensity = 14;
+          spawnSparks(WORLD.bossX, 1.6, -0.2, '#d070ff', 12, 1.5);
+          spawnSparks(WORLD.bossX, 1.0, -0.2, '#ffb0ff', 8, 1.2);
+        }
+        shake(0.14);
         break;
       }
       case 'warcry':
@@ -1926,8 +2193,9 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
     const boss = state.boss;
     if (boss && boss.group.visible) {
       const dir = -1;
-      let bob = Math.sin(t * 1.8 + boss.bobPhase) * 0.06;
-      let tilt = Math.sin(t * 1.3) * 0.03;
+      const bobSpeed = boss.enraged ? 3.4 : 1.8;
+      let bob = Math.sin(t * bobSpeed + boss.bobPhase) * 0.06;
+      let tilt = Math.sin(t * (boss.enraged ? 2.2 : 1.3)) * 0.03;
       let lunge = 0;
       if (boss.hitT > 0) {
         boss.hitT = Math.max(0, boss.hitT - dt);
@@ -1936,19 +2204,80 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
         tilt += dir * wave * 0.1;
         lunge += -dir * wave * 0.18;
       }
+      let wRotZ = boss.rest ? boss.rest.z : 0;
+      let wRotX = boss.rest ? boss.rest.x : 0;
+      if (boss.windupT > 0) {
+        boss.windupT = Math.max(0, boss.windupT - dt);
+        const k = 1 - boss.windupT / 1.1;
+        bossTelegraph.material.opacity = 0.4 + 0.35 * Math.abs(Math.sin(t * 14));
+        bossTelegraph.scale.setScalar(0.82 + 0.34 * k);
+        bossBeam.material.opacity = 0.22 + 0.2 * Math.abs(Math.sin(t * 12));
+        bossBeam.scale.set(1 + 0.25 * k, 1, 1 + 0.25 * k);
+        wRotZ -= 0.95 * k;
+        wRotX -= 0.45 * k;
+        if (boss.windupT === 0) {
+          bossTelegraph.visible = false;
+          bossBeam.visible = false;
+        }
+      } else if (boss.slamT > 0) {
+        boss.slamT = Math.max(0, boss.slamT - dt);
+        const k = 1 - boss.slamT / 0.42;
+        const swing = Math.sin(k * Math.PI);
+        wRotZ += 1.15 * swing;
+        wRotX += 0.35 * swing;
+        bob -= swing * 0.12;
+      }
+      if (boss.weapon && boss.rest) {
+        boss.weapon.rotation.z += (wRotZ - boss.weapon.rotation.z) * Math.min(1, dt * 16);
+        boss.weapon.rotation.x += (wRotX - boss.weapon.rotation.x) * Math.min(1, dt * 16);
+      }
       if (boss.dead) {
         boss.deathT += dt;
         const p3 = Math.min(1, boss.deathT / 1.0);
         boss.inner.rotation.z = p3 * 1.15;
         boss.inner.position.y = -p3 * 0.8;
         boss.inner.rotation.y = -0.85 + p3 * 0.5;
+        bossTelegraph.visible = false;
+        bossShock.visible = false;
+        bossAura.visible = false;
+        bossBeam.visible = false;
+        bossWave.visible = false;
+        bossLight.intensity = 0;
       } else {
         boss.inner.rotation.y = -0.85;
         boss.inner.rotation.z = tilt;
         boss.inner.position.y = bob;
+        if (boss.enraged) {
+          bossAura.visible = true;
+          bossAura.material.opacity = 0.42 + Math.sin(t * 7) * 0.14;
+          const as = 1 + Math.sin(t * 4) * 0.06;
+          bossAura.scale.set(as, as, as);
+          bossAura.rotation.z += dt * 1.6;
+          if (state.bossShockT < 0) bossLight.intensity = 11 + Math.sin(t * 8) * 3;
+        } else {
+          bossAura.visible = false;
+        }
+        if (state.bossShockT < 0 && boss.windupT <= 0 && !boss.enraged) {
+          bossLight.intensity += (0 - bossLight.intensity) * Math.min(1, dt * 8);
+        }
       }
       boss.group.position.x = WORLD.bossX + lunge;
       boss.inner.scale.setScalar(boss.baseScale * state.unitScale);
+    }
+    // boss shockwave
+    if (state.bossShockT >= 0) {
+      state.bossShockT += dt;
+      const p6 = Math.min(1, state.bossShockT / 0.55);
+      bossShock.scale.setScalar(0.6 + p6 * 4.4);
+      bossShock.material.opacity = (1 - p6) * 0.92;
+      bossWave.scale.setScalar(0.6 + p6 * 7.2);
+      bossWave.material.opacity = (1 - p6) * 0.62;
+      bossLight.intensity = Math.max(0, 24 * (1 - p6));
+      if (p6 >= 1) {
+        bossShock.visible = false;
+        bossWave.visible = false;
+        state.bossShockT = -1;
+      }
     }
 
     // projectiles: face camera & pulse
@@ -2073,6 +2402,7 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
     },
     sync,
     event,
+    clearActors,
     shake,
     setPaused(value) {
       state.paused = Boolean(value);
@@ -2095,6 +2425,8 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
         projectiles: state.projectiles.size,
         boss: Boolean(state.boss && state.boss.group.visible),
         bossLoaded: Boolean(state.boss && state.boss.loaded),
+        bossEnraged: Boolean(state.boss && state.boss.enraged),
+        bossWindup: Boolean(state.boss && state.boss.windupT > 0),
         calls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         fps: state.fps,
@@ -2122,8 +2454,24 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
       }
       scene.remove(aura);
       scene.remove(warcryLight);
+      scene.remove(bossTelegraph);
+      scene.remove(bossShock);
+      scene.remove(bossAura);
+      scene.remove(bossBeam);
+      scene.remove(bossWave);
+      scene.remove(bossLight);
       aura.geometry.dispose();
       aura.material.dispose();
+      bossTelegraph.geometry.dispose();
+      bossTelegraph.material.dispose();
+      bossShock.geometry.dispose();
+      bossShock.material.dispose();
+      bossAura.geometry.dispose();
+      bossAura.material.dispose();
+      bossBeam.geometry.dispose();
+      bossBeam.material.dispose();
+      bossWave.geometry.dispose();
+      bossWave.material.dispose();
       unitBarBgGeo.dispose();
       unitBarFillGeo.dispose();
       barBgMat.dispose();
@@ -2135,7 +2483,7 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
       for (const m of sparkMats.values()) m.dispose();
       ringGeo.dispose();
       ringMat.dispose();
-      for (const base of modelCache.values()) {
+      for (const base of [...modelCache.values(), ...baseCache.values()]) {
         base.then((root) => {
           root.traverse((obj) => {
             if (obj.geometry) obj.geometry.dispose();
@@ -2147,6 +2495,7 @@ export async function createPrimalStage3D({ container, reducedMotion = false, on
         }).catch(() => {});
       }
       modelCache.clear();
+      baseCache.clear();
       if (envTexture) envTexture.dispose();
       renderer.dispose();
       canvas.remove();

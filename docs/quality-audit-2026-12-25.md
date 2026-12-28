@@ -495,3 +495,19 @@
 - 边界：低模黏土风（非写实）、程序化节点动画（非骨骼/逐帧）、无 Draco/KTX2、环境为程序化几何；3D 仅战场。
 - 远程复测：BlueLake v22.1（#465）通过，无阻塞——有头 Chrome 实测 3D 石洞/篝火/图腾场景、3D 原始人/剑齿虎、实时阴影/光照、战吼光环、点 3D 战士 +9 金币、`?3d=0` 回退 2.5D 正常；未走到 Boss 80/时代切换/三选一（本机 QA 已覆盖）。
 - 构建：`index-Be24aG8U.js` + `primal-CfyRTPsv.js` + `primal-3d-eWfXEl52.js` + three chunks + `merge-BGl50UZ7.js`；SW v14；Pages 复核。
+
+### v22.2：时空恶霸机制 + 10 座 Blender 基地 + 后期平衡
+
+- 用户说「继续」后推进：Boss 不再只是血厚，新增「时空震击」与狂暴；基地从程序化几何升级为 Blender GLB；修后期 800–999 僵持。
+- Boss 机制：每 10 秒蓄力 1.1 秒 → 全体己方单位 8% 最大生命（狂暴 ×1.15）+ 我方营地 2%（狂暴 ×1.2）；≤40% 血量狂暴一次（敌方出兵间隔 ×0.88）；3D 预警红圈/光柱/举锤 → 冲击环 + 地波 + 全屏红闪 + 强震屏 → 紫色狂暴光环；DOM 高位浮字 + toast + 音效；侧栏/帮助更新。
+- 后期平衡：基地二次项 0.35→0.22、Boss 倍率 2.0→1.4、敌方属性成长 0.008→0.0065、出兵间隔下限 0.62→0.85；`sim.mjs 999` 自动玩家 1–999 全程 0 失败（Boss 10–16s、后期普通 9–12s）；80/160/240/320 仍 10–13s。
+- Blender 基地：`scripts/blender/primal_bases.py` 生成 10 座基地 GLB（共 2.0 MB；5 我方 + 5 敌方），`base-preview/sheet.png` 预览；Three.js 异步加载替换程序化基地（失败回退）；场景保留程序化树/石/旗/粒子/点光。
+- 时代进化：弹层背后 3D 直接切新时代（`clearActors` + `setEra`），旧时代单位不再残留。
+- 性能：22–26 单位 + Boss 约 430–520 draw calls（v22.1 607–683）；1440 实测 60fps。
+- 测试：`tests/primal-assets.test.mjs` 4 项 + `primal.test.mjs` 22 项；全量 289 pass。
+- QA（`.artifacts/v2210-primal-3d/`）：5 时代基地构图；Boss 80 蓄力/震击/狂暴（红圈、地波、红闪、紫光环、浮字、toast、营地 100→98）；`debugSetEnemyHp` 触发狂暴；时代进化背景；普通战无 Boss 事件；`?3d=0` 回退；390/320；离线；999 通关；0 console error。
+- 离线：SW v15，冷缓存 133 条（27 JS/CSS + 16 角色 + 10 基地 + 2D），20/20 挂载，原始超进化离线 3D 正常（436 calls / 58fps）。
+- 构建：`index-CPgk93x4.js` + `primal-BGB_EFHs.js` + `primal-3d-rjOI_wdH.js` + three chunks + `merge-mouhTUF8.js`；SW v15；Pages 复核。
+- 边界：Boss 震击全局伤害而非范围判定；基地低模黏土风；无骨骼/无 Draco；树/石/粒子程序化。
+- 远程复测：BlueLake v22.2 待发/待复测。
+

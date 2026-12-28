@@ -1,16 +1,16 @@
-# mini-arcade · 持续运行状态（2026-12-31 14:35）
+# mini-arcade · 持续运行状态（2026-12-31 14:40）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`52080c3`（v22.1 原始超进化战场升级为 Three.js 实时 3D + 16 个 Blender GLB 角色 + 5 个时代 3D 场景 + 2.5D 降级）；docs 最新见 git log。
+- 最新代码 commit：`<v22.2 待填>`（v22.2 原始超进化 Boss 时空震击/狂暴 + 10 座 Blender 基地 GLB + 后期平衡 + 时代进化背景切换）；docs 最新见 git log。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
-- 主包：`index-Be24aG8U.js`（`primal-CfyRTPsv.js`、`primal-3d-eWfXEl52.js`、`three.core-BzjGPUsE.js`、`three.module-R68DIqgh.js`、`merge-BGl50UZ7.js`）；**286 tests pass**；20 款 / 100 成就；SW v14；`pnpm build` 带 precache 自检。
+- 主包：`index-CPgk93x4.js`（`primal-BGB_EFHs.js`、`primal-3d-rjOI_wdH.js`、`three.core-BzjGPUsE.js`、`three.module-R68DIqgh.js`、`merge-mouhTUF8.js`）；**289 tests pass**；20 款 / 100 成就；SW v15；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`；LAN `http://192.168.1.184:5178/`、`:5180/`（2026-12-28 02:53 已恢复并绑 `0.0.0.0`，服务 `dist`）。
-- A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）；2026-12-28 10:16 修复：fastmcp/mcp SDK 与 mcp-agent-mail 4.2.4 的 initialize 不兼容（MCPError -32603），watcher 改用 `.a2a-tmp/a2a_rpc.py` raw JSON-RPC 并重启，本地/远程 state 均 `status=ok`；远程已向 BlueLake 发新版通知（#455、#458；v22.0 sanity 通知 #461 → BlueLake 复测通过 #462；v22.1 3D sanity 通知 #464 → BlueLake 复测通过 #465，无阻塞；其未走到 Boss 80/时代切换/三选一，本机 QA 已覆盖），本地向 Windows-Worker 发送被 server 的角色名校验拒绝（旧房间名 `Windows-Worker` 不符合新命名规则），暂只能等对方主动拉取/经 BlueLake 转达。
+- A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）；2026-12-28 10:16 修复：fastmcp/mcp SDK 与 mcp-agent-mail 4.2.4 的 initialize 不兼容（MCPError -32603），watcher 改用 `.a2a-tmp/a2a_rpc.py` raw JSON-RPC 并重启，本地/远程 state 均 `status=ok`；远程已向 BlueLake 发新版通知（#455、#458；v22.0 sanity 通知 #461 → BlueLake 复测通过 #462；v22.1 3D sanity 通知 #464 → BlueLake 复测通过 #465，无阻塞；v22.2 通知待发/待复测），本地向 Windows-Worker 发送被 server 的角色名校验拒绝（旧房间名 `Windows-Worker` 不符合新命名规则），暂只能等对方主动拉取/经 BlueLake 转达。
 - 定时自动续作：已按用户 2026-12-27 指令删除，不再重建小时级 schedule。
 - 持续 goal：`goal-483aadfc-73ad-42ae-a890-a360ea3d60a1`，active、armed、maxGoalRounds=100000、roundsStarted=1000（2026-12-28 09:12 对齐 CLI 执行后的 blocked 状态后调高上限并 resume）。
 
@@ -23,7 +23,7 @@
   3. **飞花令**：`#/play/idiom?mode=feihua`（5×5 字阵连五言诗；5 句；提示下一步；每日）
   4. **成语接龙**：`#/play/idiom?mode=jielong`（4 选 1 首尾相接；6 棒；挑战 60s/轻松 70s；累计连对分；每日）
 - 首页：编辑精选（marble/primal/watersort）→ FRESH MODES 3 卡（汉兜/飞花令/接龙）→ 今日诗签（31 条日签）→ 后续区块；20 款游戏，新《原始超进化》第 1 位、《微尘合体》第 20 位。
-- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v14**；20 张封面 + 12 张一键挪车司机/章节图 + 12 张微尘合体神兽图 + 29 张原始超进化 2D 素材 + 16 个 Blender GLB 角色 + 全部 hashed JS/CSS chunk（构建 manifest 27 项，含 three / primal-3d）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，20 款全游戏离线挂载（v21.86 复测 19/19、SW v8 缓存 71 条；v21.87 换封面升 v9；v21.88 水排序升 v10；v22.0 新原始超进化 + 微尘合体升 v12；v22.1 3D 升 v14，冷缓存复测 20/20、缓存 123 条、0 失败请求，原始超进化离线进入 3D 并加载 16 个 GLB）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
+- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v15**；20 张封面 + 12 张一键挪车司机/章节图 + 12 张微尘合体神兽图 + 29 张原始超进化 2D 素材 + 16 个 Blender GLB 角色 + 10 座 Blender 基地 GLB + 全部 hashed JS/CSS chunk（构建 manifest 27 项，含 three / primal-3d）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，20 款全游戏离线挂载（v21.86 复测 19/19、SW v8 缓存 71 条；v21.87 换封面升 v9；v21.88 水排序升 v10；v22.0 新原始超进化 + 微尘合体升 v12；v22.1 3D 升 v14，冷缓存复测 20/20、缓存 123 条；v22.2 基地 GLB 升 v15，冷缓存复测 20/20、缓存 133 条、0 失败请求，原始超进化离线进入 3D 并加载 16 角色 + 10 基地）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
 
 ### v22.0：原始超进化 按调研重做为放置合成自动战斗 + 旧玩法更名《微尘合体》
 
@@ -45,6 +45,21 @@
 - 测试：`tests/primal-assets.test.mjs` 3 项（16 GLB 完整性、SW 预缓存与版本、3D 懒加载/降级开关）；全量 **286 pass**。
 - QA（`.artifacts/v2210-primal-3d/`）：初始 3D/模型加载；买方块/拖拽放置/锁格/同阶拖拽合体（1+1→2、2+2→3）/回收/陨石/战吼/点 3D 战士 +1 金币/点掉落 +6 肉；胜利三选一；强敌；Boss 80→时代进化→青铜；封建/蒸汽/星际场景与模型；失败重整；面板升级；离线；999 通关；重置；390/320 满编 27 单位 60fps；`?3d=0` 回退；暂停/销毁/重进；0 console error / 0 失败请求。离线：全新 profile 冷缓存 SW v14 缓存 123 条（27 JS/CSS + 16 GLB + 2D 素材），断网 20/20 挂载，原始超进化离线 3D 16 单位/5 秒战斗正常。
 - 构建：`index-Be24aG8U.js`、`primal-CfyRTPsv.js`、`primal-3d-eWfXEl52.js`、`three.core-BzjGPUsE.js`、`three.module-R68DIqgh.js`、`merge-BGl50UZ7.js`；SW v14；Pages 复核。
+
+### v22.2：时空恶霸机制 + 10 座 Blender 基地 + 后期平衡
+
+- 起因：用户说「继续」。v22.1 的 Boss 只是血厚；自动玩家在 800–999 战频繁 90 秒僵持（去掉 Boss 机制后仍复现），说明后期敌方成长超过玩家上限；同时战场基地仍是程序化几何，和 Blender 角色有质感落差。
+- Boss 机制（`src/logic/primal-battle.js`）：每 10 秒蓄力 1.1 秒后「时空震击」——全体存活己方单位受 8% 最大生命（狂暴 ×1.15），我方营地受 2% 最大生命（狂暴 ×1.2）；Boss 血量 ≤ 40% 触发一次狂暴，敌方出兵间隔 ×0.88；`primalBattleSummary` 暴露 `bossEnraged` / `bossSlamAt` / `bossSlamCount`；新增 2 项单测（蓄力→震击、普通战不触发；残血狂暴→震击更痛）。
+- Boss 演出：`primal.js` 处理 `boss-windup` / `boss-slam` / `boss-enrage`（高位浮字、震屏、toast、战吼/受击/连锁音效、全屏红闪 `.is-slam`）；`primal-3d.js` 增加红色预警圈 + 光柱 + 举锤、冲击环 + 全场地波 + 强震屏 + 火花、紫色狂暴光环 + 点光；死亡/新战斗/时代切换清理；侧栏与帮助补机制说明。
+- 后期平衡：`primalEnemyBaseHp` 二次项 `0.35→0.22`、Boss 基地倍率 `2.0→1.4`、敌方属性成长 `0.008→0.0065`、敌方出兵间隔下限 `0.62→0.85`；`sim.mjs 999` 自动玩家 1–999 全程 0 失败、Boss 战 10–16 秒、后期普通战 9–12 秒；80/160/240/320 仍 10–13 秒。
+- Blender 基地：新增 `scripts/blender/primal_bases.py`（复用 `primal_units.py` 的基础体/材质/合并工具），建模 10 座基地 GLB（5 我方 + 5 敌方，共 2.0 MB）→ `public/assets/primal3d/bases/`；Three.js 异步加载并替换原程序化基地（失败回退），地形/树/石/旗/粒子/点光保留程序化；预览 `.artifacts/v2210-primal-3d/base-preview/sheet.png`。
+- 时代进化：`handleVictory` 在 `eraUp` 时 `clearActors()` + `setEra(next)`，弹层背后直接显示新时代 3D 场景。
+- 性能：Blender 基地 + 角色合并后 22–26 单位 + Boss 约 430–520 draw calls（v22.1 为 607–683）；1440 实测 60fps；离线 3D 436 calls / 58fps。
+- 测试：`tests/primal-assets.test.mjs` 4 项（16 角色 GLB、10 基地 GLB、SW 预缓存 + 版本 ≥15、3D 懒加载/降级）；`tests/primal.test.mjs` 22 项；全量 **289 pass**。
+- QA（`.artifacts/v2210-primal-3d/`）：5 个时代基地加载与构图；Boss 80 蓄力/震击/狂暴（浮字、红圈、地波、红闪、紫色光环、toast、营地 100→98）；`debugSetEnemyHp` 触发狂暴；时代进化弹层背后切青铜场景（units 0、era 2）；普通战无 Boss 事件；`?3d=0` 回退；390/320；离线；`sim.mjs 999` 0 失败；0 console error。
+- 离线：全新 profile 冷缓存 SW v15 缓存 133 条（27 JS/CSS + 16 角色 GLB + 10 基地 GLB + 2D 素材），断网 20/20 挂载，原始超进化离线 3D 正常。
+- 构建：`index-CPgk93x4.js`、`primal-BGB_EFHs.js`、`primal-3d-rjOI_wdH.js`、`three.core-BzjGPUsE.js`、`three.module-R68DIqgh.js`、`merge-mouhTUF8.js`；SW v15；Pages 复核。
+- 边界：Boss 震击是全局伤害（3D 用全场地波 + 全屏闪光表达，不是范围判定）；基地/角色是低模黏土风，无骨骼动画、无 Draco/KTX2；树/岩石/粒子仍程序化。
 
 ## 最近质量修复（320 窄屏）
 
@@ -115,16 +130,16 @@
 
 - 弹珠：一球多橙连击、最后一颗慢镜头 +150。
 - 水排序：999 关颜色曲线、9 色 11 管；v21.88 冰封管 / 迷雾管 / 检查站 / 冰雾挑战 + 1–3 星集星。
-- 原始超进化：v22.1 战场升级为实时 3D（Three.js + 16 个 Blender GLB 角色 + 5 个程序化 3D 时代场景；实时阴影/粒子/镜头/3D 点击/战吼/陨石/Boss 倒地；`?3d=0` 或 WebGL 不可用回退 2.5D）；玩法为放置合成自动战斗（5×4 棋盘、5 时代 10 兵种、999 战役、三选一增益、强敌/时空恶霸、离线）。旧 12 阶拖拽合体玩法保留为第 20 款《微尘合体》（`merge`）。
+- 原始超进化：v22.2 战场为实时 3D（Three.js + 16 个 Blender GLB 角色 + 10 座 Blender 基地 GLB + 程序化地形/树/粒子；Boss 蓄力/震击/狂暴演出；`?3d=0` 或 WebGL 不可用回退 2.5D）；玩法为放置合成自动战斗（5×4 棋盘、5 时代 10 兵种、999 战役、三选一增益、强敌/时空恶霸、离线）。旧 12 阶拖拽合体玩法保留为第 20 款《微尘合体》（`merge`）。
 - 三张 Blender 新封面（matchpark/robot/parking）；编辑精选；首页 3 卡。
 
 ## 待做 / 可继续
 
 - **320 全游戏结算卡扫雷**：已完成（16 款 + 先前 modes）；修了 robot/jump/parking/primal-fail；见 v21.38/39；320 顶栏、首页顶栏、首页 3 卡/4 tab 也已通过（v21.41/43）。当前无已知阻塞项。
-- 原始超进化：v22.1 已升级实时 3D；后续可补骨骼/逐帧动画、Draco/KTX2 压缩、Blender 场景/道具 GLB、每时代更多兵种与 Boss 技能；mmx 继续负责 2D 封面/棋盘/图鉴/面板。
+- 原始超进化：v22.2 已有 Blender 角色 + 基地 GLB、Boss 蓄力/震击/狂暴；后续可补骨骼/逐帧动画、Draco/KTX2 压缩、树/岩石/道具 GLB、更多兵种与 Boss 技能（范围震击/召唤）；mmx 继续负责 2D 封面/棋盘/图鉴/面板。
 - 一键挪车：司机、章节（v21.83）、冰封车/问号车/检查站/BOSS（v21.84）已补；隧道、红绿灯、倒计时警报、独立无尽模式仍缺。
 - 水排序：v21.88 已补冰封管、迷雾管、检查站、冰雾挑战与 1–3 星集星；锁瓶（按条件解锁试管）与独立成就仍缺。
-- 原始超进化：v22.1 为 Three.js 实时 3D + Blender 低模 GLB 角色（程序化节点动画，非骨骼/写实）；每时代 2 兵种；3D 仅战场，棋盘/UI 保持 2D。
+- 原始超进化：v22.2 为 Three.js 实时 3D + Blender 低模 GLB 角色/基地（程序化节点动画，非骨骼/写实）；每时代 2 兵种；3D 仅战场，棋盘/UI 保持 2D；Boss 震击是全局伤害而非范围判定。
 - BGM：`mmx` 1.0.31 实测无 `music` 子命令；需换 music 通道或正版素材库。
 - 音频：`mmx` 1.0.31 CLI 无 `music` 子命令，BGM 暂缓；现有 WebAudio SFX 保留（见 `docs/requirements.md`）。
 - 旧弱项游戏：无敌消除/进化小兵/小人大作战/火眼金睛等，按质量优先不平均投入。

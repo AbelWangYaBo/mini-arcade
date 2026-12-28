@@ -3018,3 +3018,25 @@
 .pr-battle.is-3d .pr-pickup {
   bottom: calc(19% + var(--lane, 0) * 10.5%);
 }
+
+
+/* Boss 时空震击：全屏红光闪一下（3D/2.5D 通用） */
+.pr-battle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(120% 100% at 82% 55%, rgba(255, 90, 40, 0.55), transparent 62%),
+    linear-gradient(180deg, rgba(255, 70, 30, 0.2), rgba(255, 70, 30, 0.05));
+}
+.pr-battle.is-slam::after {
+  animation: pr-slam-flash 0.46s ease-out;
+}
+@keyframes pr-slam-flash {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}

@@ -24,6 +24,12 @@ export const PRIMAL_METEOR_BASE_RATIO = 0.18;
 export const PRIMAL_PICKUP_TTL = 2.2;
 export const PRIMAL_PICKUP_BONUS = 1.25;
 export const PRIMAL_BATTLE_TIME_LIMIT = 90;
+export const PRIMAL_BOSS_SLAM_FIRST = 8;
+export const PRIMAL_BOSS_SLAM_INTERVAL = 10;
+export const PRIMAL_BOSS_SLAM_WINDUP = 1.1;
+export const PRIMAL_BOSS_SLAM_ALLY_RATIO = 0.08;
+export const PRIMAL_BOSS_SLAM_BASE_RATIO = 0.02;
+export const PRIMAL_BOSS_ENRAGE_RATIO = 0.4;
 
 function round2(value) {
   return Math.round(value * 100) / 100;
@@ -92,6 +98,10 @@ export function createPrimalBattle(save, options = {}) {
     warcryPower: 1.4,
     warcryActive: false,
     meteorUsed: 0,
+    bossSlamAt: config.boss ? PRIMAL_BOSS_SLAM_FIRST : 0,
+    bossSlamWindup: false,
+    bossEnraged: false,
+    bossSlamCount: 0,
     damageDealt: 0,
     damageTaken: 0,
   };
@@ -117,6 +127,9 @@ export function primalBattleSummary(state) {
     coinsCollected: state.coinsCollected,
     warcryReady: state.time >= state.warcryReadyAt,
     warcryActive: state.time < state.warcryUntil,
+    bossEnraged: Boolean(state.bossEnraged),
+    bossSlamAt: state.bossSlamAt || 0,
+    bossSlamCount: state.bossSlamCount || 0,
   };
 }
 
@@ -364,6 +377,12 @@ export function stepPrimalBattle(state, dt, save) {
   const effects = primalBuffEffects(save.buffs || {});
   const config = state.config;
 
+  // 0) Boss 狂暴：半血后出兵更快、震击更痛。
+  if (config.boss && state.phase === 'playing' && !state.bossEnraged && state.enemyBaseHp <= state.enemyBaseMax * PRIMAL_BOSS_ENRAGE_RATIO) {
+    state.bossEnraged = true;
+    events.push({ type: 'boss-enrage' });
+  }
+
   // 1) 出兵
   syncSpawnTimers(state, save);
   for (const block of save.cells || []) {
@@ -379,7 +398,30 @@ export function stepPrimalBattle(state, dt, save) {
   state.enemySpawnTimer -= step;
   if (state.enemySpawnTimer <= 0) {
     events.push(...spawnEnemies(state, save));
-    state.enemySpawnTimer = config.enemySpawnInterval * (0.9 + state.rng() * 0.2);
+    state.enemySpawnTimer = config.enemySpawnInterval * (state.bossEnraged ? 0.88 : 1) * (0.9 + state.rng() * 0.2);
+  }
+
+  // 1.5) 时空恶霸：蓄力 → 时空震击（每 8.5 秒；半血狂暴后更痛）
+  if (config.boss && state.phase === 'playing') {
+    if (!state.bossSlamWindup && state.time >= state.bossSlamAt - PRIMAL_BOSS_SLAM_WINDUP) {
+      state.bossSlamWindup = true;
+      events.push({ type: 'boss-windup', in: PRIMAL_BOSS_SLAM_WINDUP, count: state.bossSlamCount + 1, enraged: state.bossEnraged });
+    }
+    if (state.time >= state.bossSlamAt) {
+      state.bossSlamWindup = false;
+      state.bossSlamCount += 1;
+      state.bossSlamAt += PRIMAL_BOSS_SLAM_INTERVAL;
+      const enraged = state.bossEnraged;
+      const baseDamage = Math.max(1, Math.round(state.baseMax * PRIMAL_BOSS_SLAM_BASE_RATIO * (enraged ? 1.15 : 1)));
+      events.push({ type: 'boss-slam', damage: baseDamage, count: state.bossSlamCount, enraged });
+      for (const unit of [...state.units]) {
+        if (unit.side !== 'ally' || unit.dead) continue;
+        const damage = Math.max(1, Math.round(unit.maxHp * PRIMAL_BOSS_SLAM_ALLY_RATIO * (enraged ? 1.15 : 1)));
+        dealDamage(state, null, unit, damage, events);
+      }
+      if (state.phase === 'playing') applyBaseDamage(state, 'enemy', baseDamage, events);
+      if (state.phase !== 'playing') return events;
+    }
   }
 
   // 2) 单位行动

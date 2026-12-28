@@ -186,5 +186,7 @@ Premium indie game cover illustration, a miniature top-down toy parking lot puzz
 v22.0 的 30 张 mmx 图继续保留（封面、棋盘方块、图鉴、货币图标、2.5D 降级背景、时代/增益面板）。v22.1 起战场改为实时 3D，资产与提示词分工如下：
 
 - **角色（Blender，不是 mmx）**：`scripts/blender/primal_units.py` 用 Blender 5.3 Python 以基础体拼装 16 个低模黏土角色（10 兵种 + 5 敌人 + 时空恶霸），配色/武器/头饰/体型全部按角色配置；导出前把 30+ 小网格按材质类（clay/gloss/metal/glow）+ 顶点色合并为 2–6 个网格，武器单独保留 `Weapon` 节点。输出 `public/assets/primal3d/units/*.glb`（约 6.1 MB），预览图在 `.artifacts/v2210-primal-3d/preview/`（含 `sheet.png` 总览）。
-- **3D 场景（Three.js 程序化，无外部位图）**：`src/games/primal-3d.js` 的 `buildEnvironment()` 按 5 个时代搭 3D 场景：天空渐变 + 远山/火山/工厂剪影/行星星空、地面与道路（CanvasTexture 泥土/石砖/鹅卵石/陨石坑）、岩石/树木/草丛、阵营建筑（石洞+茅屋+篝火+图腾 / 青铜大殿+龙首寨门 / 红柱金瓦殿+石狮城关 / 砖砌工坊+齿轮+烟囱+飞艇 / 太空前哨+紫色虫巢+水晶）、旗帜/灯笼/粒子（萤火、金尘、花瓣、烟、孢子）。提示词不适用；美术方向是「暖色黏土微缩玩具」，由颜色表 `ERA_CFG` 统一控制。
+- **3D 场景（Blender 基地 + Three.js 程序化地形/树/粒子）**：`src/games/primal-3d.js` 的 `buildEnvironment()` 按 5 个时代搭 3D 场景：天空渐变 + 远山/火山/工厂剪影/行星星空、地面与道路（CanvasTexture 泥土/石砖/鹅卵石/陨石坑）、岩石/树木/草丛、旗帜/灯笼/粒子（萤火、金尘、花瓣、烟、孢子）；**阵营基地建筑由 Blender GLB 加载**（v22.2，10 座），GLB 失败时回退到旧程序化基地。提示词不适用；美术方向是「暖色黏土微缩玩具」，由颜色表 `ERA_CFG` 统一控制。
+- **基地（Blender，v22.2）**：`scripts/blender/primal_bases.py` 以参数化基础体建模 10 座基地：我方石洞/茅屋/图腾/篝火、青铜大殿、红柱金瓦殿、砖砌工坊/齿轮/吊臂、太空前哨；敌方骸骨洞、青铜龙首寨门、石狮城关、钢铁熔炉、紫色虫巢。每座约 0.1–0.3 MB，共 2.0 MB；顶点色 + 材质类合并；预览在 `.artifacts/v2210-primal-3d/base-preview/`。
+- **Boss 技能演出（Three.js 程序化，不是素材）**：蓄力红圈 + 光柱 + 举锤、震击冲击环 + 全场地波 + 全屏红闪、狂暴紫色光环 + 点光；全部由代码生成，无新增位图。
 - **为什么不是「mmx 生成 3D 渲染素材」**：mmx 是 2D 生成模型，没有真实几何/相机/动画；v22.1 用 Blender 建模 + Three.js 实时渲染，角色有真实网格、可旋转、可被点、可播放攻击/受击/死亡/欢呼动画，场景有实时阴影与镜头运动。完整对比见 [docs/3d-pipeline.md](3d-pipeline.md)。
