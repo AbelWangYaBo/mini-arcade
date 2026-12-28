@@ -482,3 +482,15 @@
 - QA（`.artifacts/v2200-primal-idle/`）：初始/战斗/战吼/拾取/购买/拖拽放置/锁格/拖拽合体/回收/陨石/三选一/强敌/跳过/Boss 80/时代进化/青铜-封建-蒸汽-星际背景/失败重整/部落进化升级/离线/999 通关/重置/每日/旧微尘合体/首页 20 卡/320 布局与点选放置全部通过；0 console error / 0 失败请求。旧 `primal-CFtAEJU3.js` 报错为构建前残留页，新构建复测无报错。
 - 离线：全新 Chrome profile 冷缓存首开首页 → SW v12 缓存 103 条（manifest 22 项 + 30 张原始超进化素材 + 12 张微尘合体神兽图 + 封面/司机/章节全在）→ 断网重载 20/20 挂载；原始超进化离线战斗 10.5s（3 友 2 敌、背景/角色图全加载）、微尘合体 16 格/3 神兽图加载；0 失败请求。证据 `.artifacts/v2200-primal-idle/offline.json`。
 - 构建 `index-Bh3C7uB-.js` + `primal-BgMuK4VG.js` + `merge-CrKPw7mL.js`，SW v12；Pages 复核：线上初始 20 格/4 锁/1 方块、debugStep 7s 2 友 2 敌、微尘合体 16 格、首页 20 卡/20 徽章、0 console error。
+
+
+### v22.1：原始超进化 战场升级为实时 3D（Three.js + Blender GLB）
+
+- 用户追问：既然能用 Blender/Three.js，为什么让 mmx 生成 3D 渲染素材？优劣势与选择？复盘：mmx 是 2D 生成，产出像 3D 的图；v22.0 战场仍是 2.5D。决定：**3D 只做英雄战场**（Three.js 实时 + Blender 建模 GLB），mmx 继续做封面/棋盘/图鉴/面板/降级背景；保留 `?3d=0` 与 WebGL 回退。
+- 资产：`scripts/blender/primal_units.py` 建模 16 个角色（10 兵种 + 5 敌人 + 时空恶霸），顶点色 + 材质类合并为 2–6 网格；GLB 共 6.1 MB；`docs/art-prompts.md`、`docs/3d-pipeline.md` 记录。
+- 运行时：`src/games/primal-3d.js`：5 个时代程序化场景、三点光 + IBL、实时阴影、雾、粒子、相机视差/震动、程序化动画、Boss 倒地、3D 战士射线点击、投射物/陨石/战吼/火花/血条；`sync`/`event` 解耦；DOM 掉落物/飘字保留；`?3d=0` 回退。
+- 性能：角色合并后 22 单位约 607 draw calls（合并前约 2200），36 单位 + Boss 约 683；1440/390/320 60fps；移动端 DPR ≤ 1.6、阴影 512。
+- 测试：`tests/primal-assets.test.mjs` 3 项；全量 286 pass。
+- QA（`.artifacts/v2210-primal-3d/`）：3D 初始/模型加载、买方块/拖拽/锁格/同阶合体/回收/陨石/战吼/点 3D 战士/点掉落、三选一、强敌、Boss 80→时代进化→青铜、封建/蒸汽/星际、失败重整、面板升级、离线、999 通关、重置、390/320 满编 27 单位、`?3d=0` 回退、暂停/销毁/重进，全部通过；0 console error / 0 失败请求。离线：SW v14 缓存 123 条，断网 20/20 挂载，原始超进化离线 3D 16 单位/5 秒战斗正常。
+- 边界：低模黏土风（非写实）、程序化节点动画（非骨骼/逐帧）、无 Draco/KTX2、环境为程序化几何；3D 仅战场。
+- 构建：`index-Be24aG8U.js` + `primal-CfyRTPsv.js` + `primal-3d-eWfXEl52.js` + three chunks + `merge-BGl50UZ7.js`；SW v14；Pages 复核。

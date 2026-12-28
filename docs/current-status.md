@@ -1,13 +1,13 @@
-# mini-arcade · 持续运行状态（2026-12-31 14:30）
+# mini-arcade · 持续运行状态（2026-12-31 14:35）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`0cba300`（v22.0 原始超进化按调研重做为放置合成自动战斗 + 5 时代；旧 12 阶拖拽合体更名《微尘合体》）；docs 最新见 git log。
+- 最新代码 commit：`52080c3`（v22.1 原始超进化战场升级为 Three.js 实时 3D + 16 个 Blender GLB 角色 + 5 个时代 3D 场景 + 2.5D 降级）；docs 最新见 git log。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
-- 主包：`index-Bh3C7uB-.js`（`primal-BgMuK4VG.js`、`merge-CrKPw7mL.js`）；**283 tests pass**；20 款 / 100 成就；SW v12；`pnpm build` 带 precache 自检。
+- 主包：`index-Be24aG8U.js`（`primal-CfyRTPsv.js`、`primal-3d-eWfXEl52.js`、`three.core-BzjGPUsE.js`、`three.module-R68DIqgh.js`、`merge-BGl50UZ7.js`）；**286 tests pass**；20 款 / 100 成就；SW v14；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`；LAN `http://192.168.1.184:5178/`、`:5180/`（2026-12-28 02:53 已恢复并绑 `0.0.0.0`，服务 `dist`）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）；2026-12-28 10:16 修复：fastmcp/mcp SDK 与 mcp-agent-mail 4.2.4 的 initialize 不兼容（MCPError -32603），watcher 改用 `.a2a-tmp/a2a_rpc.py` raw JSON-RPC 并重启，本地/远程 state 均 `status=ok`；远程已向 BlueLake 发新版通知（#455、#458；2026-12-28 11:33 已发 v22.0 sanity 通知 #461，等待回复），本地向 Windows-Worker 发送被 server 的角色名校验拒绝（旧房间名 `Windows-Worker` 不符合新命名规则），暂只能等对方主动拉取/经 BlueLake 转达。
@@ -23,7 +23,7 @@
   3. **飞花令**：`#/play/idiom?mode=feihua`（5×5 字阵连五言诗；5 句；提示下一步；每日）
   4. **成语接龙**：`#/play/idiom?mode=jielong`（4 选 1 首尾相接；6 棒；挑战 60s/轻松 70s；累计连对分；每日）
 - 首页：编辑精选（marble/primal/watersort）→ FRESH MODES 3 卡（汉兜/飞花令/接龙）→ 今日诗签（31 条日签）→ 后续区块；20 款游戏，新《原始超进化》第 1 位、《微尘合体》第 20 位。
-- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v12**；20 张封面 + 12 张一键挪车司机/章节图 + 12 张微尘合体神兽图 + 29 张原始超进化游戏内素材 + 全部 hashed JS/CSS chunk（构建 manifest 22 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，20 款全游戏离线挂载（v21.86 复测 19/19、SW v8 缓存 71 条；v21.87 换封面升 v9；v21.88 水排序升 v10；v22.0 新原始超进化 + 微尘合体 + 30 张新素材升 v12，冷缓存复测 20/20、缓存 103 条、0 失败请求）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
+- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v14**；20 张封面 + 12 张一键挪车司机/章节图 + 12 张微尘合体神兽图 + 29 张原始超进化 2D 素材 + 16 个 Blender GLB 角色 + 全部 hashed JS/CSS chunk（构建 manifest 27 项，含 three / primal-3d）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，20 款全游戏离线挂载（v21.86 复测 19/19、SW v8 缓存 71 条；v21.87 换封面升 v9；v21.88 水排序升 v10；v22.0 新原始超进化 + 微尘合体升 v12；v22.1 3D 升 v14，冷缓存复测 20/20、缓存 123 条、0 失败请求，原始超进化离线进入 3D 并加载 16 个 GLB）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
 
 ### v22.0：原始超进化 按调研重做为放置合成自动战斗 + 旧玩法更名《微尘合体》
 
@@ -34,6 +34,17 @@
 - 单测：新增 `tests/primal.test.mjs` 20 项（时代/战斗配置/棋盘/商店/合成/升级/增益/离线/战斗/陨石/超时），旧测试迁为 `tests/merge.test.mjs`；profile 20 款/100 成就；全量 **283 pass**。
 - QA（`.artifacts/v2200-primal-idle/`，1440 + 320）：初始 20 格/4 锁/1 方块/30 肉；`debugStep` 战斗 9.7s 时 3 友 3 敌、点己方 +1 金币、战吼激活、点掉落 +6 肉；买 2 块、拖拽放置、锁格拒绝 toast、拖拽合体 Lv2、回收 +13 肉、陨石 141→105；胜利三选一 → 选增益进战役 2；强敌 10、跳过 +52 金币；Boss 80（时空恶霸 13470 血、132px 立绘）→ 时代进化（青铜，建筑/兵种图加载）→ 选增益 → 战役 81 青铜/龙战士/新背景；封建 200 / 蒸汽 300 / 星际 500 背景与兵种正确；失败 60% 血重整；部落进化面板（2 兵种/5 时代/3 图腾/升级扣费正确/关闭）；离线 1 小时弹窗与入账；999 通关弹窗 + 继续驻守；重置部落；每日挑战从零开始且不覆盖存档；旧《微尘合体》正常加载；首页 20 卡 + 新封面；320 `docSW=320`、棋盘 264、格 49、点选放置成功、面板可滚动；0 console error / 0 失败请求（一次旧 chunk 报错为构建前残留页，已在新构建复测消失）。
 - 构建 `index-Bh3C7uB-.js` + `primal-BgMuK4VG.js` + `merge-CrKPw7mL.js`，SW v12；Pages 复核。
+
+### v22.1：原始超进化 战场升级为实时 3D（Three.js + Blender GLB）
+
+- 起因：用户追问「可以用 Blender、Three.js，为什么让 mmx 生成 3D 渲染素材」，并问优劣势与如何选择。复盘确认 mmx 产出的是像 3D 的 2D 图，v22.0 战场仍是 2.5D 精灵；于是把战场升级为真正的实时 3D，同时保留 mmx 在 2D 资产上的优势。
+- Blender：`scripts/blender/primal_units.py`（Blender 5.3）参数化建模 16 个低模黏土角色（10 兵种 + 5 敌人 + 时空恶霸），导出 GLB 到 `public/assets/primal3d/units/`；导出前按材质类（clay/gloss/metal/glow）+ 顶点色合并为 2–6 个网格，`Weapon` 单独保留；预览 `.artifacts/v2210-primal-3d/preview/sheet.png`。
+- Three.js：`src/games/primal-3d.js`（动态加载，three 0.188）；5 个时代程序化 3D 场景（天空/地面/道路/岩石/树/基地/旗帜/粒子）、透视相机（宽高比自适应）、三点光 + RoomEnvironment IBL、实时阴影、雾、视差 + 镜头震动；程序化单位动画（待机/前冲/挥武器/受击/死亡/欢呼/垂头）、Boss 倒地、血条、投射物、火花、陨石、战吼光环；3D 战士射线点击摸金币。
+- 接入：`src/games/primal.js` 动态 import；`sync(battle)` / `event()` 与纯逻辑解耦；`?3d=0`、WebGL 不可用、import 失败自动回退 2.5D；帮助暂停、销毁、重进不重复 canvas；DOM 掉落物/飘字保留。
+- 性能：合并后 22 单位约 607 draw calls（合并前约 2200）、36 单位 + Boss 约 683；1440/390/320 实测 60fps；移动端 DPR ≤ 1.6、阴影 512。
+- 测试：`tests/primal-assets.test.mjs` 3 项（16 GLB 完整性、SW 预缓存与版本、3D 懒加载/降级开关）；全量 **286 pass**。
+- QA（`.artifacts/v2210-primal-3d/`）：初始 3D/模型加载；买方块/拖拽放置/锁格/同阶拖拽合体（1+1→2、2+2→3）/回收/陨石/战吼/点 3D 战士 +1 金币/点掉落 +6 肉；胜利三选一；强敌；Boss 80→时代进化→青铜；封建/蒸汽/星际场景与模型；失败重整；面板升级；离线；999 通关；重置；390/320 满编 27 单位 60fps；`?3d=0` 回退；暂停/销毁/重进；0 console error / 0 失败请求。离线：全新 profile 冷缓存 SW v14 缓存 123 条（27 JS/CSS + 16 GLB + 2D 素材），断网 20/20 挂载，原始超进化离线 3D 16 单位/5 秒战斗正常。
+- 构建：`index-Be24aG8U.js`、`primal-CfyRTPsv.js`、`primal-3d-eWfXEl52.js`、`three.core-BzjGPUsE.js`、`three.module-R68DIqgh.js`、`merge-BGl50UZ7.js`；SW v14；Pages 复核。
 
 ## 最近质量修复（320 窄屏）
 
@@ -104,16 +115,16 @@
 
 - 弹珠：一球多橙连击、最后一颗慢镜头 +150。
 - 水排序：999 关颜色曲线、9 色 11 管；v21.88 冰封管 / 迷雾管 / 检查站 / 冰雾挑战 + 1–3 星集星。
-- 原始超进化：v22.0 按调研重做为放置合成自动战斗——5×4 合成棋盘拖拽同种同阶合体（最高 5 阶）自动出兵、肉/金币/进化晶、点击拾取、战吼、三选一增益、每 5 战强敌/每 80 战时空恶霸、5 时代 10 兵种、离线收益、30 张 mmx 素材 + 2.5D 战场/方块。旧 12 阶拖拽合体玩法保留为第 20 款《微尘合体》（`merge`）。
+- 原始超进化：v22.1 战场升级为实时 3D（Three.js + 16 个 Blender GLB 角色 + 5 个程序化 3D 时代场景；实时阴影/粒子/镜头/3D 点击/战吼/陨石/Boss 倒地；`?3d=0` 或 WebGL 不可用回退 2.5D）；玩法为放置合成自动战斗（5×4 棋盘、5 时代 10 兵种、999 战役、三选一增益、强敌/时空恶霸、离线）。旧 12 阶拖拽合体玩法保留为第 20 款《微尘合体》（`merge`）。
 - 三张 Blender 新封面（matchpark/robot/parking）；编辑精选；首页 3 卡。
 
 ## 待做 / 可继续
 
 - **320 全游戏结算卡扫雷**：已完成（16 款 + 先前 modes）；修了 robot/jump/parking/primal-fail；见 v21.38/39；320 顶栏、首页顶栏、首页 3 卡/4 tab 也已通过（v21.41/43）。当前无已知阻塞项。
-- 原始超进化：v22.0 已按调研重做为放置合成自动战斗；后续可补实时 3D 模型/逐帧动画、每时代更多兵种与 Boss 技能。
+- 原始超进化：v22.1 已升级实时 3D；后续可补骨骼/逐帧动画、Draco/KTX2 压缩、Blender 场景/道具 GLB、每时代更多兵种与 Boss 技能；mmx 继续负责 2D 封面/棋盘/图鉴/面板。
 - 一键挪车：司机、章节（v21.83）、冰封车/问号车/检查站/BOSS（v21.84）已补；隧道、红绿灯、倒计时警报、独立无尽模式仍缺。
 - 水排序：v21.88 已补冰封管、迷雾管、检查站、冰雾挑战与 1–3 星集星；锁瓶（按条件解锁试管）与独立成就仍缺。
-- 原始超进化：v22.0 已按调研重做；3D 为 mmx 3D 渲染素材 + CSS 2.5D，不是实时 3D 模型；每时代 2 兵种。
+- 原始超进化：v22.1 为 Three.js 实时 3D + Blender 低模 GLB 角色（程序化节点动画，非骨骼/写实）；每时代 2 兵种；3D 仅战场，棋盘/UI 保持 2D。
 - BGM：`mmx` 1.0.31 实测无 `music` 子命令；需换 music 通道或正版素材库。
 - 音频：`mmx` 1.0.31 CLI 无 `music` 子命令，BGM 暂缓；现有 WebAudio SFX 保留（见 `docs/requirements.md`）。
 - 旧弱项游戏：无敌消除/进化小兵/小人大作战/火眼金睛等，按质量优先不平均投入。
