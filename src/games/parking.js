@@ -4,8 +4,10 @@ import {
   PARKING_SIZE,
   createParkingLevel,
   parkingCarPoints,
+  parkingChapterFor,
   parkingClampLevel,
   parkingClearableCars,
+  parkingDriverFor,
   parkingExitInfo,
   parkingHint,
   parkingLevelBonus,
@@ -83,6 +85,15 @@ function template(modeName) {
             </div>
             <p class="panel__text">车只能顺着箭头方向开。箭头前方到边界全是空的，点一下它就会自己驶出；清空全部车辆过关。</p>
           </section>
+          <section class="panel parking-chapter" aria-labelledby="pk-chapter-name">
+            <p class="panel__eyebrow">${icon('leaf', 15)} 当前章节</p>
+            <div class="parking-chapter__banner">
+              <img id="pk-chapter-img" src="assets/parking/chapters/chapter-1.webp" alt="" width="768" height="512" loading="lazy" />
+            </div>
+            <strong class="parking-chapter__name" id="pk-chapter-name"></strong>
+            <p class="panel__text" id="pk-chapter-desc"></p>
+            <p class="parking-chapter__progress" id="pk-chapter-progress"></p>
+          </section>
           <section class="panel">
             <p class="panel__eyebrow">${icon('info', 15)} 怎么玩</p>
             <ul class="parking-steps">
@@ -122,7 +133,7 @@ function carBox(car) {
   };
 }
 
-function carMarkup(car) {
+function carMarkup(car, driver) {
   return `
     <span class="parking-car__rig">
       <span class="parking-car__shadow"></span>
@@ -141,14 +152,15 @@ function carMarkup(car) {
         <span class="parking-car__lamp parking-car__lamp--tl parking-car__lamp--tl2"></span>
         <span class="parking-car__arrow">${icon('arrow-right', 18)}</span>
       </span>
+      <span class="parking-car__driver" aria-hidden="true"><img src="${driver.img}" alt="" width="160" height="160" loading="lazy" /></span>
     </span>
   `;
 }
 
-function describeCar(car) {
+function describeCar(car, driver) {
   const tone = TONE_NAMES[(car.id - 1) % TONE_COUNT];
   const shape = car.orientation === 'h' ? '横车' : '竖车';
-  return `第 ${car.row + 1} 行第 ${car.col + 1} 列的${tone}色${shape}，${car.length} 格，箭头${DIR_LABEL[car.direction]}。按回车或空格尝试驶出`;
+  return `第 ${car.row + 1} 行第 ${car.col + 1} 列的${driver.name}司机，${tone}色${shape}，${car.length} 格，箭头${DIR_LABEL[car.direction]}。按回车或空格尝试驶出`;
 }
 
 function laneMarkup(car, path) {
@@ -187,6 +199,7 @@ export function mountParking(root, ctx = {}) {
   const floatMs = reduceMotion ? 300 : Math.max(320, Math.round(850 / Math.sqrt(qaSpeed)));
 
   let levelIndex = 0;
+  let lastChapterNumber = null;
   let state = null;
   let score = 0;
   let levelStartScore = 0;
@@ -207,6 +220,7 @@ export function mountParking(root, ctx = {}) {
 
   root.innerHTML = template(modeName);
   const els = {
+    stage: root.querySelector('.parking-stage'),
     board: root.querySelector('#pk-board'),
     cars: root.querySelector('#pk-cars'),
     lanes: root.querySelector('#pk-lanes'),
@@ -222,6 +236,10 @@ export function mountParking(root, ctx = {}) {
     sideLeft: root.querySelector('#pk-side-left'),
     sideHints: root.querySelector('#pk-side-hints'),
     best: root.querySelector('#pk-best'),
+    chapterImg: root.querySelector('#pk-chapter-img'),
+    chapterName: root.querySelector('#pk-chapter-name'),
+    chapterDesc: root.querySelector('#pk-chapter-desc'),
+    chapterProgress: root.querySelector('#pk-chapter-progress'),
     retryBtn: root.querySelector('#pk-retry-btn'),
     restartBtn: root.querySelector('#pk-restart-btn'),
   };
@@ -261,6 +279,7 @@ export function mountParking(root, ctx = {}) {
   }
 
   function createCarNode(car) {
+    const driver = parkingDriverFor(car, levelIndex);
     const node = document.createElement('button');
     node.type = 'button';
     node.className = [
@@ -271,14 +290,15 @@ export function mountParking(root, ctx = {}) {
       `parking-car--tone-${(car.id - 1) % TONE_COUNT}`,
     ].join(' ');
     node.dataset.carId = String(car.id);
+    node.dataset.driver = driver.id;
     node.style.setProperty('--rot', ROTATION[car.direction] || '0deg');
     const box = carBox(car);
     node.style.left = `${box.left}%`;
     node.style.top = `${box.top}%`;
     node.style.width = `${box.width}%`;
     node.style.height = `${box.height}%`;
-    node.setAttribute('aria-label', describeCar(car));
-    node.innerHTML = carMarkup(car);
+    node.setAttribute('aria-label', describeCar(car, driver));
+    node.innerHTML = carMarkup(car, driver);
     return node;
   }
 
@@ -429,6 +449,7 @@ export function mountParking(root, ctx = {}) {
     }
 
     clearHint();
+    const driver = parkingDriverFor(car, levelIndex);
     const next = parkingRemoveCar(state, carId);
     if (!next) return false;
     state = next;
@@ -468,14 +489,31 @@ export function mountParking(root, ctx = {}) {
         showLevelClear();
       }, exitMs + 140);
     } else {
-      setStatus(`还剩 ${state.cars.length} 辆，继续找前面没车的`, '');
-      setHintText('漂亮！继续找箭头前方没有车的车辆。清掉一辆，路只会更空。');
+      setStatus(`${driver.name}开走了！还剩 ${state.cars.length} 辆`, '');
+      setHintText(`${driver.name}司机开走了！继续找箭头前方没有车的车辆。清掉一辆，路只会更空。`);
       updateHud();
     }
     return true;
   }
 
   /* ----------------------------- level flow ----------------------------- */
+
+  function applyChapter() {
+    const chapter = parkingChapterFor(levelIndex);
+    const changed = lastChapterNumber !== null && lastChapterNumber !== chapter.chapterNumber;
+    lastChapterNumber = chapter.chapterNumber;
+    els.stage.dataset.chapter = chapter.id;
+    els.chapterImg.src = chapter.banner;
+    els.chapterImg.alt = `${chapter.name}插画`;
+    els.chapterName.textContent = chapter.echo
+      ? `${chapter.name} · 回响 ${chapter.loop}`
+      : chapter.name;
+    els.chapterDesc.textContent = chapter.tagline;
+    els.chapterProgress.textContent = `第 ${chapter.chapterNumber} 章 · 本章第 ${chapter.number} / ${chapter.size} 关 · 全程 ${levelIndex + 1} / ${LEVEL_TOTAL}`;
+    if (changed) {
+      ctx.toast?.(`进入第 ${chapter.chapterNumber} 章 · ${chapter.name}${chapter.echo ? ` 回响 ${chapter.loop}` : ''}`);
+    }
+  }
 
   function loadLevel(index, { resetLevelScore = false } = {}) {
     clearTimers();
@@ -493,6 +531,7 @@ export function mountParking(root, ctx = {}) {
     els.floats.innerHTML = '';
     els.score.closest('.hud-pill')?.classList.remove('is-bump');
     buildCars();
+    applyChapter();
     setStatus(DEFAULT_STATUS);
     setHintText(DEFAULT_HINT);
     updateHud();
@@ -517,6 +556,12 @@ export function mountParking(root, ctx = {}) {
     els.floats.innerHTML = '';
 
     const finalLevel = levelIndex >= LEVEL_TOTAL - 1;
+    const chapter = parkingChapterFor(levelIndex);
+    const nextChapter = parkingChapterFor(Math.min(LEVEL_TOTAL - 1, levelIndex + 1));
+    const nextChapterNote =
+      !finalLevel && nextChapter.chapterNumber !== chapter.chapterNumber
+        ? `<br /><small>下一章：第 ${nextChapter.chapterNumber} 章 · ${nextChapter.name}${nextChapter.echo ? ` 回响 ${nextChapter.loop}` : ''}</small>`
+        : '';
     const bonus = parkingLevelBonus({ mode, hintsLeft, blockedClicks, levelIndex });
     score += bonus;
     if (finalLevel) {
@@ -534,12 +579,12 @@ export function mountParking(root, ctx = {}) {
       <div class="result-overlay parking-result">
         <div class="result-card parking-result-card" role="dialog" aria-modal="true" aria-labelledby="pk-result-title">
           <span class="result-card__icon ${finalLevel ? 'is-win' : ''}">${icon(finalLevel ? 'trophy' : 'sparkles', 28)}</span>
-          <p class="parking-result__eyebrow">${finalLevel ? `999 / ${LEVEL_TOTAL} · 全部通关` : `第 ${levelIndex + 1} 关 · 清场成功`}</p>
+          <p class="parking-result__eyebrow">${finalLevel ? `999 / ${LEVEL_TOTAL} · 全部通关` : `第 ${levelIndex + 1} 关 · ${chapter.name} · 清场成功`}</p>
           <h2 id="pk-result-title">${finalLevel ? '整座停车场都清空了！' : '清场成功，一路畅通！'}</h2>
           <p class="result-card__desc">${
             finalLevel
               ? '999 关的车辆全部驶出。再来一局会重新排车，依旧从第 1 关出发。'
-              : '下一关会再多几辆车。先找箭头前方一眼能看穿的车，一层层往里拆。'
+              : `下一关会再多几辆车。先找箭头前方一眼能看穿的车，一层层往里拆。${nextChapterNote}`
           }</p>
           <div class="result-card__stats">
             <div class="result-card__stat"><strong>${formatScore(score)}</strong><span>本局得分</span></div>
@@ -681,6 +726,8 @@ export function mountParking(root, ctx = {}) {
         levelIndex,
         level: levelIndex + 1,
         levelTotal: LEVEL_TOTAL,
+        chapter: parkingChapterFor(levelIndex),
+        drivers: state.cars.map((car) => parkingDriverFor(car, levelIndex).id),
         score,
         hintsLeft,
         phase,

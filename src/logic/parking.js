@@ -489,3 +489,83 @@ export function createParkingLevel(mode = 'easy', levelIndex = 0, rng = Math.ran
 export function parkingClampLevel(levelIndex) {
   return clampInt(levelIndex, 0, PARKING_LEVEL_TOTAL - 1);
 }
+
+/* ------------------------------------------------------------------ */
+/* 章节与动物司机                                                       */
+/* ------------------------------------------------------------------ */
+
+/** 每 80 关一个章节；四章一轮，320 关之后进入「回响」循环。 */
+export const PARKING_CHAPTER_SIZE = 80;
+
+export const PARKING_CHAPTERS = [
+  {
+    id: 'dawn',
+    name: '晨光停车场',
+    tagline: '清晨第一缕光，先把出口让出来。',
+    banner: 'assets/parking/chapters/chapter-1.webp',
+  },
+  {
+    id: 'forest',
+    name: '森林木屋',
+    tagline: '松针落在车顶，木屋旁的路要慢慢理。',
+    banner: 'assets/parking/chapters/chapter-2.webp',
+  },
+  {
+    id: 'seaside',
+    name: '海边小镇',
+    tagline: '海风把车鸣吹散，灯塔下不许堵车。',
+    banner: 'assets/parking/chapters/chapter-3.webp',
+  },
+  {
+    id: 'night',
+    name: '夜市灯火',
+    tagline: '灯笼亮起，晚归的车都要顺利回家。',
+    banner: 'assets/parking/chapters/chapter-4.webp',
+  },
+];
+
+/** 8 位小动物司机（封面由 mmx 生成，见 docs/art-prompts.md）。 */
+export const PARKING_DRIVERS = [
+  { id: 'bear', name: '小熊', img: 'assets/parking/drivers/bear.webp' },
+  { id: 'rabbit', name: '小兔', img: 'assets/parking/drivers/rabbit.webp' },
+  { id: 'cat', name: '小猫', img: 'assets/parking/drivers/cat.webp' },
+  { id: 'puppy', name: '小狗', img: 'assets/parking/drivers/puppy.webp' },
+  { id: 'fox', name: '小狐', img: 'assets/parking/drivers/fox.webp' },
+  { id: 'panda', name: '小熊猫', img: 'assets/parking/drivers/panda.webp' },
+  { id: 'duck', name: '小鸭', img: 'assets/parking/drivers/duck.webp' },
+  { id: 'deer', name: '小鹿', img: 'assets/parking/drivers/deer.webp' },
+];
+
+/**
+ * 某一关所属章节：返回章节信息、章内进度与是否已进入「回响」循环。
+ * 第 1 章 1–80 关，第 2 章 81–160 关，依此类推；321 关起回到第 1 章并标记 echo。
+ */
+export function parkingChapterFor(levelIndex = 0) {
+  const index = parkingClampLevel(levelIndex);
+  const chapterNumber = Math.floor(index / PARKING_CHAPTER_SIZE) + 1;
+  const chapterIndex = (chapterNumber - 1) % PARKING_CHAPTERS.length;
+  const loop = Math.floor((chapterNumber - 1) / PARKING_CHAPTERS.length);
+  const chapter = PARKING_CHAPTERS[chapterIndex];
+  const within = index % PARKING_CHAPTER_SIZE;
+  return {
+    ...chapter,
+    chapterNumber,
+    chapterIndex,
+    loop,
+    echo: loop > 0,
+    within,
+    number: within + 1,
+    size: PARKING_CHAPTER_SIZE,
+  };
+}
+
+/**
+ * 给一辆车分配小动物司机：同一关里按车号稳定分配，章节推进时整体轮换，
+ * 这样同一关的司机不会因为重开而变，换章又有新鲜感。
+ */
+export function parkingDriverFor(car, levelIndex = 0) {
+  const chapter = Math.floor(parkingClampLevel(levelIndex) / PARKING_CHAPTER_SIZE);
+  const id = Math.max(1, Math.floor(Number(car && car.id) || 1));
+  const index = ((id - 1) + chapter * 3) % PARKING_DRIVERS.length;
+  return { ...PARKING_DRIVERS[index], index };
+}

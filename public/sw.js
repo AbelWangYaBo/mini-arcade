@@ -1,4 +1,4 @@
-const CACHE_NAME = 'four-ounces-v6';
+const CACHE_NAME = 'four-ounces-v7';
 const APP_SHELL = [
   './',
   './index.html',
@@ -26,6 +26,18 @@ const APP_SHELL = [
   './assets/covers/matchpark.webp',
   './assets/covers/parking.webp',
   './assets/covers/robot.webp',
+  './assets/parking/chapters/chapter-1.webp',
+  './assets/parking/chapters/chapter-2.webp',
+  './assets/parking/chapters/chapter-3.webp',
+  './assets/parking/chapters/chapter-4.webp',
+  './assets/parking/drivers/bear.webp',
+  './assets/parking/drivers/rabbit.webp',
+  './assets/parking/drivers/cat.webp',
+  './assets/parking/drivers/puppy.webp',
+  './assets/parking/drivers/fox.webp',
+  './assets/parking/drivers/panda.webp',
+  './assets/parking/drivers/duck.webp',
+  './assets/parking/drivers/deer.webp',
 ];
 
 self.addEventListener('install', (event) => {

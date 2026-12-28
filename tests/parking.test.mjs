@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  PARKING_CHAPTERS,
+  PARKING_CHAPTER_SIZE,
+  PARKING_DRIVERS,
   PARKING_HINTS,
   PARKING_LEVEL_TOTAL,
   PARKING_MODES,
@@ -12,8 +15,10 @@ import {
   parkingCarCells,
   parkingCarFront,
   parkingCarPoints,
+  parkingChapterFor,
   parkingClampLevel,
   parkingClearableCars,
+  parkingDriverFor,
   parkingExitInfo,
   parkingExitPath,
   parkingHint,
@@ -433,4 +438,42 @@ test('createParkingBoard maps every cell to the car occupying it', () => {
   assert.equal(board[4][3], 2);
   assert.equal(board[5][3], null);
   assert.equal(board.flat().filter((value) => value !== null).length, 5);
+});
+
+test('parking chapters split 999 levels into 80-level themed chapters with echoes after 320', () => {
+  assert.equal(PARKING_CHAPTER_SIZE, 80);
+  assert.equal(PARKING_CHAPTERS.length, 4);
+  assert.equal(parkingChapterFor(0).name, '晨光停车场');
+  assert.equal(parkingChapterFor(0).chapterNumber, 1);
+  assert.equal(parkingChapterFor(0).number, 1);
+  assert.equal(parkingChapterFor(79).chapterNumber, 1);
+  assert.equal(parkingChapterFor(79).number, 80);
+  assert.equal(parkingChapterFor(80).name, '森林木屋');
+  assert.equal(parkingChapterFor(80).chapterNumber, 2);
+  assert.equal(parkingChapterFor(80).number, 1);
+  assert.equal(parkingChapterFor(160).name, '海边小镇');
+  assert.equal(parkingChapterFor(240).name, '夜市灯火');
+  assert.equal(parkingChapterFor(319).chapterNumber, 4);
+  const echo = parkingChapterFor(320);
+  assert.equal(echo.name, '晨光停车场');
+  assert.equal(echo.chapterNumber, 5);
+  assert.equal(echo.echo, true);
+  assert.equal(echo.loop, 1);
+  assert.equal(parkingChapterFor(998).chapterNumber, 13);
+  assert.equal(parkingChapterFor(-5).chapterNumber, 1);
+  assert.equal(parkingChapterFor(99999).chapterNumber, 13);
+  assert.ok(PARKING_CHAPTERS.every((chapter) => chapter.banner.endsWith('.webp') && chapter.tagline));
+});
+
+test('parking drivers are deterministic per car and rotate between chapters', () => {
+  assert.equal(PARKING_DRIVERS.length, 8);
+  assert.equal(parkingDriverFor({ id: 1 }, 0).id, 'bear');
+  assert.equal(parkingDriverFor({ id: 2 }, 0).id, 'rabbit');
+  assert.equal(parkingDriverFor({ id: 1 }, 0).id, parkingDriverFor({ id: 1 }, 79).id);
+  assert.equal(parkingDriverFor({ id: 1 }, 80).id, PARKING_DRIVERS[3].id);
+  assert.equal(parkingDriverFor({ id: 1 }, 320).id, PARKING_DRIVERS[4].id);
+  assert.equal(parkingDriverFor({ id: 9 }, 0).id, 'bear');
+  assert.equal(parkingDriverFor({ id: 0 }, 0).id, 'bear');
+  assert.equal(new Set(PARKING_DRIVERS.map((driver) => driver.img)).size, PARKING_DRIVERS.length);
+  assert.ok(PARKING_DRIVERS.every((driver) => driver.name && driver.img.startsWith('assets/parking/drivers/')));
 });

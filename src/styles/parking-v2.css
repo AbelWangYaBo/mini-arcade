@@ -1012,6 +1012,101 @@
   font-family: var(--font-display);
 }
 
+/* ---------- 小动物司机 ---------- */
+
+.parking-car__driver {
+  position: absolute;
+  top: 9%;
+  right: 5%;
+  z-index: 6;
+  display: block;
+  width: 27%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid rgba(255, 250, 236, 0.95);
+  border-radius: 50%;
+  background: #f6ecd6;
+  box-shadow:
+    0 3px 6px rgba(8, 16, 12, 0.42),
+    0 0 0 1px rgba(64, 46, 22, 0.18);
+  transform: rotate(calc(-1 * var(--rot, 0deg)));
+  pointer-events: none;
+}
+
+.parking-car__driver img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.parking-car--len-3 .parking-car__driver {
+  top: 8%;
+  right: 4%;
+  width: 24%;
+}
+
+/* ---------- 章节主题 ---------- */
+
+.parking-stage[data-chapter='forest'] {
+  background:
+    radial-gradient(120% 90% at 88% -12%, rgba(126, 166, 110, 0.34), transparent 56%),
+    radial-gradient(90% 75% at -8% 108%, rgba(62, 110, 88, 0.28), transparent 60%),
+    linear-gradient(165deg, #f8f6ea 0%, #eef0dc 54%, #e3e6cc 100%);
+}
+
+.parking-stage[data-chapter='seaside'] {
+  background:
+    radial-gradient(120% 90% at 88% -12%, rgba(110, 170, 190, 0.34), transparent 56%),
+    radial-gradient(90% 75% at -8% 108%, rgba(196, 150, 110, 0.26), transparent 60%),
+    linear-gradient(165deg, #f7f8f2 0%, #eaf0ec 54%, #dde8e6 100%);
+}
+
+.parking-stage[data-chapter='night'] {
+  background:
+    radial-gradient(120% 90% at 88% -12%, rgba(233, 170, 87, 0.34), transparent 56%),
+    radial-gradient(90% 75% at -8% 108%, rgba(88, 72, 120, 0.28), transparent 60%),
+    linear-gradient(165deg, #f6efe4 0%, #ece2d8 54%, #e2d4cf 100%);
+}
+
+.parking-chapter__banner {
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: rgba(30, 74, 58, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(74, 58, 36, 0.1);
+}
+
+.parking-chapter__banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.parking-chapter__name {
+  display: block;
+  margin-top: 10px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.parking-chapter .panel__text {
+  margin-top: 4px;
+}
+
+.parking-chapter__progress {
+  margin: 8px 0 0;
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
 /* ---------- 响应式 ---------- */
 
 @media (max-width: 1020px) {
