@@ -1,4 +1,4 @@
-const CACHE_NAME = 'four-ounces-v8';
+const CACHE_NAME = 'four-ounces-v9';
 const APP_SHELL = [
   './',
   './index.html',

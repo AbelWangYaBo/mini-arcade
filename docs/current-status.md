@@ -1,4 +1,4 @@
-# mini-arcade · 持续运行状态（2026-12-31 14:15）
+# mini-arcade · 持续运行状态（2026-12-31 14:20）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
@@ -7,7 +7,7 @@
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
 - 最新代码 commit：`3364304`（v21.85 原始超进化 按调研重做：拖拽合体 + 12 阶进化 + 离线露珠 + mmx 神兽图）；docs 最新见 git log。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
-- 主包：`index-BId8r0Hq.js`；**259 tests pass**；19 款 / 95 成就；SW v8；`pnpm build` 带 precache 自检。
+- 主包：`index-BId8r0Hq.js`；**259 tests pass**；19 款 / 95 成就；SW v9；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`；LAN `http://192.168.1.184:5178/`、`:5180/`（2026-12-28 02:53 已恢复并绑 `0.0.0.0`，服务 `dist`）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`）；2026-12-28 10:16 修复：fastmcp/mcp SDK 与 mcp-agent-mail 4.2.4 的 initialize 不兼容（MCPError -32603），watcher 改用 `.a2a-tmp/a2a_rpc.py` raw JSON-RPC 并重启，本地/远程 state 均 `status=ok`；远程已向 BlueLake 发新版通知（#455），本地向 Windows-Worker 发送被 server 的角色名校验拒绝（旧房间名 `Windows-Worker` 不符合新命名规则），暂只能等对方主动拉取/经 BlueLake 转达。
@@ -23,7 +23,7 @@
   3. **飞花令**：`#/play/idiom?mode=feihua`（5×5 字阵连五言诗；5 句；提示下一步；每日）
   4. **成语接龙**：`#/play/idiom?mode=jielong`（4 选 1 首尾相接；6 棒；挑战 60s/轻松 70s；累计连对分；每日）
 - 首页：编辑精选（marble/primal/watersort）→ FRESH MODES 3 卡（汉兜/飞花令/接龙）→ 今日诗签（31 条日签）→ 后续区块。
-- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v8**；19 张封面 + 12 张一键挪车司机/章节图 + 12 张原始超进化神兽图 + 全部 hashed JS/CSS chunk（构建 manifest 21 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，19 款全游戏离线挂载 19/19 通过（v21.86 复测 19/19、SW v8 缓存 71 条，神兽图/挪车图离线全部加载）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
+- PWA：4 个 shortcuts（汉兜/飞花令/成语接龙/弹珠花园）；**SW v9**；19 张封面 + 12 张一键挪车司机/章节图 + 12 张原始超进化神兽图 + 全部 hashed JS/CSS chunk（构建 manifest 21 项）预缓存；冷缓存首次只开首页 → 断网可玩全部 4 模式，19 款全游戏离线挂载 19/19 通过（v21.86 复测 19/19、SW v8 缓存 71 条，神兽图/挪车图离线全部加载；v21.87 仅换封面并升 SW v9）；`ignoreVary:true` 解决 `Vary: Origin` 失配。
 
 ## 最近质量修复（320 窄屏）
 
@@ -68,6 +68,12 @@
 
 - A2A：本地/远程 watcher 自 02:55 起一直报 `Server returned an error response`；定位为 bundled fastmcp/mcp SDK 的 initialize 与 mcp-agent-mail 4.2.4 不兼容（raw curl initialize 200，SDK 拿到 -32603）。新增 `.a2a-tmp/a2a_rpc.py`（stdlib raw JSON-RPC，走 server 的 stateless tools/call），两个 watcher 改用它并重置 state 到 #452/#454 后重启；`status=ok`、6 进程齐全。远程向 BlueLake 发新版通知 #455；本地向 Windows-Worker 发送被 server 角色名校验拒绝（`Windows-Worker` 是旧角色名），已记录。
 - 离线：新开 Chrome profile 冷缓存首开首页 → SW v8 预缓存 71 条（含 12 张神兽图、12 张挪车司机/章节图）→ 断网重载 19/19 挂载；原始超进化 16 格/3 张神兽图/规则/12 图鉴、一键挪车 5 车/5 司机图/章节横幅均离线加载成功；0 非预期错误。证据 `.artifacts/v2186-pwa-offline/`。
+
+### v21.87：按新玩法更新两张封面 + 截图 + SW v9
+
+- 原始超进化封面改为「12 阶进化游行」mmx 插画（微尘菌→单细胞→绿藻球→小水母→鱼苗→青蛙→蜥蜴→猿猴→原始人→现代人→电子人→太空殖民者）；一键挪车封面改为「小动物司机车队 + 箭头 + 出口」mmx 插画（替代旧 Blender 无司机封面）。
+- 同步更新 `docs/screenshots/primal.webp`（新版拖拽合体界面）、`home-desktop.webp`、`home-mobile.webp`；SW 升 v9 让旧客户端刷新封面缓存。
+- 构建 `index-BId8r0Hq.js` 不变（仅静态图与 SW 变更）；`precache OK 21 assets, sw.js v9`。
 
 ## 2026-12-26 新增
 

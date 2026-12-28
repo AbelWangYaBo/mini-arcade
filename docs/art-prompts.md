@@ -152,3 +152,16 @@ Cute chibi {角色描述}, soft clay and vinyl toy style, matte material, soft s
 ```
 
 角色描述：微尘菌（a tiny cute fuzzy microbe germ with little flagella and two shiny eyes, pale green and cream）、单细胞（a cute round translucent single-cell creature with a glowing nucleus and tiny cilia, jade green and cream）、绿藻球（a cute round fuzzy moss-green algae ball with a tiny leaf sprout and two shiny eyes）、小水母（a cute tiny translucent jellyfish with a soft glowing bell and little tentacles, pale blue and lavender）、小鱼苗（a cute tiny round orange fish fry with big shiny eyes and a little tail, coral orange and cream）、小青蛙（a cute round green frog with big shiny eyes and a tiny smile, moss green and cream）、小蜥蜴（a cute round orange lizard with a little crest and big shiny eyes, terracotta and moss green）、小猿猴（a cute baby ape with big round ears and a tiny leaf on its head, warm brown and cream）、原始人（a cute chibi caveman with a fur tunic and a tiny bone hairpin, holding a small glowing torch, warm brown and terracotta）、现代人（a cute chibi modern person with a little backpack and headphones, holding a tiny plant, cream and moss green）、电子人（a cute chibi cyborg with one glowing blue robotic arm and tiny circuit lines, teal and cream）、太空殖民者（a cute chibi space colonist in a rounded astronaut helmet with a tiny flag and a small sprout, teal, cream and gold）。
+
+
+## 原始超进化 · 12 阶进化游行封面（2026-12-28，mmx MiniMax-H3-Image）
+
+```text
+Premium indie game cover illustration, a whimsical evolution parade on a warm cream stone ledge: from left to right a cute clay microbe, a single cell, a fuzzy green algae ball, a tiny translucent jellyfish, an orange fish fry, a green frog, an orange lizard, a baby ape, a chibi caveman holding a torch, a modern person with a backpack, a glowing teal cyborg and a tiny astronaut holding a sprout; each a rounded clay and vinyl toy with big eyes, connected by soft golden light particles, modern tactile clay diorama, soft studio lighting, warm cream, moss green and terracotta palette, macro toy photography, gentle depth of field, no text, no letters, no logos, no watermark, no UI, 3:2 composition
+```
+
+## 一键挪车 · 小动物司机车队封面（2026-12-28，mmx MiniMax-H3-Image）
+
+```text
+Premium indie game cover illustration, a miniature top-down toy parking lot puzzle with rounded clay cars in jade, cream, terracotta and lavender, each car driven by a cute tiny animal driver (bear, rabbit, cat, puppy, fox, red panda), bold directional arrows on the car roofs, one coral car zooming out through a glowing exit gate, tidy parking grid lines, tiny traffic cones and fallen leaves, modern tactile clay diorama, soft studio lighting, warm cream and moss green palette, macro toy photography, no text, no letters, no logos, no watermark, no UI, 3:2 composition
+```

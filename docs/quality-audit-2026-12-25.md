@@ -454,3 +454,10 @@
 
 - A2A watcher 自 2026-12-28 02:55 起持续 `watch_error: Server returned an error response`（`state` 被写成 error）。定位：raw curl initialize 200，但 bundled fastmcp/mcp SDK 的 initialize 拿到 `MCPError -32603`（SDK 与 mcp-agent-mail 4.2.4 不兼容）；且 LAN 仅接受 config token、房间 registration_token 被 401。处理：新增 `.a2a-tmp/a2a_rpc.py`（stdlib raw JSON-RPC tools/call，stateless，带 `Authorization: Bearer CONFIG.token`），两个 watcher 改用 `call_tool`；把 state 重置到已处理位置（本地 #452、远程 #454）后重启；6 个服务进程齐全，本地/远程 state 均 `status=ok`。远程向 BlueLake 发新版通知 #455 成功；本地向 Windows-Worker 发送被 server 新角色名校验拒绝（`Windows-Worker` 为旧角色名，非生成式名），已记录为外部限制。
 - 离线：新 Chrome profile（31339）冷缓存首开首页 → SW v8 缓存 71 条、manifest 21 项 + 24 张新图全在；断网重载 19/19 挂载、0 失败请求；原始超进化 16 格/3 图/规则/12 图鉴，一键挪车 5 车/5 司机图/章节横幅均离线成功。证据 `.artifacts/v2186-pwa-offline/smoke.json`。
+
+
+### v21.87：按新玩法更新封面与截图（mmx）+ SW v9
+
+- 原始超进化封面：mmx 生成「12 阶进化游行」插画（微尘菌→…→太空殖民者），替换旧 6 阶神兽封面；一键挪车封面：mmx 生成「小动物司机车队 + 箭头 + 出口」插画，替换旧 Blender 无司机封面。提示词记入 `docs/art-prompts.md`。
+- 截图：`docs/screenshots/primal.webp` 换成新版拖拽合体界面；`home-desktop.webp` / `home-mobile.webp` 重新截取（390×844）。
+- SW v9（让旧客户端刷新封面缓存）；构建 `index-BId8r0Hq.js` 不变，precache 21 assets。
