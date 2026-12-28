@@ -1,13 +1,13 @@
-# mini-arcade · 持续运行状态（2026-12-31 14:00）
+# mini-arcade · 持续运行状态（2026-12-31 14:05）
 
 > 给后续自动续作/接手的人看：先读这页，再读 `docs/quality-audit-2026-12-25.md` 的最新条目。
 
 ## 当前版本
 
 - 仓库：`/Volumes/APFS_2/abel/ov-go/mini-arcade`，分支 `main`，工作区应干净。
-- 最新代码 commit：`391bf02`（v21.83 一键挪车 动物司机 + 四章主题）；docs 最新见 git log。
+- 最新代码 commit：`9e35af0`（v21.84 一键挪车 冰封车/问号车/检查站/Boss）；docs 最新见 git log。
 - 2026-12-28 今日诗签：关城树色催寒近 /《送魏万之京》/ 李颀（8 行）。
-- 主包：`index-BwfN9wSj.js`；**269 tests pass**；19 款 / 95 成就；SW v7；`pnpm build` 带 precache 自检。
+- 主包：`index-fAOpjWmH.js`；**272 tests pass**；19 款 / 95 成就；SW v7；`pnpm build` 带 precache 自检。
 - 线上：https://abelwangyabo.github.io/mini-arcade/ （Pages 已同步）。
 - 本地 preview：`http://127.0.0.1:5178/`、`http://127.0.0.1:5180/`；LAN `http://192.168.1.184:5178/`、`:5180/`（2026-12-28 02:53 已恢复并绑 `0.0.0.0`，服务 `dist`）。
 - A2A watcher 在跑（`.a2a-tmp/mini-arcade-watch.py`、`mini-arcade-remote-watch.py`，2026-12-28 02:53 已恢复）；Agent Mail 已恢复。
@@ -49,6 +49,14 @@
 - 单测新增 2 项（章节映射/回响、司机确定性），总 **269 pass**；独立 Chrome QA 1440/320 全通过，0 console error；证据 `.artifacts/v2183-parking-chapters/`。
 - 同时把与调研的差距逐项写进 `docs/research-2026-12-25.md`「落地对照（2026-12-28 复核，诚实版）」。
 
+### v21.84：一键挪车 冰封车 / 问号车 / 检查站 / BOSS
+
+- `parkingSpecialConfig(levelIndex)`：1–4 关纯基础车；第 5 关起每 5 关「冰封检查站」（保证 ≥1 辆冰封车）；第 10 关起出现问号车；每 40 关「冰封 BOSS」（2 冰封 + 1 问号）；普通关冰封/问号概率随关卡上升并封顶（0.28 / 0.2）。
+- 冰封车：车面覆冰（半透明冰层，箭头仍可辨认），点一下破冰（不驶出），再点一次才按原规则判断出口；问号车：箭头显示 `?`，点一下揭晓方向，再点一次才判断出口；`parkingBreakIce` / `parkingRevealCar` 纯函数，不改变几何与解顺序。
+- UI：`#pk-special-note` 显示「冰封检查站 · 1 辆冰封车」/「冰封 BOSS · 2 辆冰封车 + 1 辆问号车」并随破冰/驶出更新剩余；状态栏/提示/aria-label 带司机名与特殊状态；提示按钮高亮冰封/问号车时给出对应说明；320 无溢出。
+- 单测新增 3 项（特殊车配置、生成与确定性、破冰/揭晓状态转移），总 **272 pass**；Chrome 1440/320 QA 0 console error；证据 `.artifacts/v2184-parking-specials/`。
+- 仍缺：隧道、红绿灯、倒计时警报与独立无尽模式入口。
+
 ## 2026-12-26 新增
 
 - **今日诗签**：首页 `#daily-poem`，31 条日签按日期稳定选句；可「展开全诗」「复制诗签」「朗读诗签」（浏览器 speechSynthesis，离页自动停）、「收藏诗签」、「换一签 / 回到今日」；档案区「我的诗签」可回看/朗读/复制/取消收藏（本机 key `arcade-poem-favs`）；`scripts/data/build_daily_poem.mjs` 生成；255→257 tests。
@@ -68,7 +76,7 @@
 
 - **320 全游戏结算卡扫雷**：已完成（16 款 + 先前 modes）；修了 robot/jump/parking/primal-fail；见 v21.38/39；320 顶栏、首页顶栏、首页 3 卡/4 tab 也已通过（v21.41/43）。当前无已知阻塞项。
 - 原始超进化：连锁反馈与目标进度已补齐（v21.82）；后续可再做连锁音效分层或 Boss 专属演出。
-- 一键挪车：司机与章节已补（v21.83）；调研里的特殊车（冰封/问号/隧道/红绿灯/倒计时/Boss）、独立无尽模式仍缺。
+- 一键挪车：司机、章节（v21.83）、冰封车/问号车/检查站/BOSS（v21.84）已补；隧道、红绿灯、倒计时警报、独立无尽模式仍缺。
 - 水排序：冰封管、锁瓶、雾遮颜色、集星与独立成就仍缺（调研《水排序挑战》有）。
 - BGM：`mmx` 1.0.31 实测无 `music` 子命令；需换 music 通道或正版素材库。
 - 音频：`mmx` 1.0.31 CLI 无 `music` 子命令，BGM 暂缓；现有 WebAudio SFX 保留（见 `docs/requirements.md`）。
